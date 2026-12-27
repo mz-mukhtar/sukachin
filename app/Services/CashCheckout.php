@@ -73,7 +73,15 @@ class CashCheckout
         }
         $products = Product::query()->whereIn('id', array_column($cart['lines'], 'id'))->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())->get()->keyBy('id');
         [$rate, $mode] = self::taxTerms($tenant);
-        $lines = $unconfirmed = [];
+        // Stock is read for the whole cart at once, so a long cart asks no more questions than a short one.
+        $ids = $products->modelKeys();
+        $legacy = array_flip($this->stock->legacyPending($ids));
+        $eligible = $this->stock->eligibleFor($ids, $lock);
+        $allowed = [];
+        $may = function (string $capability, Product $product) use ($actor, &$allowed): bool {
+            return $allowed[$capability] ??= $this->ledger->access->allows($actor, $capability, $product);
+        };
+        $lines = $unconfirmed = $used = [];
         $net = $tax = $total = $cogs = $discount = 0;
         foreach ($cart['lines'] as $row) {
             $product = $products->get($row['id']);
@@ -83,7 +91,7 @@ class CashCheckout
                 continue;
             }
             $name = ['name' => $product->name];
-            if ($this->stock->balance($product)['legacy_pending']) {
+            if (isset($legacy[$product->id])) {
                 $refuse($row, 409, 'inventory.legacy_pending', $name);
 
                 continue;
@@ -91,7 +99,7 @@ class CashCheckout
             $normal = (int) $product->selling_price_minor;
             $price = $row['override'] ?? $normal;
             if ($price !== $normal) {
-                abort_unless($this->ledger->access->allows($actor, 'sales.override', $product), 403);
+                abort_unless($may('sales.override', $product), 403);
             }
             $charge = Exact::tax($price, $row['qty'], $rate, $mode);
             $net = Exact::add($net, $charge['net'], Exact::MONEY_MAX);
@@ -102,7 +110,7 @@ class CashCheckout
 
                 continue;
             }
-            $lots = $this->stock->eligible($product->id, $lock)->get()->keyBy('id');
+            $lots = $eligible->get($product->id) ?? collect();
             try {
                 $allocations = $this->fifo->plan($lots->values()->toArray(), $row['qty']);
             } catch (InvalidArgumentException $exception) {
@@ -119,7 +127,7 @@ class CashCheckout
             foreach ($allocations as $allocation) {
                 $lot = $lots[$allocation['batch_item_id']];
                 abort_unless($lot->unit_snapshot === $product->unit, 409, 'inventory.reconciliation_failed');
-                $this->stock->reconcile($lot);
+                $used[] = $lot;
                 $weight = $allocation['purchase_cost4'] + $allocation['labor_cost4'] + $allocation['transport_cost4'];
                 $weights[] = $weight;
                 $cost = Exact::add($cost, $weight, Exact::COST_MAX);
@@ -147,6 +155,8 @@ class CashCheckout
             $cogs = Exact::add($cogs, $posting['cogs_minor'], Exact::MONEY_MAX);
             $discount = Exact::add($discount, $lineDiscount, Exact::MONEY_MAX);
         }
+        // Every lot this sale would take from must still match its movements, checked before anything is posted.
+        $this->stock->reconcileAll($used);
         // A price check reports the items first, as posting stops on the first of them before looking at the cash box.
         if ($problems) {
             return compact('total');

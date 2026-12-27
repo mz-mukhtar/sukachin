@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Support\Exact;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class InventoryQuery
@@ -21,7 +22,37 @@ class InventoryQuery
 
     public function eligible(int $productId, bool $lock = false): Builder
     {
-        return $this->posted($productId)->where('stock_status', 'saleable')->where('qty_remaining_milli', '>', 0)
+        return $this->inSellingOrder($this->posted($productId), $lock);
+    }
+
+    /**
+     * The sellable lots of several products in one question, oldest first within each product.
+     *
+     * @param  list<int>  $productIds
+     * @return Collection<int, Collection<int, InventoryBatchItem>> keyed by product, then by lot
+     */
+    public function eligibleFor(array $productIds, bool $lock = false): Collection
+    {
+        $query = InventoryBatchItem::query()->whereIn('product_id', $productIds)
+            ->whereHas('batch', fn (Builder $query) => $query->where('posting_status', 'posted')->whereNotNull('available_at'))
+            ->orderBy('product_id');
+
+        return $this->inSellingOrder($query, $lock)->get()->groupBy('product_id')->map(fn (Collection $lots): Collection => $lots->keyBy('id'));
+    }
+
+    /**
+     * @param  list<int>  $productIds
+     * @return list<int> the products whose old stock is still waiting to be converted
+     */
+    public function legacyPending(array $productIds): array
+    {
+        return InventoryBatchItem::query()->whereIn('product_id', $productIds)->where('stock_status', 'legacy')->where('qty_remaining', '>', 0)
+            ->distinct()->pluck('product_id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    private function inSellingOrder(Builder $query, bool $lock): Builder
+    {
+        return $query->where('stock_status', 'saleable')->where('qty_remaining_milli', '>', 0)
             ->orderBy(DB::table('inventory_batches')->select('available_at')->whereColumn('inventory_batches.id', 'inventory_batch_items.batch_id')->where('tenant_id', $this->context->requireId()))
             ->orderBy('batch_id')->orderBy('id')->when($lock, fn (Builder $query) => $query->lockForUpdate());
     }
@@ -88,14 +119,33 @@ class InventoryQuery
     /** Throws on a broken quantity/component invariant. */
     public function reconcile(InventoryBatchItem $item): void
     {
-        $movements = DB::table('stock_movements')->where('tenant_id', $this->context->requireId())->where('batch_item_id', $item->id);
-        abort_unless((int) (clone $movements)->sum('quantity_delta_milli') === (int) $item->qty_remaining_milli
-            && $item->qty_remaining_milli >= 0 && $item->qty_remaining_milli <= $item->qty_received_milli, 409, 'inventory.reconciliation_failed');
-        foreach (['purchase', 'transport', 'labor'] as $component) {
-            $remaining = (int) $item->{$component.'_remaining_cost4'};
-            abort_unless($remaining >= 0 && $remaining <= $item->{$component.'_original_cost4'}
-                && (int) (clone $movements)->sum($component.'_delta_cost4') === $remaining
-                && ($item->qty_remaining_milli > 0 || $remaining === 0), 409, 'inventory.reconciliation_failed');
+        $this->reconcileAll([$item]);
+    }
+
+    /**
+     * Checks every lot against the sum of its movements with one question.
+     *
+     * @param  iterable<InventoryBatchItem>  $items
+     */
+    public function reconcileAll(iterable $items): void
+    {
+        $items = collect($items);
+        if ($items->isEmpty()) {
+            return;
+        }
+        $sums = DB::table('stock_movements')->where('tenant_id', $this->context->requireId())->whereIn('batch_item_id', $items->pluck('id')->all())->groupBy('batch_item_id')
+            ->selectRaw('batch_item_id, SUM(quantity_delta_milli) AS quantity, SUM(purchase_delta_cost4) AS purchase, SUM(transport_delta_cost4) AS transport, SUM(labor_delta_cost4) AS labor')
+            ->get()->keyBy('batch_item_id');
+        foreach ($items as $item) {
+            $sum = $sums->get($item->id);
+            abort_unless((int) ($sum->quantity ?? 0) === (int) $item->qty_remaining_milli
+                && $item->qty_remaining_milli >= 0 && $item->qty_remaining_milli <= $item->qty_received_milli, 409, 'inventory.reconciliation_failed');
+            foreach (['purchase', 'transport', 'labor'] as $component) {
+                $remaining = (int) $item->{$component.'_remaining_cost4'};
+                abort_unless($remaining >= 0 && $remaining <= $item->{$component.'_original_cost4'}
+                    && (int) ($sum->$component ?? 0) === $remaining
+                    && ($item->qty_remaining_milli > 0 || $remaining === 0), 409, 'inventory.reconciliation_failed');
+            }
         }
     }
 }
