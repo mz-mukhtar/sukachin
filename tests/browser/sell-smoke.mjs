@@ -228,6 +228,25 @@ try {
     await screen('Change price');
     passed.push('kg decimals and the owner price change');
 
+    // Past sales: find one by its total, open its receipt and share it.
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+    await navigate('/shop/sales/history', '[data-sale]');
+    await screen('Past sales');
+    await fill('main [name=amount]', '525'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`);
+    await waitFor(`location.search.includes('amount=525') && document.querySelectorAll('[data-sale]').length === 1`);
+    await click('[data-sale] a'); await waitFor(`document.querySelector('#cash-receipt')`);
+    const receipt = await evaluate(`document.querySelector('#cash-receipt').innerText`);
+    for (const words of ['Z Sell screen counter', 'Sold by', '525.00 ETB', 'This is not a tax receipt']) assert.ok(receipt.includes(words), words);
+    await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }`);
+    await screen('Receipt');
+    if (await evaluate(`document.querySelector('[data-share]')?.textContent === 'Share'`)) {
+        await click('[data-share]'); await waitFor('window.shared');
+        assert.ok((await evaluate('window.shared.text')).includes('This is not a tax receipt'));
+    }
+    await evaluate(`window.print = () => { window.printed = true; }`); await click('[data-print]');
+    assert.equal(await evaluate('window.printed'), true);
+    passed.push('past sale found by total, receipt shown, shared and printed');
+
     // Every tab label stays on one line, on the narrowest phones and in the longest language.
     for (const width of [320, 360]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: true });

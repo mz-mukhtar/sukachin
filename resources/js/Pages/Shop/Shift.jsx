@@ -20,7 +20,7 @@ export default function Shift({ open, start, canClose, canSell, expired, history
                 {canClose && <Link href="/shop/sales/cash#my-drawer" className={quietClass + ' w-full'}>{t('sell.finish')}</Link>}
             </Card>}
             <Card className="py-1"><List>
-                {history && <li><Link href="/shop/sales/cash#history" className="block"><Row title={t('sell.my_sales')} /></Link></li>}
+                {history && <li><Link href="/shop/sales/history" className="block"><Row title={t('sell.my_sales')} /></Link></li>}
                 <li><Link href="/account" className="block"><Row title={t('authui.account')} /></Link></li>
             </List></Card>
             {history && <section><h2 className="mb-1 font-extrabold">{t('sell.recent')}</h2>

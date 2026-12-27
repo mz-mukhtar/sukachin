@@ -47,8 +47,8 @@ No dates are set yet. Add them when you know who will work on it.
 - [x] The ten best sellers of the last 30 days at the top of the Sell screen
 - [ ] Scan the QR sticker with the phone camera, also for products hidden from buyers
 - [x] One question to start the day
-- [ ] A receipt with the shop name, phone, seller, local time, a short number and “This is not a tax receipt”
-- [ ] Share or print the receipt
+- [x] A receipt with the shop name, phone, seller, local time, a short number and “This is not a tax receipt”
+- [x] Share or print the receipt
 - [ ] Search past sales by date, amount and payment type
 - [x] Make the price check faster. Eight items needed 69 database questions
 - [ ] Watch one or two real sellers use it before you build the rest

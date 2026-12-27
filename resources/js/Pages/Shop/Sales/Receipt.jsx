@@ -1,16 +1,57 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { money, quietClass } from '../../../Components/Retail';
+import { money } from '../../../Components/Retail';
+import { quietClass, sellClass } from '../../../Components/ui';
+import { group, unitName } from '../../../format';
 import { useTranslation } from '../../../hooks/useTranslation';
+import { trimQuantity } from '../../../quantity';
 
-export default function Receipt({sale, lines, payment, canReturn, children}) {
-    const {t}=useTranslation();
-    return <AccountLayout title="retail.receipt"><article id="cash-receipt" className="space-y-3 wrap-anywhere">
-        <style media="print">{'body * {visibility:hidden} #cash-receipt, #cash-receipt * {visibility:visible} #cash-receipt {position:absolute;inset:0 auto auto 0;width:100%} #cash-receipt nav {display:none}'}</style>
-        <h2 className="text-xl font-semibold">{sale.number || sale.reference_no}</h2><p>{sale.sold_at}</p>
-        {new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.replayed')}</p>}
-        {lines.map((l,i)=><p key={i}>{l.description} · {Number(l.qty_milli)/1000} {l.unit_snapshot} × {money(l.unit_price_minor)} = {money(l.line_total_minor)} ETB</p>)}
-        {[['tax',sale.tax_amount_minor],['due',sale.total_minor],['tender',payment.tender_minor],['retained',payment.retained_minor],['change',payment.change_minor]].map(([key,value])=><p key={key}>{t('retail.'+key)} · {money(value)} ETB</p>)}
-        <nav className="flex flex-wrap gap-2"><button className={quietClass} onClick={()=>window.print()}>{t('retail.print')}</button><Link className={quietClass} href="/shop/sales">{t('retail.sales')}</Link>{canReturn && <Link className={quietClass} href={'/shop/returns?reference='+encodeURIComponent(sale.reference_no)}>{t('retail.returns')}</Link>}{children}</nav>
-    </article></AccountLayout>;
+const rule = 'border-t-2 border-dashed border-stone-400';
+const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="shrink-0 whitespace-nowrap">{value}</span></p>;
+
+export default function Receipt({ shop, sale, lines, payment, canReturn, children }) {
+    const { t } = useTranslation();
+    const [copied, setCopied] = useState(false);
+    const etb = minor => money(minor) + ' ETB';
+    const quantity = line => group(trimQuantity((Number(line.qty_milli) / 1000).toFixed(3))) + ' ' + unitName(t, line.unit_snapshot);
+    const tax = sale.tax_amount_minor > 0 && t(sale.tax_inclusive ? 'sell.tax_included' : 'sell.tax_added', { rate: sale.tax_rate });
+    const rows = lines.map(line => [`${line.description}, ${quantity(line)} × ${money(line.unit_price_minor)}`, money(line.line_total_minor)]);
+    const paid = [[t('sell.cash'), etb(payment.tender_minor)], [t('sell.change_label'), etb(payment.change_minor)]];
+    // The same receipt as plain text, for the phone's share sheet.
+    const text = [shop.name, shop.address, shop.phone, `${sale.time} · ${sale.number}`, t('sell.sold_by', { name: sale.seller }), '',
+        ...rows.map(row => row.join('  ')), '', `${t('sell.total')}: ${etb(sale.total_minor)}`, tax && `${tax}: ${etb(sale.tax_amount_minor)}`,
+        ...paid.map(row => row.join(': ')), '', t('sell.thanks'), t('sell.not_tax')].filter(line => line === '' || line).join('\n');
+    // A button is only shown when this phone can actually do what it says.
+    const canShare = !!navigator.share;
+    const canCopy = !canShare && !!navigator.clipboard;
+    async function share() {
+        try {
+            if (canShare) await navigator.share({ title: `${shop.name} · ${sale.number}`, text });
+            else { await navigator.clipboard.writeText(text); setCopied(true); }
+        } catch { /* The person closed the share sheet. */ }
+    }
+
+    return <AccountLayout title="retail.receipt">
+        <style media="print">{'body * {visibility:hidden} #cash-receipt, #cash-receipt * {visibility:visible} #cash-receipt {position:absolute;inset:0 auto auto 0;width:100%;border:0}'}</style>
+        <div className="space-y-4">
+            {new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.replayed')}</p>}
+            <article id="cash-receipt" className="space-y-3 rounded-2xl border border-line bg-white p-4 wrap-anywhere">
+                <div className="text-center"><h2 className="text-2xl font-extrabold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{shop.phone}</p>}</div>
+                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={sale.time} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p></div>
+                {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
+                <div className={rule + ' space-y-1 pt-2'}><Line label={t('sell.total')} value={etb(sale.total_minor)} className="text-2xl font-extrabold" />
+                    {tax && <Line label={tax} value={etb(sale.tax_amount_minor)} />}
+                    {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>
+                <p className="pt-2 text-center">{t('sell.thanks')}</p><p className="text-center text-[15px] text-muted">{t('sell.not_tax')}</p>
+            </article>
+            <div className="grid grid-cols-2 gap-2">
+                <button type="button" data-print className={quietClass + (canShare || canCopy ? '' : ' col-span-2')} onClick={() => window.print()}>{t('sell.print')}</button>
+                {(canShare || canCopy) && <button type="button" data-share className={sellClass} onClick={share}>{t(canShare ? 'sell.share' : 'sell.copy')}</button>}
+            </div>
+            {copied && <p role="status" className="text-center font-semibold text-brand">{t('sell.copied')}</p>}
+            {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}>{t('sell.refund')}</Link>}
+            <nav className="flex flex-wrap gap-2"><Link className={quietClass} href="/shop/sales/history">{t('sell.past')}</Link><Link className={quietClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
+        </div>
+    </AccountLayout>;
 }

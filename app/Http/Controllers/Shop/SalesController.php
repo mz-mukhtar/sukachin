@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
@@ -13,6 +14,7 @@ use App\Services\RetailLedger;
 use App\Services\SellScreenQuery;
 use App\Support\Exact;
 use App\Support\PlanEligibility;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -137,6 +139,35 @@ class SalesController extends Controller
         ]);
     }
 
+    /** Past sales, newest first, found by the day in Addis Ababa or the exact total. A seller sees only their own. */
+    public function history(Request $request, RetailLedger $ledger): Response
+    {
+        $actor = $request->user();
+        abort_unless($ledger->access->allows($actor, 'sales.view', $ledger->scope($actor)), 403);
+        // The screen shows amounts with commas, so people type them back that way.
+        $request->merge(['amount' => str_replace(',', '', (string) $request->query('amount')) ?: null]);
+        $filters = $request->validate(['date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
+        $day = ($filters['date'] ?? null) ? CarbonImmutable::createFromFormat('!Y-m-d', $filters['date'], OwnerReports::ZONE) : null;
+
+        $sales = Sale::query()->whereNotNull('policy_version')
+            ->when($actor->role === 'cashier', fn ($query) => $query->where('user_id', $actor->id))
+            ->when($day, fn ($query) => $query->where('sold_at', '>=', $day->utc()->toDateTimeString())->where('sold_at', '<', $day->addDay()->utc()->toDateTimeString()))
+            ->when($filters['amount'] ?? null, fn ($query, string $amount) => $query->where('total_minor', $ledger->money($amount)))
+            ->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString();
+        $lines = $ledger->table('sale_lines')->whereIn('sale_id', $sales->getCollection()->modelKeys())->orderBy('id')->get(['sale_id', 'description'])->groupBy('sale_id');
+
+        return Inertia::render('Shop/Sales/History', [
+            'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? ''],
+            'sales' => $sales->through(function (Sale $sale) use ($lines): array {
+                $names = $lines->get($sale->id)?->pluck('description') ?? collect();
+                [$date, $time] = explode(' ', Sale::localTime($sale->getRawOriginal('sold_at')));
+
+                return ['id' => $sale->id, 'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no,
+                    'day' => $date, 'time' => $time, 'items' => $names->take(3)->implode(', '), 'more' => max(0, $names->count() - 3), 'total_minor' => (int) $sale->getAttribute('total_minor')];
+            }),
+        ]);
+    }
+
     public function receipt(Request $request, int $id, RetailLedger $ledger, OwnerReports $reports): Response
     {
         $sale = Sale::query()->whereNotNull('policy_version')->findOrFail($id);
@@ -144,8 +175,20 @@ class SalesController extends Controller
 
         $period = $reports->detail($request, 'sale', $id);
 
-        return Inertia::render('Shop/Sales/Receipt', ['reportUrl' => $period ? route('shop.reports.index', $reports->parameters($period)) : null, 'canReturn' => app(CustomerReturns::class)->eligible($request->user(), app(CustomerReturns::class)->settings()['mode']), 'sale' => $sale->only(['id', 'sold_at', 'reference_no', 'subtotal_minor', 'tax_amount_minor', 'total_minor', 'currency']) + ['number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at'))],
-            'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'line_total_minor', 'line_tax_minor']),
-            'payment' => $ledger->table('cash_payments')->where('sale_id', $id)->firstOrFail(['tender_minor', 'change_minor', 'retained_minor'])]);
+        $returns = app(CustomerReturns::class);
+        $shop = Tenant::query()->findOrFail($sale->tenant_id);
+        $soldAt = $sale->getRawOriginal('sold_at');
+
+        return Inertia::render('Shop/Sales/Receipt', [
+            'reportUrl' => $period ? route('shop.reports.index', $reports->parameters($period)) : null,
+            'canReturn' => $returns->eligible($request->user(), $returns->settings()['mode']),
+            'shop' => $shop->only(['name', 'address', 'phone']),
+            'sale' => ['id' => $sale->id, 'reference_no' => $sale->reference_no, 'number' => Sale::shortNumber($sale->receipt_no, $soldAt) ?? $sale->reference_no,
+                'time' => Sale::localTime($soldAt), 'seller' => $ledger->table('users')->where('id', $sale->user_id)->value('name'),
+                'total_minor' => (int) $sale->getAttribute('total_minor'), 'tax_amount_minor' => (int) $sale->getAttribute('tax_amount_minor'),
+                'tax_rate' => (int) $sale->getAttribute('tax_rate_percent4') / 10000, 'tax_inclusive' => (bool) $sale->tax_inclusive],
+            'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'line_total_minor']),
+            'payment' => $ledger->table('cash_payments')->where('sale_id', $id)->firstOrFail(['tender_minor', 'change_minor']),
+        ]);
     }
 }

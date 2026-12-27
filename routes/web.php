@@ -86,6 +86,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::get('/', 'index')->name('index');
         Route::get('/lookup', 'lookup')->name('lookup');
         Route::get('/cash', 'cash')->name('cash');
+        Route::get('/history', 'history')->name('history');
         Route::post('/quote', 'quote')->name('quote');
         Route::post('/checkout', 'post')->name('post');
         Route::get('/drawer/{id}', 'entries')->whereNumber('id')->name('entries');
