@@ -18,7 +18,7 @@ class ShopAdministration
 {
     public const STAFF_ROLES = ['manager', 'cashier', 'storekeeper', 'accountant'];
 
-    public function __construct(private Capabilities $access, private PlanEligibility $plans, private TenantContext $context, private AccountLinks $links) {}
+    public function __construct(private Capabilities $access, private PlanEligibility $plans, private TenantContext $context, private AccountLinks $links, private ActivityLog $activity) {}
 
     /** @param array<string, mixed> $data */
     public function provision(User $actor, array $data): Tenant
@@ -192,7 +192,12 @@ class ShopAdministration
             if (array_key_exists('denied', $data)) {
                 abort_unless($this->access->allows($actor, 'staff.roles.manage', $target) && $this->plans->feature($tenant, 'role_permissions'), 403);
                 abort_if((int) $actor->id === (int) $target->id || $target->role === 'owner', 403);
-                $target->permissions_json = ['schema_version' => 1, 'denied' => $data['denied']];
+                $oldDenied = array_values($target->permissions_json['denied'] ?? []);
+                $newDenied = array_values($data['denied']);
+                $target->permissions_json = ['schema_version' => 1, 'denied' => $newDenied];
+                if (array_diff($oldDenied, $newDenied) !== [] || array_diff($newDenied, $oldDenied) !== []) {
+                    $this->activity->record($actor, (int) $tenant->id, 'staff.permissions_changed', ['name' => $target->name, 'old_denied' => $oldDenied, 'new_denied' => $newDenied], 'user', $target->id);
+                }
             }
             $target->save();
             $this->audit($actor, $tenant, 'staff.updated', ['before' => $before, 'after' => ['role' => $role, 'is_active' => $active]], $target);

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 
 class CustomerReturns
 {
-    public function __construct(public RetailLedger $ledger, private ReturnValuation $valuation, private PlanEligibility $plans) {}
+    public function __construct(public RetailLedger $ledger, private ReturnValuation $valuation, private PlanEligibility $plans, private ActivityLog $activity) {}
 
     public function settings(): array
     {
@@ -29,7 +29,11 @@ class CustomerReturns
         return $this->ledger->run($actor, 'returns.settings', $key, $selected, fn (User $actor) => abort_unless($this->ledger->access->allows($actor, 'shop.settings.update'), 403), function (User $actor, Tenant $tenant) use ($selected): int {
             abort_unless($this->ledger->table('users')->whereIn('id', $selected['staff'])->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', ['storekeeper', 'manager'])->count() === count($selected['staff']), 422, 'retail.invalid');
 
-            return DB::table('return_settings_events')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $actor->id, 'previous' => json_encode($this->settings()), 'selected' => json_encode($selected), 'changed_at' => now('UTC')]);
+            $previous = $this->settings();
+            $id = DB::table('return_settings_events')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $actor->id, 'previous' => json_encode($previous), 'selected' => json_encode($selected), 'changed_at' => now('UTC')]);
+            $this->activity->record($actor, (int) $tenant->id, 'returns.settings_changed', ['old' => $previous, 'new' => $selected], 'return_settings', $id);
+
+            return $id;
         });
     }
 

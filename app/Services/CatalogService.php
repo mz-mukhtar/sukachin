@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 class CatalogService
 {
-    public function __construct(private TenantContext $context, private Capabilities $access, private PlanEligibility $plans) {}
+    public function __construct(private TenantContext $context, private Capabilities $access, private PlanEligibility $plans, private ActivityLog $activity) {}
 
     /** @template T @param Closure(Tenant): T $operation @return T */
     public function coordinated(User $actor, string $capability, Closure $operation): mixed
@@ -73,6 +73,8 @@ class CatalogService
                 $parameters[$specification['key']] = $specification['value'];
             }
             $record = $current ?? new Product;
+            $oldPrice = $current ? $this->priceMinor($current) : null;
+            $wasPublished = (bool) ($current?->is_published_publicly ?? false);
             $record->fill(collect($data)->only(['name', 'sku', 'barcode', 'category_id', 'description', 'unit', 'selling_price'])->all());
             $record->selling_price_minor = Exact::parse($data['selling_price'], 2, Exact::MONEY_MAX);
             if (! $current) {
@@ -89,9 +91,33 @@ class CatalogService
             }
             $record->lock_version = $current ? $current->lock_version + 1 : 1;
             $record->save();
+            $newPrice = (int) $record->selling_price_minor;
+            if (! $current) {
+                $this->log($actor, $record, 'product.created', ['new_price_minor' => $newPrice]);
+            } elseif ($oldPrice !== $newPrice) {
+                $this->log($actor, $record, 'product.price_changed', ['old_price_minor' => $oldPrice, 'new_price_minor' => $newPrice]);
+            }
+            if ($published !== $wasPublished) {
+                $this->log($actor, $record, $published ? 'product.published' : 'product.unpublished');
+            }
 
             return $record;
         });
+    }
+
+    private function priceMinor(Product $product): ?int
+    {
+        if ($product->selling_price_minor !== null) {
+            return (int) $product->selling_price_minor;
+        }
+
+        return $product->selling_price === null ? null : Exact::parse((string) $product->selling_price, 2, Exact::MONEY_MAX);
+    }
+
+    /** @param array<string, mixed> $details */
+    private function log(User $actor, Product $product, string $event, array $details = []): void
+    {
+        $this->activity->record($actor, (int) $product->tenant_id, $event, ['name' => $product->name] + $details, 'product', $product->id);
     }
 
     /** @param array<string, mixed> $input */
@@ -124,7 +150,7 @@ class CatalogService
     /** @param array<string, mixed> $input */
     public function lifecycle(User $actor, Model $resource, array $input): void
     {
-        $this->coordinated($actor, $resource instanceof Supplier ? 'suppliers.manage' : 'catalog.manage', function (Tenant $tenant) use ($resource, $input): void {
+        $this->coordinated($actor, $resource instanceof Supplier ? 'suppliers.manage' : 'catalog.manage', function (Tenant $tenant) use ($actor, $resource, $input): void {
             $record = $resource::query()->lockForUpdate()->findOrFail($resource->id);
             $data = $this->validated('lifecycle', $input, true);
             $this->version($record, $data);
@@ -137,6 +163,9 @@ class CatalogService
             }
             $record->lock_version++;
             $record->save();
+            if ($record instanceof Product) {
+                $this->log($actor, $record, $data['archived'] ? 'product.archived' : 'product.restored');
+            }
         });
     }
 
@@ -147,9 +176,13 @@ class CatalogService
             abort_unless($this->access->allows($actor, 'catalog.manage', $current), 403);
             $this->version($current, ['lock_version' => $version]);
             abort_if($current->archived_at !== null, 409, 'catalogui.archived_edit');
+            $changed = (bool) $current->is_published_publicly !== $published;
             $current->is_published_publicly = $published;
             $current->lock_version++;
             $current->save();
+            if ($changed) {
+                $this->log($actor, $current, $published ? 'product.published' : 'product.unpublished');
+            }
         });
     }
 
