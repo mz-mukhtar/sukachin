@@ -103,7 +103,7 @@ These are proposed operation-specific restrictions **within** the approved P-02 
 
 **Two-person mode and proposed stock corrections prohibit self-approval.** Recheck requester and approver as enabled, verified, same-tenant and currently authorized at posting. If either loses authority, require reassignment and fresh approval. Approvals bind an immutable proposal version, evidence, allocation/disposition, quote and stock/return-cap fingerprint; edits invalidate them. The approver executes the atomic posting, which records requester, inspector, approver and executing actor. In One-person return mode an authorized owner or named delegate may fill every role.
 
-A sole owner may choose One person. The default Two people requires another eligible account. Under the separate proposed correction rules, gains and qualifying unidentified losses would still need an independent owner approver.
+A sole owner may choose One person. The default Two people requires another eligible account. (The [2026-12-27 refund decision](ARCHITECTURE_DECISIONS.md#p-05-refund-default-decision--2026-12-27) later made One person the default.) Under the separate proposed correction rules, gains and qualifying unidentified losses would still need an independent owner approver.
 
 Use controlled reason codes plus a required explanation/evidence reference: `count_shortage`, `count_gain`, `recovered_loss`, `damage`, `expired_goods`, `customer_return_resellable`, `customer_return_nonresellable`, `quarantine_hold`, `inspection_release`. An unrecognized code rejects; a generic "other" code cannot bypass valuation. Descriptions are management evidence, not permission to rewrite posted history.
 

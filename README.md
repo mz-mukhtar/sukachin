@@ -15,7 +15,7 @@ EthioNext Shop is a multi-tenant retail management application for Ethiopian sho
 
 **The current source and cPanel artifact are locally qualified.** The operator reports that the Yegara deployment works; the repository does not yet contain a completed, redacted host acceptance matrix or restore record. Existing inventory conversion remains partially blocked. The tested legacy clone has 83 validated scalar conversions and 56 blocked audit cases (48 precision and eight batch-provenance cases). Counts can be reviewed but cannot post valued adjustments. Automated billing is deferred.
 
-P-01/P-02/P-03/P-04/P-06/P-07 are approved; P-05 is approved for customer returns only. Stock-correction/opening valuation and P-08 catalog-content translation remain unresolved. Public responses expose availability, not exact stock or costs. See the [decision register](docs/architecture/ARCHITECTURE_DECISIONS.md) and [legacy cutover procedure](docs/operations/LEGACY_INVENTORY_CUTOVER.md).
+P-01/P-02/P-03/P-04/P-06/P-07 are approved; P-05 is approved for customer returns and for stock-correction and first-stock valuation: losses, found stock and first stock use what the shop paid. P-08 catalog-content translation remains unresolved. Public responses expose availability, not exact stock or costs. See the [decision register](docs/architecture/ARCHITECTURE_DECISIONS.md) and [legacy cutover procedure](docs/operations/LEGACY_INVENTORY_CUTOVER.md).
 
 ## Stack and requirements
 

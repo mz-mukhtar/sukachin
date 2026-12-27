@@ -246,7 +246,7 @@ The EthioNext Shop Product Owner approved the customer return portions of `p05-2
 
 Refund against the original immutable charge using cumulative gross and tax. Assign original component values and posted COGS using cumulative allocation quantities. Inspected resellable goods restore those values. For nonresellable goods record the refund and physical disposition with zero stock restoration and zero COGS reversal.
 
-Each owner chooses One person or Two people. Two people is the default. Under One person, the owner and individually designated eligible same-shop staff, including shopkeepers, can request, approve and post independently. Under Two people, an eligible requester and a different eligible approver sign even when the requester owns the shop. The approver posts the approved version. Each request retains its mode. Current authority and grants are checked again at posting. Audit the grantor, changes, requester, approver and poster.
+Each owner chooses One person or Two people. Two people was the default at this date; the [2026-12-27 refund decision](#p-05-refund-default-decision--2026-12-27) below changes the default. Under One person, the owner and individually designated eligible same-shop staff, including shopkeepers, can request, approve and post independently. Under Two people, an eligible requester and a different eligible approver sign even when the requester owns the shop. The approver posts the approved version. Each request retains its mode. Current authority and grants are checked again at posting. Audit the grantor, changes, requester, approver and poster.
 
 At this date, stock-correction valuation, gains, losses, disposal of existing owned stock and opening-stock evidence and valuation awaited separate approvals. The 2026-12-27 entry below settles the valuation. Stock counts remain observations.
 
@@ -271,3 +271,13 @@ The approved flow, implemented on the `phase-2-fixes` branch:
 - **Safety:** a save is refused if the product's stock changed after the screen was opened, and a repeated request posts once. Each correction keeps the person, reason, numbers and values, with matching stock movements.
 
 Where `p05-2026-11-16-v1` proposed something different for this flow, such as a second approver or evidence references, this entry governs. This decision does not approve posting from stock counts, quarantine transfers, or opening lots for legacy stock that lacks a proven basis; the [legacy cutover gate](../operations/LEGACY_INVENTORY_CUTOVER.md) is unchanged.
+
+## P-05 refund default decision · 2026-12-27
+
+Approved by Mahi Zeki Mukhtar, EthioNext Shop Product Owner. This changes the default and the treatment of waiting requests in the 2026-11-29 refund decision; valuation is unchanged. Implemented on the `phase-2-fixes` branch.
+
+- **One person is the default** when a shop has saved no choice, however many users it has. The owner can request, approve and post a refund alone.
+- **Other staff** still need the owner, or the owner's permission, to approve. A manager can request. A shopkeeper can do nothing without being named by the owner.
+- **A saved Two people choice is kept** and applies to the owner too.
+- **Waiting requests:** a request made under Two people needs a second person only while the shop still has that choice saved. A request made under One person stays One person. Current authority and grants are still checked at posting.
+
