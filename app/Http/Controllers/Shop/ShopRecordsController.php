@@ -158,7 +158,7 @@ class ShopRecordsController extends Controller
             return $this->export('shop-report.csv', $rows());
         }
         $canSale = $this->ledger->access->allows($actor, 'sales.view');
-        $canReturn = app(CustomerReturns::class)->eligible($actor, 'two');
+        $canReturn = app(CustomerReturns::class)->eligible($actor, app(CustomerReturns::class)->settings()['mode']);
         $canExpense = $this->ledger->access->allows($actor, 'expenses.view');
         $canDrawer = $this->ledger->access->allows($actor, 'cash.entries.view', null, true);
         $page = $records?->simplePaginate(25)->appends($parameters)->through(function ($r) use ($parameters, $canSale, $canReturn, $canExpense, $canDrawer) {

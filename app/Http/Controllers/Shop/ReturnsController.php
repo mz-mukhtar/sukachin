@@ -44,7 +44,7 @@ class ReturnsController extends Controller
         $record = null;
         if ($request->filled('return')) {
             $record = $service->record((int) $request->input('return'));
-            abort_unless($service->eligible($user, $record->mode), 403);
+            abort_unless($service->eligible($user, $service->modeFor($record)), 403);
             $sale = $service->sale($record->sale_id, $user);
         }
         $period = $reports->detail($request, 'refund', (int) $request->query('return'));
@@ -68,13 +68,13 @@ class ReturnsController extends Controller
         $actors = $record ? $ledger->table('users')->whereIn('id', [$record->requester_id, $record->approver_id])->pluck('name', 'id') : collect();
         $funding = isset($requestData['session']) ? (clone $drawers)->where('cash_sessions.id', $requestData['session'])->first(['cash_tills.name', 'cash_sessions.closed_at']) : null;
 
-        return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $record?->mode ?? $mode,
+        return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $service->modeFor($record),
             'sale' => $sale ? ['id' => $sale->id, 'reference' => $sale->reference_no, 'lines' => $lines] : null,
             'record' => $record ? ['id' => $record->id, 'status' => $record->status, 'version' => $record->version, 'data' => $requestData, 'funding' => $funding, 'refund' => $record->refund_minor, 'tax' => $record->tax_minor,
                 'requester' => $actors->get($record->requester_id), 'approver' => $actors->get($record->approver_id),
                 'edit' => $user->id === (int) $record->requester_id && $record->status !== 'posted',
-                'approve' => $record->status === 'requested' && $service->eligible($user, $record->mode, true) && ($record->mode === 'one' || $user->id !== (int) $record->requester_id),
-                'post' => $record->status === 'approved' && $service->eligible($user, $record->mode, true) && $user->id === (int) $record->approver_id] : null,
+                'approve' => $record->status === 'requested' && $service->eligible($user, $service->modeFor($record), true) && ($service->modeFor($record) === 'one' || $user->id !== (int) $record->requester_id),
+                'post' => $record->status === 'approved' && $service->eligible($user, $service->modeFor($record), true) && $user->id === (int) $record->approver_id] : null,
             'drawers' => $sale ? $drawers->whereNull('closed_at')->select(['cash_sessions.id', 'cash_tills.name'])->get() : []]);
     }
 

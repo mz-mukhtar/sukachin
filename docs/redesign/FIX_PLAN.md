@@ -33,7 +33,7 @@ No dates are set yet. Add them when you know who will work on it.
 
 - [x] A sale below cost shows both numbers and lets the owner say “Sell anyway”
 - [x] Adding the same item twice counts 2, not 1
-- [ ] A shop with one person can give money back
+- [x] A shop with one person can give money back
 - [ ] A normal phone photo is accepted
 - [ ] The owner can add the first stock and correct a wrong number, with a reason. The loss is what the shop paid for the item
 - [ ] The running-low number can be set for each product

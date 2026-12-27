@@ -17,7 +17,15 @@ class CustomerReturns
     {
         $json = $this->ledger->table('return_settings_events')->latest('id')->value('selected');
 
-        return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : ['mode' => 'two', 'staff' => []];
+        return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : ['mode' => 'one', 'staff' => []];
+    }
+
+    /** A request made under the two-person rule stops needing two once the shop no longer asks for it. */
+    public function modeFor(?object $record): string
+    {
+        $current = $this->settings()['mode'];
+
+        return $record && $record->mode === 'one' ? 'one' : $current;
     }
 
     public function manage(User $actor, string $key, array $selected): array
@@ -94,7 +102,7 @@ class CustomerReturns
 
         return $this->ledger->run($actor, 'returns.'.$action, $key, [$id, $version, $data], function (User $user) use ($id, $action): void {
             $record = $action === 'request' ? null : $this->record($id);
-            $mode = $record?->mode ?? $this->settings()['mode'];
+            $mode = $this->modeFor($record);
             abort_unless($this->eligible($user, $mode, in_array($action, ['approve', 'post'], true)), 403);
             if ($action === 'edit') {
                 abort_unless((int) $record->requester_id === $user->id, 403);
@@ -126,7 +134,7 @@ class CustomerReturns
                 return DB::table('customer_returns')->insertGetId($fields + ['tenant_id' => $tenant->id, 'mode' => $this->settings()['mode'], 'sale_id' => $saleId, 'requester_id' => $user->id, 'policy_version' => ReturnValuation::POLICY, 'requested_at' => now('UTC')]);
             }
             $requester = User::query()->where('tenant_id', $tenant->id)->findOrFail($r->requester_id);
-            abort_unless($this->eligible($requester, $r->mode), 403);
+            abort_unless($this->eligible($requester, $this->modeFor($r)), 403);
             $data = json_decode($r->request_data, true, flags: JSON_THROW_ON_ERROR);
             $quote = $this->valuation->quote($saleId, $data);
             abort_unless($quote == json_decode($r->proposal, true, flags: JSON_THROW_ON_ERROR), 409, 'retail.return_changed');

@@ -69,6 +69,7 @@ class CustomerReturnsTest extends TestCase
     {
         [$owner,$sale,$data] = $this->example('kg');
         $manager = User::factory()->create(['role' => 'manager', 'tenant_id' => $owner->tenant_id]);
+        $this->transact('settings/returns', ['mode' => 'two', 'staff' => []])->assertOk();
         $id = $this->transact('returns/request/'.$sale, $data)->assertOk()->json('id');
         $this->transact('returns/approve/'.$id, ['version' => 1])->assertForbidden();
         $this->loginAs($manager);
@@ -154,5 +155,48 @@ class CustomerReturnsTest extends TestCase
         $this->assertDatabaseHas('customer_returns', ['refund_minor' => 0, 'cash_entry_id' => null, 'reversed_cogs_minor' => 8000, 'approver_id' => $owner->id]);
         $this->assertDatabaseHas('inventory_batches', ['source_kind' => 'inspected_return']);
         $this->assertSame(0, DB::table('cash_entries')->where('kind', 'refund')->count());
+    }
+
+    public function test_owner_refunds_alone_by_default_in_a_shop_with_a_cashier(): void
+    {
+        [$owner,$sale,$data] = $this->example();
+        $cashier = User::factory()->create(['role' => 'cashier', 'tenant_id' => $owner->tenant_id]);
+
+        $this->loginAs($cashier);
+        $this->transact('returns/request/'.$sale, $data)->assertForbidden();
+        $this->loginAs($owner);
+        $id = $this->transact('returns/request/'.$sale, $data)->assertOk()->json('id');
+        $this->loginAs($cashier);
+        $this->transact('returns/approve/'.$id, ['version' => 1])->assertForbidden();
+        $this->loginAs($owner);
+        $this->transact('returns/approve/'.$id, ['version' => 1])->assertOk();
+        $this->transact('returns/post/'.$id, ['version' => 1])->assertOk();
+
+        $this->assertDatabaseHas('customer_returns', ['mode' => 'one', 'requester_id' => $owner->id, 'approver_id' => $owner->id, 'poster_id' => $owner->id, 'refund_minor' => 10000, 'status' => 'posted']);
+    }
+
+    public function test_manager_still_needs_the_owner_by_default(): void
+    {
+        [$owner,$sale,$data] = $this->example();
+        $manager = User::factory()->create(['role' => 'manager', 'tenant_id' => $owner->tenant_id]);
+        $this->loginAs($manager);
+
+        $id = $this->transact('returns/request/'.$sale, $data)->assertOk()->json('id');
+
+        $this->transact('returns/approve/'.$id, ['version' => 1])->assertForbidden();
+    }
+
+    public function test_waiting_two_person_request_can_be_finished_after_switching_to_one(): void
+    {
+        [$owner,$sale,$data] = $this->example();
+        $this->transact('settings/returns', ['mode' => 'two', 'staff' => []])->assertOk();
+        $id = $this->transact('returns/request/'.$sale, $data)->assertOk()->json('id');
+        $this->transact('returns/approve/'.$id, ['version' => 1])->assertForbidden();
+
+        $this->transact('settings/returns', ['mode' => 'one', 'staff' => []])->assertOk();
+
+        $this->get('/shop/returns?return='.$id)->assertInertia(fn ($page) => $page->where('record.approve', true));
+        $this->transact('returns/approve/'.$id, ['version' => 1])->assertOk();
+        $this->transact('returns/post/'.$id, ['version' => 1])->assertOk();
     }
 }
