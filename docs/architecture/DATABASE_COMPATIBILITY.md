@@ -1,6 +1,6 @@
 # Database compatibility and migration plan
 
-Status: historical migration plan and entity mapping. **M4–M6 were approved under P-04 on 2026-11-15 by Mahi Zeki Mukhtar**; the customer-return portion of P-05 was approved on 2026-11-29 and is implemented. Stock-correction and opening valuation remain gated. This plan's proposed schema/phase descriptions are not an inventory of current migration files. Current upgrade/cutover status is maintained in the [migration runbook](../operations/DATABASE_MIGRATIONS.md) and [legacy cutover guide](../operations/LEGACY_INVENTORY_CUTOVER.md); current components are in the [architecture overview](ARCHITECTURE_OVERVIEW.md).
+Status: historical migration plan and entity mapping. **M4–M6 were approved under P-04 on 2026-11-15 by Mahi Zeki Mukhtar**; the customer-return portion of P-05 was approved on 2026-11-29 and is implemented. Stock-correction and first-stock valuation were approved by the [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27); opening lots for unproven legacy stock remain gated. This plan's proposed schema/phase descriptions are not an inventory of current migration files. Current upgrade/cutover status is maintained in the [migration runbook](../operations/DATABASE_MIGRATIONS.md) and [legacy cutover guide](../operations/LEGACY_INVENTORY_CUTOVER.md); current components are in the [architecture overview](ARCHITECTURE_OVERVIEW.md).
 
 ## Preserve the target domain
 

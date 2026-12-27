@@ -1,6 +1,6 @@
 # Domain contracts
 
-Date: 2026-11-15. These contracts describe implementation requirements, not completed functionality. P-01/P-02/P-06/P-07 were **approved 2026-11-15** by the EthioNext Shop Product Owner using their recommended contracts. The dated [ADR register](ARCHITECTURE_DECISIONS.md) owns approval status and supersedes older provisional wording below. P-04 was explicitly approved 2026-11-15 by Mahi Zeki Mukhtar, adopting Q-01/M-01/L-01/S-01/X-01 unchanged; policy `p04-2026-11-15`. P-03 status-only availability and P-05 customer returns are approved; stock corrections, opening stock and P-08 remain pending. Source-prefix conventions: [overview](ARCHITECTURE_OVERVIEW.md).
+Date: 2026-11-15. These contracts describe implementation requirements, not completed functionality. P-01/P-02/P-06/P-07 were **approved 2026-11-15** by the EthioNext Shop Product Owner using their recommended contracts. The dated [ADR register](ARCHITECTURE_DECISIONS.md) owns approval status and supersedes older provisional wording below. P-04 was explicitly approved 2026-11-15 by Mahi Zeki Mukhtar, adopting Q-01/M-01/L-01/S-01/X-01 unchanged; policy `p04-2026-11-15`. P-03 status-only availability and P-05 customer returns are approved, as is stock-correction and first-stock valuation by the [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27); P-08 remains pending. Source-prefix conventions: [overview](ARCHITECTURE_OVERVIEW.md).
 
 ## T-01 — Tenant context and ownership
 
@@ -155,7 +155,7 @@ Example: purchase weights ETB 100 and ETB 200, transport ETB 0.01 = 100 cost uni
 
 ## S-01 — Batch authority and FIFO consumption
 
-Architecture accepted; P-04 batch/FIFO policy approved 2026-11-15. The customer-return portion of P-05 was approved 2026-11-29; valued stock corrections and opening stock remain unapproved.
+Architecture accepted; P-04 batch/FIFO policy approved 2026-11-15. The customer-return portion of P-05 was approved 2026-11-29; stock-correction and first-stock valuation was approved by the [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27).
 
 Available stock is the sum of positive remaining quantities on eligible, posted, saleable batch items for the same tenant/product. Quarantined stock remains on hand but cannot be sold. Reservations, delivery dispatch and negative stock are excluded from MVP.
 

@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Date: 2026-11-15, updated through 2026-11-29. See [overview](ARCHITECTURE_OVERVIEW.md) for source-prefix conventions. This register began in Phase 0; its original source observations and dated superseded status statements are historical. The latest P-03 and P-05 entries below govern their current approval scope. The [architecture overview](ARCHITECTURE_OVERVIEW.md) describes current code.
+Date: 2026-11-15, updated through 2026-12-27. See [overview](ARCHITECTURE_OVERVIEW.md) for source-prefix conventions. This register began in Phase 0; its original source observations and dated superseded status statements are historical. The latest P-03 and P-05 entries below govern their current approval scope. The [architecture overview](ARCHITECTURE_OVERVIEW.md) describes current code.
 
 ## Status and approval rules
 
@@ -19,7 +19,7 @@ Where an ADR has an accepted technical core and an open business policy, both ar
 | P-02 | Role privileges | Matrix in `ROLE_PERMISSION_MATRIX.md`; owner-only staff/privilege changes; manager can approve counts/refunds; accountant sees costs but cannot sell | Exposing later private capabilities |
 | P-03 | Status-only public availability approved 2026-11-29 | Publish advertised price, unit and in/out-of-stock status; hide exact quantities, thresholds, costs, private specifications and internal aggregates | Phase 1 Welcome payload review and later directory UX |
 | P-04 | **APPROVED 2026-11-15 — Mahi Zeki Mukhtar**; accounting/stock policy | Scaled quantities, value-weighted overhead, FIFO by availability posting time, four-decimal inventory value with explicit cent posting/rounding bridge; technical bounds in contracts | Numeric migration, receiving, allocation, reports |
-| P-05 | **Partially approved 2026-11-29**. Customer returns only. Stock corrections and opening stock await a separate decision. | Restore eligible goods to original allocation batches, deterministic reverse-allocation order; linked return lot if unsuitable; no automatic refund deadline initially; owner/manager authorization | Returns, stock adjustments and financial reporting |
+| P-05 | **Customer returns approved 2026-11-29. Stock-correction and first-stock valuation approved 2026-12-27.** | Restore eligible goods to original allocation batches, deterministic reverse-allocation order; linked return lot if unsuitable; no automatic refund deadline initially; owner/manager authorization | Returns, stock adjustments and financial reporting |
 | P-06 | Plan and expiry policy | Manual assignment snapshots; count all persisted products and active/invited staff including owner; expired read/export plus prior-sale returns, no new trading; hide expired shops publicly | Entitlements, provisioning UI and expiry behavior |
 | P-07 | Owner onboarding | Platform provisions a pending shop and invites its owner; self-service shop registration/request flow deferred | Later account/provisioning work |
 | P-08 | Catalog translation readiness | UI supports all three languages; product/shop text falls back to the shop's default language with no automatic translation; publication need not await three complete descriptions | Later catalog/public content UX |
@@ -132,7 +132,7 @@ Phase 1 secures the existing verification endpoints only, with generic accepted 
 
 ## ADR-005 — Inventory authority
 
-**Status:** Accepted architecture; P-04 approved 2026-11-15. Customer-return valuation was later approved under P-05 on 2026-11-29; adjustment and opening valuation remain unapproved.
+**Status:** Accepted architecture; P-04 approved 2026-11-15. Customer-return valuation was later approved under P-05 on 2026-11-29, and stock-correction and first-stock valuation on 2026-12-27.
 
 **Evidence:** A uses batch remaining quantities (`A:database/migrations/2026_10_14_144351_create_inventory_batch_items_table.php:19`); B mutates product counters with movements (`B:app/Services/StockService.php:48`).
 
@@ -172,7 +172,7 @@ Taxes/discounts/refunds follow versioned formulas in contracts. Preserve origina
 
 ## ADR-008 — Landed costs and FIFO
 
-**Status:** P-04 receiving/FIFO contract approved 2026-11-15; the later P-05 decision approves customer returns only.
+**Status:** P-04 receiving/FIFO contract approved 2026-11-15; later P-05 decisions approve customer returns (2026-11-29) and stock-correction and first-stock valuation (2026-12-27).
 
 **Evidence:** A has supplier/batch/overhead/allocation fields (`A:database/migrations/2026_10_14_144350_create_inventory_batches_table.php:18`, `A:database/migrations/2026_10_14_144358_create_sale_batch_allocations_table.php:18`). Seed receiving divides overhead by mixed unit counts (`A:database/seeders/DemoShopSeeder.php:386`); demo sale selects one qualifying item with strict greater-than (`A:database/seeders/DemoShopSeeder.php:473`). This is not the production allocator. B has no FIFO/batch cost engine (`B:app/Services/CostService.php:33`).
 
@@ -248,7 +248,7 @@ Refund against the original immutable charge using cumulative gross and tax. Ass
 
 Each owner chooses One person or Two people. Two people is the default. Under One person, the owner and individually designated eligible same-shop staff, including shopkeepers, can request, approve and post independently. Under Two people, an eligible requester and a different eligible approver sign even when the requester owns the shop. The approver posts the approved version. Each request retains its mode. Current authority and grants are checked again at posting. Audit the grantor, changes, requester, approver and poster.
 
-Stock-correction valuation, gains, losses, disposal of existing owned stock and opening-stock evidence and valuation await separate approvals. Counts remain observations.
+At this date, stock-correction valuation, gains, losses, disposal of existing owned stock and opening-stock evidence and valuation awaited separate approvals. The 2026-12-27 entry below settles the valuation. Stock counts remain observations.
 
 ## Retail plan and public availability decisions · 2026-11-29
 
@@ -256,4 +256,18 @@ The Product Owner approved batch receiving for new Basic cash-retail assignments
 
 The Product Owner approved P-03 status-only availability. Report “Ask the shop” when positive unresolved legacy stock blocks confirming a saleable balance, including mixed holdings. Otherwise report in stock for proven saleable stock and out of stock when none remains. Quarantined stock does not contribute. Apply this to all anonymous product representations without publishing quantities, costs or the internal reason.
 
-P-05 customer returns retain the 2026-11-29 approval above. Opening lots and stock corrections still need decisions on admissible evidence, valuation and approving authority. P-08 remains open; preserve owner-entered content in all three interfaces.
+P-05 customer returns retain the 2026-11-29 approval above. At this date, opening lots and stock corrections still needed decisions; see the 2026-12-27 entry below. P-08 remains open; preserve owner-entered content in all three interfaces.
+
+## P-05 stock correction and first stock decision · 2026-12-27
+
+Approved by Mahi Zeki Mukhtar, EthioNext Shop Product Owner. **Lost or broken stock, found stock and first stock are all valued at what the shop paid**, never at the selling price. The posting version is `p05-2026-12-27-corrections`.
+
+The approved flow, implemented on the `phase-2-fixes` branch:
+
+- **Who:** the owner alone, in one step. A way to allow other staff is later work.
+- **Input:** the counted number of saleable units and, except for first stock, a reason: broken, lost, used in shop or counted wrong.
+- **Loss:** removed from saleable batches oldest first (FIFO). The loss is the exact purchase, transport and labour value those units carried. Reports show it, posted to cents, and subtract it from profit.
+- **Found and first stock:** a new batch with no supplier, at the price per unit that the owner confirms as paid. It is pre-filled with the latest recorded cost when one exists. The added value is not counted as profit.
+- **Safety:** a save is refused if the product's stock changed after the screen was opened, and a repeated request posts once. Each correction keeps the person, reason, numbers and values, with matching stock movements.
+
+Where `p05-2026-11-16-v1` proposed something different for this flow, such as a second approver or evidence references, this entry governs. This decision does not approve posting from stock counts, quarantine transfers, or opening lots for legacy stock that lacks a proven basis; the [legacy cutover gate](../operations/LEGACY_INVENTORY_CUTOVER.md) is unchanged.

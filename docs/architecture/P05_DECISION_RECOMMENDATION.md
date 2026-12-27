@@ -1,8 +1,8 @@
 # P-05 — Return and inventory-adjustment valuation
 
-> Historical proposal prepared against `30dfe30729514485b5007a74c78c44b918977c36`. Its then-current source observations are not current release status. The [decision register](ARCHITECTURE_DECISIONS.md#p-05-customer-returns-decision--2026-11-29) records the approved customer-return portion; stock-correction and opening valuation remain open.
+> Historical proposal prepared against `30dfe30729514485b5007a74c78c44b918977c36`. Its then-current source observations are not current release status. The [decision register](ARCHITECTURE_DECISIONS.md#p-05-customer-returns-decision--2026-11-29) records the approved customer-return portion; the [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27) approves stock-correction and first-stock valuation.
 
-**Partially approved on 2026-11-29.** The Product Owner approved the customer return valuation and disposition rules below. The posting version is `p05-2026-11-29-returns`. The separate correction and opening-stock proposals await approval. The dated P-05 entry in the architecture decision register governs.
+**Partially approved on 2026-11-29.** The Product Owner approved the customer return valuation and disposition rules below. The posting version is `p05-2026-11-29-returns`. The [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27) later approved valuing losses, found stock and first stock at what the shop paid; it did not adopt the rest of the correction proposals below. The dated P-05 entries in the architecture decision register governs.
 
 **Proposed contract:** `p05-2026-11-16-v1` (P-05 v1). **Proposed adoption date:** 2026-11-16. It becomes effective only through a separate, dated approval by **Mahi Zeki Mukhtar — EthioNext Shop Product Owner**, recorded in the ADR register. If approved later, record the actual approval date; do not backdate it. This proposal neither changes P-04 (`p04-2026-11-15`) nor authorizes implementation or persistent migrations today.
 
@@ -242,4 +242,4 @@ Reviewed contract fingerprints below identify the **current inputs** to this pro
 | `DATABASE_COMPATIBILITY.md` | `3b5c2cb6baabc9f0ef1e4cd5282b2d6fdcb389e3e8a0bd21db86cb6f333393ff` |
 | `ROLE_PERMISSION_MATRIX.md` | `3f68289854aeca711f3a97f6724dfc524b6326bbe7a4f5714387c52c040706e1` |
 
-The Product Owner recorded partial approval on 2026-11-29 in the architecture decision register. Stock-correction valuation and opening-stock posting still require explicit decisions.
+The Product Owner recorded partial approval on 2026-11-29 in the architecture decision register. Stock-correction and first-stock valuation followed in the [2026-12-27 decision](ARCHITECTURE_DECISIONS.md#p-05-stock-correction-and-first-stock-decision--2026-12-27).

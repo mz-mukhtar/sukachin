@@ -34,6 +34,7 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `inventory.adjust.propose` / count draft | — | Y | Y | — | Y | — |
 | `inventory.adjust.approve` / count approve | — | Y | Y | — | — | — |
 | `costs.correct` historical adjustment operation | — | Y | — | — | — | — |
+| `inventory.correct` stock correction and first stock | — | Y | — | — | — | — |
 | `sales.create` cash POS | — | Y | Y | Y | — | — |
 | `sales.view` receipt/history | — | Y | Y | Own | — | Y |
 | `sales.override` price reduction/increase | — | Y | Y | — | — | — |
