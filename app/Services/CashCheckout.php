@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Exact;
 use App\Support\FifoAllocation;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -52,8 +53,19 @@ class CashCheckout
         return ['customer_id' => isset($data['customer_id']) ? (int) $data['customer_id'] : null, 'session' => (int) $data['session'], 'lines' => $lines];
     }
 
-    private function calculate(User $actor, Tenant $tenant, array $cart, bool $lock): array
+    /**
+     * With $problems given (a price check), a line that cannot be sold is listed there and the others are still priced.
+     * Without it (posting), the first such line stops the request.
+     *
+     * @param  list<array{product_id: int, problem: string, status: int, name?: string, available?: string}>|null  $problems
+     */
+    private function calculate(User $actor, Tenant $tenant, array $cart, bool $lock, ?array &$problems = null): array
     {
+        $collect = $problems !== null;
+        $refuse = function (array $row, int $status, string $problem, array $extra = []) use ($collect, &$problems): void {
+            abort_unless($collect, $status, $problem);
+            $problems[] = ['product_id' => $row['id'], 'problem' => $problem, 'status' => $status] + $extra;
+        };
         abort_unless($this->ledger->access->allows($actor, 'sales.create'), 403);
         if ($cart['customer_id'] !== null) {
             abort_unless($this->ledger->access->allows($actor, 'customers.view'), 403);
@@ -65,17 +77,43 @@ class CashCheckout
         $net = $tax = $total = $cogs = $discount = 0;
         foreach ($cart['lines'] as $row) {
             $product = $products->get($row['id']);
-            abort_unless($product && ! $product->archived_at && $product->unit === $row['unit'] && $product->selling_price_minor !== null, 422, 'inventory.invalid_product');
-            abort_if($this->stock->balance($product)['legacy_pending'], 409, 'inventory.legacy_pending');
+            if (! ($product && ! $product->archived_at && $product->unit === $row['unit'] && $product->selling_price_minor !== null)) {
+                $refuse($row, 422, 'inventory.invalid_product');
+
+                continue;
+            }
+            $name = ['name' => $product->name];
+            if ($this->stock->balance($product)['legacy_pending']) {
+                $refuse($row, 409, 'inventory.legacy_pending', $name);
+
+                continue;
+            }
             $normal = (int) $product->selling_price_minor;
             $price = $row['override'] ?? $normal;
             if ($price !== $normal) {
                 abort_unless($this->ledger->access->allows($actor, 'sales.override', $product), 403);
-                abort_if($row['reason'] === '', 422, 'retail.reason');
             }
             $charge = Exact::tax($price, $row['qty'], $rate, $mode);
+            $net = Exact::add($net, $charge['net'], Exact::MONEY_MAX);
+            $tax = Exact::add($tax, $charge['tax'], Exact::MONEY_MAX);
+            $total = Exact::add($total, $charge['total'], Exact::MONEY_MAX);
+            if ($price !== $normal && $row['reason'] === '') {
+                $refuse($row, 422, 'retail.reason', $name);
+
+                continue;
+            }
             $lots = $this->stock->eligible($product->id, $lock)->get()->keyBy('id');
-            $allocations = $this->fifo->plan($lots->values()->toArray(), $row['qty']);
+            try {
+                $allocations = $this->fifo->plan($lots->values()->toArray(), $row['qty']);
+            } catch (InvalidArgumentException $exception) {
+                if (! $collect || $exception->getMessage() !== 'inventory.insufficient_stock') {
+                    throw $exception;
+                }
+                $available = array_sum($lots->pluck('qty_remaining_milli')->all());
+                $refuse($row, 422, 'inventory.insufficient_stock', $name + ['available' => Exact::quantityText($available, $product->unit)]);
+
+                continue;
+            }
             $weights = [];
             $cost = 0;
             foreach ($allocations as $allocation) {
@@ -88,7 +126,11 @@ class CashCheckout
             }
             $belowCost = $cost > $charge['net'] * 100;
             if ($belowCost) {
-                abort_unless($this->ledger->access->allows($actor, 'sales.below_cost', $product), 422, 'retail.price_review');
+                if (! $this->ledger->access->allows($actor, 'sales.below_cost', $product)) {
+                    $refuse($row, 422, 'retail.price_review', $name);
+
+                    continue;
+                }
                 if (! $row['below']) {
                     $unconfirmed[] = ['product_id' => $product->id, 'name' => $product->name, 'quantity' => Exact::quantityText($row['qty'], $product->unit), 'unit' => $product->unit,
                         'sell' => Exact::format($charge['net'], 2), 'paid' => Exact::format(Exact::postedCost($cost)['cogs_minor'], 2)];
@@ -102,11 +144,12 @@ class CashCheckout
             $lineDiscount = Exact::rounded(max(0, $normal - $price), $row['qty'], 1000, Exact::MONEY_MAX);
             $lines[] = ['discount_minor' => $lineDiscount, 'product_id' => $product->id, 'name' => $product->name, 'sku' => $product->sku, 'unit' => $product->unit, 'qty' => $row['qty'], 'price' => $price, 'normal' => $normal,
                 'reason' => $row['reason'], 'below' => $row['below'], 'below_cost' => $belowCost, 'cost' => $cost, 'allocations' => $allocations, ...$charge, ...$posting];
-            $net = Exact::add($net, $charge['net'], Exact::MONEY_MAX);
-            $tax = Exact::add($tax, $charge['tax'], Exact::MONEY_MAX);
-            $total = Exact::add($total, $charge['total'], Exact::MONEY_MAX);
             $cogs = Exact::add($cogs, $posting['cogs_minor'], Exact::MONEY_MAX);
             $discount = Exact::add($discount, $lineDiscount, Exact::MONEY_MAX);
+        }
+        // A price check reports the items first, as posting stops on the first of them before looking at the cash box.
+        if ($problems) {
+            return compact('total');
         }
         $session = $this->ledger->table('cash_sessions')->when($lock, fn ($q) => $q->lockForUpdate())->find($cart['session']) ?? abort(404);
         abort_unless((int) $session->user_id === (int) $actor->id, 403);
@@ -123,14 +166,19 @@ class CashCheckout
     public function quote(User $actor, array $input): array
     {
         $cart = $this->cart($input);
+        $problems = [];
         try {
-            $quote = $this->calculate($actor, Tenant::findOrFail($this->ledger->context->requireId()), $cart, false);
+            $quote = $this->calculate($actor, Tenant::findOrFail($this->ledger->context->requireId()), $cart, false, $problems);
         } catch (InvalidArgumentException|OverflowException $e) {
             throw ValidationException::withMessages(['lines' => $e->getMessage()]);
         }
 
+        if ($problems !== []) {
+            throw new HttpResponseException(response()->json(['message' => $problems[0]['problem'], 'total' => Exact::format($quote['total'], 2),
+                'problems' => array_map(fn (array $problem): array => Arr::except($problem, 'status'), $problems)], $problems[0]['status']));
+        }
         if ($quote['unconfirmed'] !== []) {
-            return ['below_cost' => $quote['unconfirmed'], 'tax_mode' => $quote['mode']];
+            return ['below_cost' => $quote['unconfirmed'], 'tax_mode' => $quote['mode'], 'total' => Exact::format($quote['total'], 2)];
         }
 
         return ['token' => $this->signature($actor, $quote), 'net' => Exact::format($quote['net'], 2), 'tax' => Exact::format($quote['tax'], 2), 'total' => Exact::format($quote['total'], 2),

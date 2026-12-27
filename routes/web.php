@@ -85,6 +85,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::prefix('sales')->name('sales.')->controller(SalesController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('/lookup', 'lookup')->name('lookup');
+        Route::get('/cash', 'cash')->name('cash');
         Route::post('/quote', 'quote')->name('quote');
         Route::post('/checkout', 'post')->name('post');
         Route::get('/drawer/{id}', 'entries')->whereNumber('id')->name('entries');
@@ -128,6 +129,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::patch('/{product}', 'update')->name('update')->middleware('throttle:administration.write');
         Route::post('/{product}/lifecycle', 'lifecycle')->name('lifecycle')->middleware('throttle:administration.write');
         Route::get('/{product}/image', [ProductMediaController::class, 'show'])->name('image');
+        Route::get('/{product}/thumb', [ProductMediaController::class, 'thumbnail'])->name('thumb');
         Route::post('/{product}/image', [ProductMediaController::class, 'store'])->name('image.store')->middleware('throttle:administration.write');
         Route::delete('/{product}/image', [ProductMediaController::class, 'destroy'])->name('image.delete')->middleware('throttle:administration.write');
     });

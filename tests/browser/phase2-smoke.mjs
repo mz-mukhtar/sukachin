@@ -69,7 +69,7 @@ async function screen(name) {
     for (const locale of ['am', 'om', 'en']) {
         await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
-        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\./.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
+        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }
     screens.push(name);
 }
@@ -100,19 +100,22 @@ try {
     await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('[name=till]').form.requestSubmit()`);
     await waitFor(`document.querySelector('[name=product_id_query]')`);
     await scan('P2-SUGAR-CODE'); await scan('P2-SUGAR-CODE');
-    const quantity = `document.querySelector('article input[inputmode=decimal]')`;
-    await waitFor(`${quantity}?.value === '2'`);
-    await scan('P2-SUGAR-CODE'); await waitFor(`${quantity}.value === '3'`);
-    assert.equal(await evaluate(`document.querySelectorAll('article').length`), 1);
+    const quantity = `document.querySelector('[data-qty]')?.lastChild.textContent`;
+    await waitFor(`${quantity} === '2'`);
+    await scan('P2-SUGAR-CODE'); await waitFor(`${quantity} === '3'`);
+    assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 1);
     passed.push('same item counts 3 after three scans');
 
     // Below cost: both numbers, then Sell anyway.
-    await clickText('Review total');
+    await waitFor(`document.querySelector('[data-sell]:not([disabled])')`);
+    await click('[data-sell]');
     await waitFor(`document.body.innerText.includes('Sell anyway')`);
     let body = await text();
     assert.ok(body.includes('90.00 ETB') && body.includes('120.00 ETB'), 'price and cost are shown');
     await screen('Below cost warning');
     await clickText('Sell anyway');
+    await waitFor(`!document.body.innerText.includes('Sell anyway') && document.querySelector('[data-sell]:not([disabled])')`);
+    await click('[data-sell]');
     await waitFor(`document.querySelector('#cash-tender')`);
     passed.push('owner sees both numbers and sells anyway');
 

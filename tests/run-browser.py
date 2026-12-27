@@ -25,7 +25,7 @@ def free_port():
 
 def main():
     base = Path(__file__).resolve().parents[1]
-    suites = ["inventory", "account", "administration", "catalog", "homepage", "phase2"]
+    suites = ["inventory", "account", "administration", "catalog", "homepage", "phase2", "sell"]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split-document-root", action="store_true", help="Copy public assets to a separate disposable web directory.")
     parser.add_argument("--shelf-label", action="store_true", help="Print and decode the catalog label over disposable loopback HTTPS (openssl, pdftoppm, zbarimg).")
@@ -176,12 +176,12 @@ def main():
             browser_env["ETHIONEXT_BROWSER_URL"] = http_env["APP_URL"]
             browser_env["NODE_EXTRA_CA_CERTS"] = str(cert)
         for name in selected:
-            if name == "phase2":
+            if name in ("phase2", "sell"):
                 # Created only now, so the extra shop cannot change what the earlier suites count.
                 # All suites share one address, so start this one with empty request-limit counters.
                 shutil.rmtree(root / "storage/framework/cache/data")
                 (root / "storage/framework/cache/data").mkdir()
-                subprocess.run(["php", str(base / "tests/fixtures/phase2-browser.php")], cwd=base, env=env, check=True)
+                subprocess.run(["php", str(base / "tests/fixtures" / f"{name}-browser.php")], cwd=base, env=env, check=True)
             result = subprocess.run(["node", f"tests/browser/{name}-smoke.mjs"], cwd=base, env=browser_env, capture_output=True, text=True)
             output = result.stdout + result.stderr
             (root / f"{name}-result.txt").write_text(output)

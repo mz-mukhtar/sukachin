@@ -5,43 +5,74 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\OwnerReports;
 use App\Services\RetailLedger;
+use App\Services\SellScreenQuery;
 use App\Support\Exact;
 use App\Support\PlanEligibility;
+use Closure;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SalesController extends Controller
 {
-    public function index(Request $request, RetailLedger $ledger, PlanEligibility $plans): Response
+    public function index(Request $request, RetailLedger $ledger, PlanEligibility $plans, SellScreenQuery $screen): Response
     {
         $actor = $request->user();
+        ['can' => $can, 'history' => $history, 'own' => $own] = $this->counter($actor, $ledger);
+        $canSell = $can('sales.create') && $history;
+
+        return Inertia::render('Shop/Sales/Index', [
+            'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant), 'canSell' => $canSell,
+            'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
+            'canCustomers' => $can('customers.view'), 'canOpen' => $can('cash.session.open_close'), 'canManage' => $can('cash.tills.manage'),
+            'tills' => $can('cash.session.open_close') ? $this->freeTills($ledger) : [],
+            'catalog' => $own && $canSell ? $screen->catalog() : null,
+        ]);
+    }
+
+    /** Cash drawers, their movements and closing, and the list of past sales. */
+    public function cash(Request $request, RetailLedger $ledger, PlanEligibility $plans): Response
+    {
+        $actor = $request->user();
+        ['can' => $can, 'history' => $history, 'cash' => $cash, 'own' => $own, 'sessions' => $sessions] = $this->counter($actor, $ledger);
+        $drawers = $cash ? $sessions->select(['id', 'till_id', 'user_id', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])
+            ->selectSub($ledger->table('cash_tills')->select('name')->whereColumn('id', 'cash_sessions.till_id'), 'till_name')
+            ->latest('id')->simplePaginate(15, ['*'], 'sessions')->through(fn ($s) => [...(array) $s, 'balance' => Exact::format($s->closed_at ? $s->expected_minor : $ledger->expected($s->id), 2)]) : null;
+
+        return Inertia::render('Shop/Sales/CashBox', [
+            'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant),
+            'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
+            'canMove' => $can('cash.move'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
+            'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'sold_at', 'total_minor'])->withQueryString() : null,
+        ]);
+    }
+
+    /** @return array{can: Closure, history: bool, cash: bool, own: ?object, sessions: Builder} */
+    private function counter(User $actor, RetailLedger $ledger): array
+    {
         $scope = $ledger->scope($actor);
         $can = fn (string $cap, bool $reconcile = false): bool => $ledger->access->allows($actor, $cap, $scope, $reconcile);
         $history = $can('sales.view');
         $cash = $can('cash.entries.view', true);
         abort_unless($history || $cash || $can('cash.session.open_close', true), 403);
-        $expired = $plans->expired($actor->tenant);
         $sessions = $ledger->table('cash_sessions')->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id));
         $own = (clone $sessions)->whereNull('closed_at')->where('user_id', $actor->id)->first();
-        $canSell = $can('sales.create') && $history;
-        $drawers = $cash ? (clone $sessions)->select(['id', 'till_id', 'user_id', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])
-            ->selectSub($ledger->table('cash_tills')->select('name')->whereColumn('id', 'cash_sessions.till_id'), 'till_name')
-            ->latest('id')->simplePaginate(15, ['*'], 'sessions')->through(fn ($s) => [...(array) $s, 'balance' => Exact::format($s->closed_at ? $s->expected_minor : $ledger->expected($s->id), 2)]) : null;
 
-        return Inertia::render('Shop/Sales/Index', [
-            'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $expired, 'canSell' => $canSell,
-            'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
-            'canCustomers' => $can('customers.view'), 'canOpen' => $can('cash.session.open_close'), 'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
-            'canMove' => $can('cash.move'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
-            'tills' => $can('cash.session.open_close') ? $ledger->table('cash_tills')->whereNotIn('id', $ledger->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->orderBy('name')->get(['id', 'name']) : [],
-            'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'sold_at', 'total_minor'])->withQueryString() : null,
-        ]);
+        return compact('can', 'history', 'cash', 'own', 'sessions');
+    }
+
+    /** @return Collection<int, object> */
+    private function freeTills(RetailLedger $ledger): Collection
+    {
+        return $ledger->table('cash_tills')->whereNotIn('id', $ledger->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->orderBy('name')->get(['id', 'name']);
     }
 
     public function lookup(Request $request, RetailLedger $ledger): JsonResponse

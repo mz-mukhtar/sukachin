@@ -20,6 +20,15 @@ class ProductMediaController extends Controller
         return $this->image($product, $media);
     }
 
+    public function thumbnail(Product $product, ProductMedia $media): StreamedResponse
+    {
+        Gate::authorize('view', $product);
+        $path = $media->thumbnail($product);
+        abort_unless($path, 404);
+
+        return Storage::disk('local')->response($path, 'product.jpg', ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=31536000, immutable', 'Content-Security-Policy' => "default-src 'none'"], 'inline');
+    }
+
     public function publicImage(int $id, ProductMedia $media, PublicDirectoryQuery $directory): StreamedResponse
     {
         $product = $directory->visibleProduct($id)->firstOrFail();

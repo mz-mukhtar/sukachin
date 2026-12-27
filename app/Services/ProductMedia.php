@@ -58,6 +58,43 @@ class ProductMedia
         });
     }
 
+    /**
+     * A small copy of the product photo for the Sell screen, made the first time it is asked for and then kept.
+     * Null when the photo or the image tool is missing, so the screen shows a placeholder instead.
+     */
+    public function thumbnail(Product $product): ?string
+    {
+        $tenant = (int) $product->tenant_id;
+        $source = $product->image_path;
+        $disk = Storage::disk('local');
+        if (! $this->ownedPath($source, $tenant)) {
+            return null;
+        }
+        $thumbnail = $this->thumbnailPath($source);
+        if ($disk->exists($thumbnail)) {
+            return $thumbnail;
+        }
+        if (! $this->available() || ! $disk->exists($source)) {
+            return null;
+        }
+        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', 'png:-', '-resize', '320x320>', '-background', 'white', '-flatten', '-strip', '-quality', '78', 'jpeg:-']);
+        $process->setInput($disk->get($source));
+        $process->setTimeout(10);
+        try {
+            $process->mustRun();
+        } catch (Throwable) {
+            return null;
+        }
+        $temporary = $thumbnail.'.'.Str::uuid().'.tmp';
+
+        return $disk->put($temporary, $process->getOutput()) && $disk->move($temporary, $thumbnail) ? $thumbnail : null;
+    }
+
+    private function thumbnailPath(string $path): string
+    {
+        return str_replace(['/products/', '.png'], ['/thumbs/', '.jpg'], $path);
+    }
+
     public function ownedPath(?string $path, int $tenantId): bool
     {
         return $path !== null && preg_match('~\Atenants/'.preg_quote((string) $tenantId, '~').'/products/[a-f0-9-]{36}\.png\z~', $path) === 1;
@@ -67,7 +104,7 @@ class ProductMedia
     {
         if ($this->ownedPath($path, $tenantId) && ! DB::table('products')->where('tenant_id', $tenantId)->where('image_path', $path)->exists()) {
             try {
-                Storage::disk('local')->delete($path);
+                Storage::disk('local')->delete([$path, $this->thumbnailPath($path)]);
             } catch (Throwable) {
                 // Cleanup is best-effort after commit; a retained orphan must not roll back a successful edit.
             }

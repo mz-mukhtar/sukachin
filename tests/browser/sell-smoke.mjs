@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+
+const endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:19224';
+const url = process.env.ETHIONEXT_BROWSER_URL || 'http://127.0.0.1:18093';
+const root = process.env.ETHIONEXT_BROWSER_RUNTIME;
+assert.match(root || '', /^\/tmp\/ethionext-phase3-[a-zA-Z0-9_]+$/);
+for (const address of [endpoint, url]) assert.equal(new URL(address).hostname, '127.0.0.1');
+await mkdir(`${root}/screenshots`, { recursive: true });
+const fixture = JSON.parse(await readFile(`${root}/browser-info.json`, 'utf8'));
+const target = await (await fetch(`${endpoint}/json/new?about:blank`, { method: 'PUT' })).json();
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+const pending = new Map(), exceptions = [], screens = [];
+let sequence = 0, loads = 0;
+socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Page.loadEventFired') loads++;
+    if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') exceptions.push('console.error');
+    if (pending.has(message.id)) {
+        const task = pending.get(message.id); pending.delete(message.id);
+        message.error ? task.reject(new Error(message.error.message)) : task.resolve(message.result);
+    }
+};
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, 15000);
+    pending.set(id, { resolve: result => { clearTimeout(timer); resolve(result); }, reject: error => { clearTimeout(timer); reject(error); } });
+    socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async expression => {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    assert.ok(!result.exceptionDetails, result.exceptionDetails?.text);
+    return result.result.value;
+};
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitFor(expression) {
+    for (let i = 0; i < 120; i++) { if (await evaluate(`!!(document.body && (${expression}))`)) return; await pause(100); }
+    throw new Error(`Browser condition timed out: ${expression}`);
+}
+async function navigate(path, selector) {
+    const before = loads;
+    await send('Page.navigate', { url: path.startsWith('http') ? path : url + path });
+    for (let i = 0; i < 100 && loads === before; i++) await pause(100);
+    assert.ok(loads > before, `Navigation failed: ${path}`);
+    await waitFor(`document.querySelector(${JSON.stringify(selector)})`);
+}
+const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const fill = (selector, value) => evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+const submit = selector => evaluate(`document.querySelector(${JSON.stringify(selector || 'main form')}).requestSubmit()`);
+async function attach(selector, path) {
+    const document = await send('DOM.getDocument');
+    const node = await send('DOM.querySelector', { nodeId: document.root.nodeId, selector });
+    await send('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [path] });
+}
+async function screen(name) {
+    for (const width of [320, 360, 390, 768, 1440]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false }); await pause(80);
+        assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true, `${name}: overflow at ${width}`);
+        if (['Receipt preview', 'Posted receipt', 'Stock overview', 'Cash checkout','Sales receipt','Return approval','Owner reports'].includes(name) && [360, 1440].includes(width)) {
+            const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+            await writeFile(`${root}/screenshots/${name.toLowerCase().replaceAll(' ', '-')}-${width}.png`, Buffer.from(screenshot.data, 'base64'));
+        }
+    }
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+    for (const locale of ['am', 'om', 'en']) {
+        await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await waitFor(`document.documentElement.lang==='${locale}'`);
+        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
+    }
+    screens.push(name);
+}
+async function api(path) { return evaluate(`fetch(${JSON.stringify(path)},{headers:{Accept:'application/json'}}).then(r=>r.status)`); }
+async function jsonPost(path, payload) {
+    return evaluate(`fetch(${JSON.stringify(path)}, {method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN=')).slice(11))},body:JSON.stringify(${JSON.stringify(payload)})}).then(r=>r.status)`);
+}
+async function login(email, password) {
+    await navigate('/login', '[name=password]'); await fill('[name=email]', email); await fill('[name=password]', password); await submit('form'); await waitFor('location.pathname==="/shop"');
+}
+const passed = [];
+const text = () => evaluate('document.body.innerText');
+const add = name => click(`[aria-label="Add ${name}"]`);
+const total = () => evaluate(`document.querySelector('[data-total]').textContent`);
+const sellOff = () => evaluate(`document.querySelector('[data-sell]').disabled`);
+const settled = value => waitFor(`document.querySelector('[data-total]')?.textContent === '${value} ETB' && !document.body.innerText.includes('Updating the total')`);
+try {
+    await send('Page.enable'); await send('Runtime.enable'); await send('Network.clearBrowserCookies');
+    await login('sell-owner@example.test', 'Sell-Owner-123');
+    await navigate('/shop/sales', 'main');
+    await fill('main details [name=name]', 'Counter'); await submit('main details form');
+    await waitFor(`document.querySelector('[name=till]')`);
+    await send('Network.clearBrowserCookies');
+    await login('sell-cashier@example.test', 'Sell-Cashier-123');
+    await navigate('/shop/sales', '[name=till]');
+    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('[name=till]').form.requestSubmit()`);
+    await waitFor(`document.querySelector('[data-product]')`);
+
+    // Price replies are held back so that older ones arrive after newer ones.
+    await evaluate(`(()=>{const real=window.fetch;window.held=[];window.hold=true;window.fetch=(path,options)=>{if(!String(path).includes('/shop/sales/quote')||!window.hold)return real(path,options);return new Promise((resolve,reject)=>window.held.push(()=>real(path,options).then(resolve,reject)));};})()`);
+    await add('Sell coffee');
+    await waitFor('window.held.length === 1');
+    assert.equal(await sellOff(), true, 'Sell is off before any total has arrived');
+    await add('Sell soap');
+    await waitFor('window.held.length === 2');
+    await evaluate('window.held[1]()'); await settled('465.00');
+    assert.equal(await sellOff(), false);
+    await evaluate('window.held[0]()'); await pause(600);
+    assert.equal(await total(), '465.00 ETB', 'a late older reply is ignored');
+    assert.equal(await sellOff(), false);
+    passed.push('late older price replies are ignored');
+
+    await add('Sell tea');
+    await waitFor('window.held.length === 3');
+    assert.equal(await sellOff(), true, 'Sell is off while the total belongs to the previous cart');
+    assert.ok((await text()).includes('Updating the total'));
+    assert.equal(await total(), '465.00 ETB', 'the last total stays visible while updating');
+    await screen('Updating total');
+    await evaluate('window.hold = false; window.held[2]()'); await settled('525.00');
+    assert.equal(await sellOff(), false);
+    passed.push('total marked as updating and Sell off until it matches');
+
+    // Not enough stock shows on that item and keeps the cart and the total bar.
+    await add('Sell pasta'); await add('Sell pasta'); await add('Sell pasta');
+    await waitFor(`document.body.innerText.includes('Only 2 left')`);
+    await settled('759.00');
+    assert.equal(await sellOff(), true);
+    assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 4, 'the cart is kept');
+    await screen('Not enough stock');
+    await click('[aria-label="Take away Sell pasta"]');
+    await settled('681.00');
+    assert.equal(await sellOff(), false);
+    passed.push('short stock is marked on the item');
+
+    // Below cost: a seller is told to ask the owner and never sees what was paid.
+    await add('Sell candle');
+    await waitFor(`document.querySelector('[data-ask]')`);
+    await settled('696.00');
+    assert.equal(await sellOff(), true);
+    assert.ok((await text()).includes('Ask the owner') && !(await text()).includes('40.00'));
+    await screen('Ask the owner');
+    await click('[aria-label="Take away Sell candle"]');
+    await settled('681.00');
+    assert.equal(await sellOff(), false);
+    passed.push('seller sees Ask the owner and no cost');
+
+    // A lost network keeps the cart and offers to try again.
+    await evaluate(`(()=>{const real=window.fetch;window.fetch=(path,options)=>String(path).includes('/shop/sales/quote')?Promise.reject(new TypeError('offline')):real(path,options);window.restore=()=>{window.fetch=real;};})()`);
+    await add('Sell tea');
+    await waitFor(`document.body.innerText.includes('Try again')`);
+    assert.equal(await sellOff(), true);
+    await evaluate('window.restore()');
+    await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Try again').click()`);
+    await settled('741.00');
+    passed.push('lost reply keeps the cart and can be tried again');
+
+    assert.deepEqual(exceptions, []);
+    console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));
+} finally {
+    socket.close();
+    await (await fetch(`${endpoint}/json/close/${target.id}`)).text();
+}

@@ -3,7 +3,18 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
 
-export default function AccountLayout({ title, children, wide = false }) {
+const icons = {
+    'adminui.portal': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+    'retail.sales': 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01',
+    'catalogui.products': 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+    'inventory.title': 'M4 4h16v16H4zM4 12h16M10 8h4M10 16h4',
+    'retail.reports': 'M5 20V11M12 20V4M19 20v-6',
+    more: 'M5 7h14M5 12h14M5 17h14',
+};
+const Icon = ({ name }) => <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>;
+
+/** `bare` leaves out the title and the white box, for a screen that draws its own, such as selling. */
+export default function AccountLayout({ title, children, wide = false, bare = false }) {
     const { t, locale, changeLocale } = useTranslation();
     const { accountRoutes, status, navigation = [], account, workspace, errors = {}, operationRetryAfter } = usePage().props;
     const drawer = useRef(null);
@@ -23,7 +34,7 @@ export default function AccountLayout({ title, children, wide = false }) {
         <Link data-logout href={accountRoutes.logout} method="post" as="button" className="min-h-11 underline">{t('authui.logout')}</Link>
     </nav>;
     if (workspace) {
-        const taskLabels = { 'adminui.portal': 'owner.home', 'catalogui.products': 'catalogui.products', 'inventory.title': 'owner.stock' };
+        const taskLabels = { 'adminui.portal': 'owner.home', 'retail.sales': 'sell.title', 'catalogui.products': 'catalogui.products', 'inventory.title': 'owner.stock', 'retail.reports': 'sell.reports' };
         const groups = [
             ['owner.counter', ['retail.sales','retail.returns']],
             ['owner.stock', ['inventory.title','catalogui.products','catalogui.categories','catalogui.suppliers']],
@@ -31,7 +42,8 @@ export default function AccountLayout({ title, children, wide = false }) {
             ['owner.money', ['retail.reports','retail.expenses']],
             ['adminui.settings', ['adminui.settings']],
         ];
-        const mobileLabels = ['adminui.portal', navigation.some(link => link.label === 'retail.sales') ? 'retail.sales' : 'catalogui.products', 'inventory.title'];
+        const has = label => navigation.some(link => link.label === label);
+        const mobileLabels = ['adminui.portal', 'retail.sales', 'catalogui.products', has('retail.reports') ? 'retail.reports' : 'inventory.title'].filter(has);
         const path = page.url.split('?')[0];
         function isCurrent(link) {
             const destination = new URL(link.url).pathname;
@@ -46,6 +58,7 @@ export default function AccountLayout({ title, children, wide = false }) {
                 {t(taskLabels[link.label] || link.label)}</Link>;
         }
         const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
+        const tab = 'flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.5 text-center text-[13px] leading-tight font-semibold wrap-anywhere text-muted aria-[current=page]:text-brand';
         return <div className="workspace min-h-screen bg-page text-ink">
             <Head title={t(title)} />
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
@@ -61,22 +74,23 @@ export default function AccountLayout({ title, children, wide = false }) {
                 <Link href={accountRoutes.home} className="mt-auto pt-6 text-sm text-emerald-800 underline">{t('authui.directory')}</Link>
             </aside>
             <div className="min-w-0 lg:ml-60">
-                <header className="flex items-center justify-between gap-4 border-b border-stone-200 bg-white px-4 py-3 sm:px-8">
+                <header className={(bare ? 'max-lg:hidden ' : '') + 'flex items-center justify-between gap-4 border-b border-stone-200 bg-white px-4 py-3 sm:px-8'}>
                     <span className="min-w-0 wrap-anywhere font-semibold text-emerald-950">{workspace.name}</span>
                     <div className="hidden shrink-0 items-center gap-x-4 py-4 lg:flex">{language}{accountControls}</div>
                 </header>
+                {bare ? <main id="main-content" className="mx-auto min-w-0 max-w-3xl pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:py-6">{operationError}{children}</main> :
                 <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
                     <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">
                         <h1 className="mb-5 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title)}</h1>
                         {!operation && status && <p role="status" className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t(status)}</p>}
                         {page.props.reportUrl && <Link href={page.props.reportUrl} className="mb-3 inline-flex min-h-11 items-center underline">{t('retail.back_report')}</Link>}{operationError}{children}
                     </section>
-                </main>
+                </main>}
             </div>
-            <nav aria-label={t('adminui.navigation')} className="fixed inset-x-0 bottom-0 z-10 flex items-stretch gap-1 border-t border-stone-300 bg-white px-2 pt-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
-                {navigation.filter(link => mobileLabels.includes(link.label)).map(navLink)}
+            <nav aria-label={t('adminui.navigation')} className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+                {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={link.label} />{t(taskLabels[link.label])}</Link>)}
                 <button type="button" aria-haspopup="dialog" aria-controls="portal-drawer" aria-current={secondary.some(isCurrent) ? 'page' : undefined}
-                    onClick={() => drawer.current.showModal()} className="min-h-11 flex-1 rounded-lg text-sm font-semibold text-emerald-950 aria-[current=page]:bg-emerald-100"><span aria-hidden="true">☰ </span>{t('work.menu')}</button>
+                    onClick={() => drawer.current.showModal()} className={tab}><Icon name="more" />{t('owner.more')}</button>
             </nav>
             <dialog id="portal-drawer" ref={drawer} aria-label={t('work.menu')} className="overflow-y-auto fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-72 max-w-[calc(100%-2rem)] border-r border-stone-300 bg-white p-5 backdrop:bg-stone-900/40">
                 <div className="mb-5 flex items-center justify-between"><strong>{t('work.menu')}</strong><button onClick={() => drawer.current.close()} className="min-h-11 rounded-lg border px-3">{t('catalogui.close')}</button></div>

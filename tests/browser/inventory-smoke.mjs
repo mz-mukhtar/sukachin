@@ -69,7 +69,7 @@ async function screen(name) {
     for (const locale of ['am', 'om', 'en']) {
         await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
-        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\./.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
+        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }
     screens.push(name);
 }
@@ -247,22 +247,25 @@ try {
         postingReferences.add(reference);
     }
     for (const [kind, label] of [['cash.in','Paid in'], ['cash.out','Paid out']]) {
+        await navigate('/shop/sales/cash','main details');
         await evaluate(`var movement=[...document.querySelectorAll('main form')].find(f=>f.querySelector('button')?.textContent===${JSON.stringify(label)});movement.closest('details').open=true;movement.id='test-movement'`);
         await fill('#test-movement [name=amount]', '10'); await fill('#test-movement [name=reason]', 'Float exchange');
         await loseConfirmation('/shop/sales/drawer/'+kind); await submit('#test-movement');
-        await recoverMoney('/shop/sales','[name=product_id_query]');
+        await recoverMoney('/shop/sales/cash','main details');
     }
+    await navigate('/shop/sales','[name=product_id_query]');
     await fill('[name=product_id_query]','POS-12345');
-    await waitFor('document.querySelector("[name=product_id] option:nth-child(2)")?.textContent.includes("Counter coffee")');
-    await select('[name=product_id]',await evaluate('document.querySelector("[name=product_id] option:nth-child(2)").value'));
-    await fill('article input[inputmode=decimal]','3');
+    await evaluate("document.querySelector('[name=product_id_query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+    await waitFor('document.querySelector("[data-qty]")');
+    await click('[data-open-cart]'); await waitFor('document.querySelector("[data-line] input[inputmode=decimal]")');
+    await fill('[data-line] input[inputmode=decimal]','3');
     await evaluate("document.querySelector('details:has([name=customer_id_query])').open=true");
     await fill('[name=customer_id_query]','Synthetic counter customer');
     await waitFor('document.querySelector("[name=customer_id] option:nth-child(2)")?.textContent.includes("Synthetic counter customer")');
     await select('[name=customer_id]',await evaluate('document.querySelector("[name=customer_id] option:nth-child(2)").value'));
     const button = text => evaluate(`[...document.querySelectorAll('main button')].find(b=>b.textContent===${JSON.stringify(text)}).click()`);
-    await button('Review total'); await waitFor('document.querySelector("[name=tender]")');
-    assert.equal(await evaluate('document.querySelector("#checkout-summary").innerText.includes("300.00 ETB")'),true);
+    await waitFor('document.querySelector("[data-sell]:not([disabled])") && document.querySelector("[data-cart-total]").innerText.includes("300.00 ETB")');
+    await click('[data-sell]'); await waitFor('document.querySelector("[name=tender]") && document.querySelector("main").innerText.includes("300.00 ETB")');
     await screen('Cash checkout'); await fill('[name=tender]','350'); await button('Complete cash sale');
     await waitFor('document.querySelector("#cash-receipt")');
     assert.ok(await evaluate('document.body.innerText.includes("50.00 ETB") && document.body.innerText.includes("300.00 ETB")'));
@@ -290,11 +293,13 @@ try {
     assert.ok(await evaluate("document.querySelector('main').innerText.includes('Approved by · Counter shopkeeper')"));
     await send('Network.clearBrowserCookies');
     await login('cash-owner@example.test','Retail-Owner-123');
-    await navigate('/shop/sales','main details');
+    await navigate('/shop/sales/cash','main details');
     await evaluate("[...document.querySelectorAll('main details')].find(d=>d.querySelector('summary').innerText.includes('300.00')).open=true");
     await evaluate("var closeForm=[...document.querySelectorAll('main form')].find(f=>f.querySelector('button').textContent==='Close till');closeForm.id='closing-form'");
     await fill('#closing-form [name=amount]','300'); await submit('#closing-form');
-    await waitFor('document.body.innerText.includes("Till closed") && !document.querySelector("[name=product_id_query]")');
+    await waitFor('document.body.innerText.includes("Till closed")');
+    await navigate('/shop/sales','main');
+    assert.equal(await evaluate('!!document.querySelector("[name=product_id_query], [data-product]")'),false,'a closed till cannot sell');
     await navigate('/shop/expenses','[name=title]');
     await fill('[name=title]','Synthetic paper bags'); await fill('form:has([name=title]) [name=reason]','Counter supplies');
     await fill('form:has([name=title]) [name=amount]','15.25'); await loseConfirmation('/shop/expenses'); await submit('form:has([name=title])');
