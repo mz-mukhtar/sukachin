@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
+import { trimQuantity } from '../quantity';
 import { money } from './Retail';
 
 export const price = minor => money(minor).replace(/\.00$/, '');
@@ -16,9 +17,10 @@ export function Photo({ product, className = '' }) {
 
 export default function SellTile({ product, row, flag, onAdd, onTake }) {
     const { t } = useTranslation();
-    const sold = product.stock === '0';
+    const left = trimQuantity(product.stock);
+    const sold = left === '0';
     const unit = product.unit === 'kg' ? ' kg' : '';
-    const stock = sold ? t('sell.out') : t(product.low ? 'sell.only_left' : 'sell.in_stock', { n: product.stock + unit });
+    const stock = sold ? t('sell.out') : t(product.low ? 'sell.only_left' : 'sell.in_stock', { n: left + unit });
 
     return <li data-product={product.id} className={'flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white ' + (flag ? 'ring-3 ring-red-700' : row ? 'ring-3 ring-brand' : 'ring-1 ring-line')}>
         <button type="button" onClick={onAdd} aria-label={t('sell.add', { name: product.name })} className="relative flex flex-1 flex-col pb-2 text-left text-ink">

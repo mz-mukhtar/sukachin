@@ -17,7 +17,7 @@ use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,8 +32,8 @@ class SalesController extends Controller
         return Inertia::render('Shop/Sales/Index', [
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant), 'canSell' => $canSell,
             'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
-            'canCustomers' => $can('customers.view'), 'canOpen' => $can('cash.session.open_close'), 'canManage' => $can('cash.tills.manage'),
-            'tills' => $can('cash.session.open_close') ? $this->freeTills($ledger) : [],
+            'canCustomers' => $can('customers.view'), 'canManage' => $can('cash.tills.manage'),
+            'start' => $own ? null : $ledger->startOfDay($actor),
             'catalog' => $own && $canSell ? $screen->catalog() : null,
         ]);
     }
@@ -51,7 +51,8 @@ class SalesController extends Controller
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant),
             'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
             'canMove' => $can('cash.move'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
-            'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'sold_at', 'total_minor'])->withQueryString() : null,
+            'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString()->through(fn (Sale $sale): array => ['id' => $sale->id,
+                'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no, 'total_minor' => $sale->getAttribute('total_minor')]) : null,
         ]);
     }
 
@@ -67,12 +68,6 @@ class SalesController extends Controller
         $own = (clone $sessions)->whereNull('closed_at')->where('user_id', $actor->id)->first();
 
         return compact('can', 'history', 'cash', 'own', 'sessions');
-    }
-
-    /** @return Collection<int, object> */
-    private function freeTills(RetailLedger $ledger): Collection
-    {
-        return $ledger->table('cash_tills')->whereNotIn('id', $ledger->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->orderBy('name')->get(['id', 'name']);
     }
 
     public function lookup(Request $request, RetailLedger $ledger): JsonResponse
@@ -93,8 +88,12 @@ class SalesController extends Controller
     public function post(Request $request, CashCheckout $checkout): JsonResponse
     {
         $result = $checkout->post($request->user(), $request->all());
+        $sale = Sale::query()->findOrFail($result['id']);
+        $change = DB::table('cash_payments')->where('tenant_id', $sale->tenant_id)->where('sale_id', $sale->id)->value('change_minor');
 
-        return response()->json($result + ['receipt' => route('shop.sales.receipt', $result['id'])]);
+        return response()->json($result + ['receipt' => route('shop.sales.receipt', $sale->id),
+            'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no,
+            'total' => Exact::format((int) $sale->getAttribute('total_minor'), 2), 'change' => Exact::format((int) $change, 2)]);
     }
 
     public function drawer(Request $request, string $action, RetailLedger $ledger): JsonResponse
@@ -102,7 +101,7 @@ class SalesController extends Controller
         $ledger->restoreSubmission($request);
         $fields = match ($action) {
             'till.create' => ['name' => 'required|string|max:80'],
-            'cash.open' => ['till' => 'required|integer|min:1', 'amount' => 'required|string|max:22'],
+            'cash.open' => ['till' => 'nullable|integer|min:1', 'name' => 'nullable|string|max:80', 'amount' => 'required|string|max:22'],
             'cash.close' => ['session' => 'required|integer|min:1', 'amount' => 'required|string|max:22'],
             'cash.review' => ['session' => 'required|integer|min:1'],
             default => ['session' => 'required|integer|min:1', 'amount' => 'required|string|max:22', 'reason' => 'required|string|max:180'],
@@ -145,7 +144,7 @@ class SalesController extends Controller
 
         $period = $reports->detail($request, 'sale', $id);
 
-        return Inertia::render('Shop/Sales/Receipt', ['reportUrl' => $period ? route('shop.reports.index', $reports->parameters($period)) : null, 'canReturn' => app(CustomerReturns::class)->eligible($request->user(), app(CustomerReturns::class)->settings()['mode']), 'sale' => $sale->only(['id', 'sold_at', 'reference_no', 'subtotal_minor', 'tax_amount_minor', 'total_minor', 'currency']),
+        return Inertia::render('Shop/Sales/Receipt', ['reportUrl' => $period ? route('shop.reports.index', $reports->parameters($period)) : null, 'canReturn' => app(CustomerReturns::class)->eligible($request->user(), app(CustomerReturns::class)->settings()['mode']), 'sale' => $sale->only(['id', 'sold_at', 'reference_no', 'subtotal_minor', 'tax_amount_minor', 'total_minor', 'currency']) + ['number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at'))],
             'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'line_total_minor', 'line_tax_minor']),
             'payment' => $ledger->table('cash_payments')->where('sale_id', $id)->firstOrFail(['tender_minor', 'change_minor', 'retained_minor'])]);
     }

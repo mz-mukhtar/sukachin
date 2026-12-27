@@ -263,6 +263,27 @@ class InventoryConcurrencyTest extends TestCase
         $this->assertSame((int) $results[1]['ok'], DB::table('stock_corrections')->count());
     }
 
+    public function test_two_sales_at_the_same_moment_get_different_receipt_numbers(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $product = $this->stock($owner);
+        $cashier = User::factory()->create(['tenant_id' => $owner->tenant_id, 'role' => 'cashier']);
+        $sessions = [$cashier->id => $this->open($owner, $cashier)];
+        $till = DB::table('cash_tills')->insertGetId(['tenant_id' => $owner->tenant_id, 'name' => 'Second']);
+        $this->loginAs($owner);
+        $sessions[$owner->id] = $this->postJson('/shop/sales/drawer/cash.open', ['operation_key' => (string) Str::uuid(), 'till' => $till, 'amount' => '0'])->assertOk()->json('id');
+        $sales = $this->withinTenant($owner->tenant, fn (): array => array_map(function (User $actor) use ($product, $sessions): array {
+            $cart = ['session' => $sessions[$actor->id], 'lines' => [['unit' => 'pcs', 'quantity' => '1', 'product_id' => $product->id]]];
+
+            return ['action' => 'sale', 'actor' => $actor->id, 'payload' => $cart + ['operation_key' => (string) Str::uuid(), 'token' => app(CashCheckout::class)->quote($actor, $cart)['token'], 'tender' => '100']];
+        }, [$owner, $cashier]));
+
+        $results = $this->race($sales);
+
+        $this->assertCount(2, array_filter($results, fn ($result) => $result['ok']));
+        $this->assertSame([1, 2], DB::table('sales')->orderBy('receipt_no')->pluck('receipt_no')->map(fn ($number) => (int) $number)->all());
+    }
+
     public function test_duplicate_receipt_and_operation_key_commit_once(): void
     {
         [, , , $input] = $this->fixture();

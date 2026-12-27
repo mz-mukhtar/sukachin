@@ -1,13 +1,16 @@
-import { Link } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { ActionForm, Field, send, buttonClass, inputClass } from '../../../Components/Retail';
+import { send, buttonClass, inputClass } from '../../../Components/Retail';
 import SellCart from '../../../Components/SellCart';
+import SellPay, { SellDone } from '../../../Components/SellPay';
+import StartDay from '../../../Components/StartDay';
 import SellTile from '../../../Components/SellTile';
-import { Card, Chip, iconClass, quietClass, sellClass } from '../../../Components/ui';
+import { Chip, quietClass, sellClass } from '../../../Components/ui';
 import useCart from '../../../hooks/useCart';
 import useQuote, { cartPayload } from '../../../hooks/useQuote';
 import { useTranslation } from '../../../hooks/useTranslation';
+import { trimQuantity } from '../../../quantity';
 
 const PAGE = 60;
 
@@ -30,10 +33,15 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     const cart = useCart(storage);
     const { draft, setDraft } = cart;
     const quote = useQuote(session, draft);
-    const [view, setView] = useState(() => draft.pending ? 'pay' : 'sell');
+    const [view, setView] = useState(() => draft.done ? 'done' : draft.pending ? 'pay' : 'sell');
     const [search, setSearch] = useState(''), [category, setCategory] = useState(null), [shown, setShown] = useState(PAGE);
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     const running = useRef(false), alert = useRef(null);
+    // The finished screen survives a reload, but not leaving for another page.
+    useEffect(() => () => {
+        const kept = JSON.parse(sessionStorage.getItem(storage) || 'null');
+        if (kept?.done) sessionStorage.removeItem(storage);
+    }, [storage]);
     const products = new Map(catalog.products.map(product => [product.id, product]));
     const rows = new Map(draft.rows.map(row => [row.id, row]));
 
@@ -41,7 +49,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     for (const line of quote.belowCost) flags[line.product_id] = t('sell.below');
     for (const problem of quote.problems) {
         flags[problem.product_id] = problem.problem === 'retail.price_review' ? t('sell.ask')
-            : problem.problem === 'inventory.insufficient_stock' ? t('sell.not_enough', { n: problem.available })
+            : problem.problem === 'inventory.insufficient_stock' ? t('sell.not_enough', { n: trimQuantity(problem.available) })
             : t(problem.problem);
     }
     const askOwner = quote.problems.filter(problem => problem.problem === 'retail.price_review');
@@ -51,6 +59,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
 
     function goToPayment() {
         if (!ready) return;
+        if (!quote.belowCost.length) setDraft(previous => ({ ...previous, tender: '' }));
         setView(quote.belowCost.length ? 'cart' : 'pay');
         window.scrollTo(0, 0);
     }
@@ -70,12 +79,12 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
         if (running.current || (!draft.pending && !quote.token)) return;
         running.current = true; setBusy(true); setError('');
         try {
-            const payload = draft.pending || { ...cartPayload(session, draft), tender: draft.tender, token: quote.token, operation_key: crypto.randomUUID() };
+            const payload = draft.pending || { ...cartPayload(session, draft), tender: draft.tender.trim() || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
             const pending = { ...draft, pending: payload, reviewedTotal: quote.total || draft.reviewedTotal };
             sessionStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
             const result = await send('/shop/sales/checkout', payload);
-            sessionStorage.removeItem(storage);
-            window.location.assign(result.receipt + (result.replay ? '?replayed=1' : ''));
+            const done = { rows: [], tender: '', done: { number: result.number, total: result.total, change: result.change, receipt: result.receipt, replay: result.replay } };
+            sessionStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); window.scrollTo(0, 0);
         } catch (caught) {
             if (caught.status && caught.status < 500 && caught.message !== 'inventory.key_conflict') {
                 setDraft(previous => ({ ...previous, pending: null })); quote.refresh();
@@ -94,16 +103,14 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
         {askOwner.map(problem => <p key={problem.product_id} className="text-base font-semibold">{t('sell.ask_detail', { name: problem.name })}</p>)}
     </div>;
 
+    if (view === 'done' && draft.done) {
+        return <SellDone sale={draft.done} onNew={() => { cart.clear(); setView('sell'); setSearch(''); setCategory(null); router.reload({ only: ['catalog'] }); }} />;
+    }
     if (view === 'pay' && (draft.rows.length || draft.pending)) {
-        return <section className="space-y-4 bg-white p-4 lg:rounded-2xl">
-            <div className="flex items-center gap-1"><button type="button" className={iconClass} aria-label={t('sell.back')} disabled={busy || !!draft.pending} onClick={() => setView('sell')}><span aria-hidden="true" className="text-3xl">‹</span></button>
-                <h1 className="text-2xl font-extrabold">{t('sell.pay')}</h1></div>
-            <strong className="block text-5xl font-extrabold">{draft.pending ? draft.reviewedTotal : quote.total} ETB</strong>
-            {quote.tax && <p>{t('retail.tax')} · {quote.tax} ETB</p>}
-            <Field label="retail.tender" name="tender" id="cash-tender" className={inputClass} inputMode="decimal" disabled={busy || !!draft.pending} value={draft.tender} onChange={event => setDraft({ ...draft, tender: event.target.value })} />
+        return <SellPay total={draft.pending ? draft.reviewedTotal : quote.total} count={draft.pending ? 0 : count} tax={quote.tax} tender={draft.pending ? draft.pending.tender : draft.tender}
+            onTender={tender => setDraft(previous => ({ ...previous, tender }))} pending={!!draft.pending} busy={busy} ready={ready} onBack={() => setView('sell')} onComplete={complete}>
             {problemMessage}
-            <button type="button" disabled={busy || (!draft.pending && !ready)} className={sellClass + ' w-full'} onClick={complete}>{t(draft.pending ? 'retail.retry' : 'retail.complete')}</button>
-        </section>;
+        </SellPay>;
     }
     if (view === 'cart' && draft.rows.length) {
         return <SellCart products={products} cart={cart} quote={quote} flags={flags} canOverride={canOverride} canCustomers={canCustomers} ready={ready && !quote.belowCost.length} onBack={() => setView('sell')} onSell={goToPayment}>
@@ -156,8 +163,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
 
 export default function Index(props) {
     const { t } = useTranslation();
-    const { tills, session, catalog } = props;
-    const path = '/shop/sales/drawer/';
+    const { session, catalog, start } = props;
 
     if (session && catalog) {
         return <AccountLayout title="sell.title" bare><Selling key={session} {...props} /></AccountLayout>;
@@ -166,9 +172,7 @@ export default function Index(props) {
     return <AccountLayout title="sell.title"><div className="space-y-4">
         <p role="status">{t(props.expired ? 'retail.expired' : !props.canSell ? 'retail.history' : 'retail.closed')}</p>
         {!props.canInventory && !props.expired && <p>{t('retail.plan_stock')}</p>}
-        {props.canManage && <details open={!tills.length}><summary className="py-3">{t('retail.configure')}</summary>
-            <ActionForm path={path+'till.create'} label="retail.configure"><Field label="retail.till" name="name" required maxLength={80}/></ActionForm></details>}
-        {props.canOpen && !!tills.length && <ActionForm path={path+'cash.open'} label="retail.open"><label>{t('retail.till')}<select className={inputClass} name="till">{tills.map(till=><option key={till.id} value={till.id}>{till.name}</option>)}</select></label><Field label="retail.float" name="amount" inputMode="decimal" required /></ActionForm>}
-        <Card><Link href="/shop/sales/cash" className={quietClass}>{t('sell.cash_box')}</Link></Card>
+        {start?.can ? <StartDay start={start} /> : props.canSell && <p>{t('work.no_till')}</p>}
+        <Link href="/shop/sales/cash" className={quietClass}>{t('sell.cash_box')}</Link>
     </div></AccountLayout>;
 }

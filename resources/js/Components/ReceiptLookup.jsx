@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { inputClass, quietClass } from './Catalog';
 import { useTranslation } from '../hooks/useTranslation';
 
-export default function ReceiptLookup({ endpoint, name, label, value, selected, onSelect, error, scanner = false }) {
+export default function ReceiptLookup({ endpoint, name, label, value, selected, onSelect, error }) {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(1);
@@ -28,21 +28,7 @@ export default function ReceiptLookup({ endpoint, name, label, value, selected, 
     const choices = selected && !result.items.some(item => item.id === selected.id) ? [selected, ...result.items] : result.items;
     return <div className="min-w-0 space-y-2">
         <label className="block text-sm font-medium">{t('catalogui.search')} · {t(label)}
-            <input type="search" maxLength={100} name={name + '_query'} onKeyDown={async event => {
-                if (!scanner || event.key !== 'Enter' || !query.trim()) return;
-                event.preventDefault();
-                const term = query.trim();
-                // Empty the box at once, so the next scan is not typed onto the end of this code.
-                setQuery('');
-                try {
-                    const url = new URL(endpoint); url.search = new URLSearchParams({q: term, exact: '1'});
-                    const response = await fetch(url,{headers:{Accept:'application/json'}});
-                    if (!response.ok) throw new Error();
-                    const data = await response.json();
-                    if (data.items.length === 1) onSelect(data.items[0]);
-                    else setQuery(current => current || term);
-                } catch { setResult({items:[],failed:true}); }
-            }} className={inputClass} value={query} onChange={e => { setPage(1); setQuery(e.target.value); }} /></label>
+            <input type="search" maxLength={100} name={name + '_query'} className={inputClass} value={query} onChange={e => { setPage(1); setQuery(e.target.value); }} /></label>
         <label className="block text-sm font-medium">{t(label)}
             <select required name={name} aria-invalid={!!error} className={inputClass} value={value}
                 onChange={e => onSelect(choices.find(item => item.id === Number(e.target.value)) ?? null)}>

@@ -43,14 +43,14 @@ No dates are set yet. Add them when you know who will work on it.
 ## Phase 3: New sales screen
 
 - [ ] Build one set of buttons, cards and lists, and use it on every screen
-- [ ] Photo tiles with plus and minus, and the total always visible
-- [ ] The ten best sellers of the last 30 days at the top of the Sell screen
+- [x] Photo tiles with plus and minus, and the total always visible
+- [x] The ten best sellers of the last 30 days at the top of the Sell screen
 - [ ] Scan the QR sticker with the phone camera, also for products hidden from buyers
-- [ ] One question to start the day
+- [x] One question to start the day
 - [ ] A receipt with the shop name, phone, seller, local time, a short number and “This is not a tax receipt”
 - [ ] Share or print the receipt
 - [ ] Search past sales by date, amount and payment type
-- [ ] Make the price check faster. Eight items needed 69 database questions
+- [x] Make the price check faster. Eight items needed 69 database questions
 - [ ] Watch one or two real sellers use it before you build the rest
 
 ## Phase 4: Payments and cash

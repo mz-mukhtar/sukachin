@@ -210,7 +210,9 @@ class CashCheckout
             abort_unless(hash_equals($this->signature($user, $quote), $data['token']), 409, 'retail.reprice');
             abort_if($tender < $quote['total'], 422, 'retail.tender_short');
             $common = ['tenant_id' => $tenant->id, 'policy_version' => Exact::POLICY];
-            $sale = DB::table('sales')->insertGetId($common + ['customer_id' => $cart['customer_id'], 'customer_type' => $cart['customer_id'] ? 'registered' : 'walk_in', 'user_id' => $user->id, 'session_id' => $cart['session'], 'currency' => 'ETB', 'sold_at' => now('UTC'), 'reference_no' => 'S-'.Str::ulid(),
+            // The tenant lock held by the ledger makes the next number safe to read.
+            $number = 1 + (int) $this->ledger->table('sales')->lockForUpdate()->max('receipt_no');
+            $sale = DB::table('sales')->insertGetId($common + ['receipt_no' => $number, 'customer_id' => $cart['customer_id'], 'customer_type' => $cart['customer_id'] ? 'registered' : 'walk_in', 'user_id' => $user->id, 'session_id' => $cart['session'], 'currency' => 'ETB', 'sold_at' => now('UTC'), 'reference_no' => 'S-'.Str::ulid(),
                 'tax_mode' => $quote['tax_label'], 'tax_rate_percent4' => $quote['rate'], 'tax_inclusive' => $quote['mode'] === 'included', 'subtotal_minor' => $quote['net'],
                 'tax_amount_minor' => $quote['tax'], 'discount_amount_minor' => $quote['discount'], 'total_minor' => $quote['total'], 'total_cogs_minor' => $quote['cogs'], 'gross_profit_minor' => $quote['net'] - $quote['cogs']]);
             foreach ($quote['lines'] as $line) {

@@ -1,4 +1,5 @@
 import '../css/app.css';
+import './uuid';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
 import { captureRecoveryLink } from './recoveryLink';

@@ -89,14 +89,53 @@ const settled = value => waitFor(`document.querySelector('[data-total]')?.textCo
 try {
     await send('Page.enable'); await send('Runtime.enable'); await send('Network.clearBrowserCookies');
     await login('sell-owner@example.test', 'Sell-Owner-123');
-    await navigate('/shop/sales', 'main');
+    await navigate('/shop/sales/cash', 'main details');
+    await evaluate(`document.querySelector('main details').open = true`);
     await fill('main details [name=name]', 'Counter'); await submit('main details form');
-    await waitFor(`document.querySelector('[name=till]')`);
+    await pause(1500);
     await send('Network.clearBrowserCookies');
     await login('sell-cashier@example.test', 'Sell-Cashier-123');
-    await navigate('/shop/sales', '[name=till]');
-    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('[name=till]').form.requestSubmit()`);
-    await waitFor(`document.querySelector('[data-product]')`);
+    await navigate('/shop', 'main [name=amount]');
+    await screen('Start the day');
+    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`);
+    await waitFor(`document.body.innerText.includes('You sold today')`);
+    await screen('Seller home');
+    await navigate('/shop/sales', '[data-product]');
+
+    // Three items: three tiles, Sell, Complete sale.
+    let taps = 0;
+    const tap = async selector => { await waitFor(`document.querySelector(${JSON.stringify(selector)} + ':not([disabled])')`); taps++; await click(selector); };
+    await tap('[aria-label="Add Sell coffee"]'); await tap('[aria-label="Add Sell soap"]'); await tap('[aria-label="Add Sell tea"]');
+    await settled('525.00');
+    await tap('[data-sell]');
+    await waitFor(`document.querySelector('[data-change]')?.textContent === '0.00 ETB'`);
+    await screen('Payment');
+    // A double tap on Complete sale records one sale.
+    await tap('[data-complete]'); await evaluate(`document.querySelector('[data-complete]')?.click()`);
+    await waitFor(`document.querySelector('[data-done]')`);
+    assert.equal(taps, 5, 'a three-item sale takes five taps');
+    assert.ok((await text()).includes('525.00 ETB'));
+    const number = await evaluate(`[...document.querySelectorAll('[data-done] dd')].at(-1).textContent`);
+    assert.match(number, /^\d\d-\d{4}$/);
+    await screen('Finished');
+    passed.push('three items sold in five taps, once');
+
+    // The reply to a checkout is lost: the same sale is recovered, not sold again.
+    await click('[data-new-sale]'); await waitFor(`document.querySelector('[data-product]')`);
+    await add('Sell soap'); await settled('45.00'); await click('[data-sell]'); await waitFor(`document.querySelector('[data-complete]')`);
+    await click('[aria-pressed="false"]');
+    await evaluate(`(()=>{const real=window.fetch;window.fetch=async(path,options)=>{const response=await real(path,options);if(String(path).includes('/shop/sales/checkout')){window.fetch=real;throw new TypeError('lost');}return response;};})()`);
+    await click('[data-complete]');
+    await waitFor(`document.body.innerText.includes('Recover checkout result')`);
+    await navigate('/shop/sales', '[data-complete]');
+    await click('[data-complete]');
+    await waitFor(`document.querySelector('[data-done]') && document.body.innerText.includes('Already posted')`);
+    assert.equal(await evaluate(`[...document.querySelectorAll('[data-done] dd')].at(-1).textContent.slice(3)`), '0002');
+    passed.push('a lost reply is recovered without a second sale');
+    await click('[data-new-sale]'); await waitFor(`document.querySelector('[data-product]')`);
+    assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0, 'the next sale starts empty');
+
+    assert.ok((await text()).includes('40 kg in stock') && !(await text()).includes('40.000'), 'kilograms read without extra zeros');
 
     // Price replies are held back so that older ones arrive after newer ones.
     await evaluate(`(()=>{const real=window.fetch;window.held=[];window.hold=true;window.fetch=(path,options)=>{if(!String(path).includes('/shop/sales/quote')||!window.hold)return real(path,options);return new Promise((resolve,reject)=>window.held.push(()=>real(path,options).then(resolve,reject)));};})()`);
@@ -155,6 +194,29 @@ try {
     await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Try again').click()`);
     await settled('741.00');
     passed.push('lost reply keeps the cart and can be tried again');
+
+    // Kilograms: tapping adds a whole kilo, and the owner can type a part of one and change the price.
+    await send('Network.clearBrowserCookies');
+    await login('sell-owner@example.test', 'Sell-Owner-123');
+    await navigate('/shop/sales/cash', 'main details');
+    await evaluate(`document.querySelector('main details').open = true`);
+    await fill('main details [name=name]', 'Owner box'); await submit('main details form');
+    await pause(1500);
+    await navigate('/shop/sales', 'main [name=amount]');
+    await fill('main [name=amount]', '0'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`);
+    await waitFor(`document.querySelector('[data-product]')`);
+    await add('Sell sugar'); await add('Sell sugar'); await settled('190.00');
+    await click('[data-open-cart]');
+    const cartTotal = value => waitFor(`document.querySelector('[data-cart-total] strong')?.textContent === '${value} ETB' && !document.body.innerText.includes('Updating the total')`);
+    await fill('[data-line] input[inputmode=decimal]', '0.25'); await cartTotal('23.75');
+    await click('[aria-label="Add Sell sugar"]'); await cartTotal('71.25');
+    await evaluate(`document.querySelector('[data-line] details').open = true`);
+    await fill('[data-line] details input', '100');
+    await waitFor(`document.querySelector('[data-line] [role=alert]')`);
+    assert.equal(await sellOff(), true, 'a changed price needs a reason');
+    await fill('[data-line] details label:last-of-type input', 'Regular customer'); await cartTotal('75.00');
+    await screen('Change price');
+    passed.push('kg decimals and the owner price change');
 
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));

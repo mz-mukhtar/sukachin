@@ -114,6 +114,40 @@ class RetailLedger
         return DB::table('cash_entries')->insertGetId(['tenant_id' => $this->context->requireId(), 'session_id' => $session, 'operation_id' => $operation, 'actor_id' => $user->id, 'kind' => $kind, 'amount_minor' => $minor, 'reason' => $reason, 'posted_at' => now('UTC')]);
     }
 
+    /**
+     * What the one start-of-day question needs: whether this person can start now, and which box to ask about.
+     *
+     * @return array{can: bool, tills: list<array{id: int, name: string}>}
+     */
+    public function startOfDay(User $actor): array
+    {
+        $scope = $this->scope($actor);
+        if (! $this->access->allows($actor, 'cash.session.open_close', $scope)) {
+            return ['can' => false, 'tills' => []];
+        }
+        $free = $this->freeTills()->get(['id', 'name'])->map(fn (object $till): array => ['id' => (int) $till->id, 'name' => $till->name])->all();
+
+        return ['can' => $free !== [] || (! $this->table('cash_tills')->exists() && $this->access->allows($actor, 'cash.tills.manage', $scope)), 'tills' => $free];
+    }
+
+    private function freeTills(): Builder
+    {
+        return $this->table('cash_tills')->whereNotIn('id', $this->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->orderBy('name');
+    }
+
+    /** The only free box, or a first one made for an owner who has none yet. */
+    private function tillForStart(User $actor, Tenant $tenant, ?string $name): int
+    {
+        $free = $this->freeTills()->lockForUpdate()->pluck('id');
+        abort_if($free->count() > 1, 422, 'sell.choose_box');
+        if ($free->count() === 1) {
+            return (int) $free->first();
+        }
+        abort_unless(! $this->table('cash_tills')->exists() && $this->access->allows($actor, 'cash.tills.manage', $this->scope($actor)), 409, 'work.no_till');
+
+        return DB::table('cash_tills')->insertGetId(['tenant_id' => $tenant->id, 'name' => trim((string) $name) ?: 'Cash box']);
+    }
+
     public function drawer(User $user, string $action, array $data): array
     {
         $capability = match ($action) {
@@ -137,8 +171,9 @@ class RetailLedger
                 return DB::table('cash_tills')->insertGetId(['tenant_id' => $tenant->id, 'name' => $data['name']]);
             }
             if ($action === 'cash.open') {
-                $till = $this->table('cash_tills')->lockForUpdate()->find($data['till']) ?? abort(404);
-                abort_if($this->table('cash_sessions')->whereNull('closed_at')->where(fn ($q) => $q->where('till_id', $till->id)->orWhere('user_id', $actor->id))->exists(), 409, 'retail.busy');
+                abort_if($this->table('cash_sessions')->whereNull('closed_at')->where('user_id', $actor->id)->exists(), 409, 'retail.busy');
+                $till = $this->table('cash_tills')->lockForUpdate()->find($data['till'] ?? $this->tillForStart($actor, $tenant, $data['name'] ?? null)) ?? abort(404);
+                abort_if($this->table('cash_sessions')->whereNull('closed_at')->where('till_id', $till->id)->exists(), 409, 'retail.busy');
                 $session = DB::table('cash_sessions')->insertGetId(['tenant_id' => $tenant->id, 'user_id' => $actor->id, 'till_id' => $till->id, 'opened_at' => now('UTC'), 'opening_minor' => $amount]);
                 $this->entry($actor, $session, $op, 'opening', $amount);
 

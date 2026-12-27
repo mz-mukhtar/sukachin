@@ -94,10 +94,7 @@ try {
 
     // Open a cash box, then scan the same item twice without waiting in between.
     await navigate('/shop/sales', 'main');
-    await evaluate(`document.querySelector('main details').open = true`);
-    await fill('main details [name=name]', 'Front'); await submit('main details form');
-    await waitFor(`document.querySelector('[name=till]')`);
-    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('[name=till]').form.requestSubmit()`);
+    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`);
     await waitFor(`document.querySelector('[name=product_id_query]')`);
     await scan('P2-SUGAR-CODE'); await scan('P2-SUGAR-CODE');
     const quantity = `document.querySelector('[data-qty]')?.lastChild.textContent`;

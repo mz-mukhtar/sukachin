@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdministrationRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sale;
 use App\Models\Tenant;
 use App\Services\InventoryQuery;
 use App\Services\OwnerReports;
@@ -13,6 +14,7 @@ use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,19 +31,22 @@ class PortalController extends Controller
         $scope = $ledger->scope($request->user());
         $actor = $request->user();
         if ($actor->role === 'cashier') {
-            $session = $ledger->table('cash_sessions')->where('user_id', $actor->id)->whereNull('closed_at')->first(['id']);
+            $session = $ledger->table('cash_sessions')->where('user_id', $actor->id)->whereNull('closed_at')->first(['id', 'opening_minor']);
             $cashAccess = $ledger->access->allows($actor, 'cash.session.open_close', $scope, true);
             $history = Gate::allows('sales.view', $scope);
 
             return Inertia::render('Shop/Shift', [
                 'open' => (bool) $session, 'canOpen' => Gate::allows('cash.session.open_close', $scope),
-                'freeTill' => ! $session && Gate::allows('cash.session.open_close', $scope)
-                    && $ledger->table('cash_tills')->whereNotIn('id', $ledger->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->exists(),
+                'start' => $start = $session ? null : $ledger->startOfDay($actor), 'freeTill' => (bool) ($start['tills'] ?? []), 'name' => $actor->name, 'shop' => $tenant->name,
+                'opening' => $session ? (int) $session->opening_minor : null,
+                'soldToday' => $history ? (int) $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')
+                    ->where('sold_at', '>=', CarbonImmutable::now(OwnerReports::ZONE)->startOfDay()->utc()->toDateTimeString())->sum('total_minor') : null,
                 'canClose' => $cashAccess && $session, 'canSell' => $history && Gate::allows('sales.create', $scope),
                 'expired' => $plans->expired($tenant), 'history' => $history,
                 'retained' => $session && $ledger->access->allows($actor, 'cash.entries.view', $scope, true)
                     ? (int) $ledger->table('cash_entries')->where('session_id', $session->id)->where('kind', 'sale')->sum('amount_minor') : null,
-                'receipts' => $history ? $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')->latest('id')->limit(5)->get(['id', 'reference_no', 'total_minor']) : [],
+                'receipts' => $history ? $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')->latest('id')->limit(5)->get(['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])
+                    ->map(fn (object $sale): array => ['id' => $sale->id, 'number' => Sale::shortNumber($sale->receipt_no === null ? null : (int) $sale->receipt_no, $sale->sold_at) ?? $sale->reference_no, 'total_minor' => $sale->total_minor]) : [],
             ]);
         }
         $metrics = [];

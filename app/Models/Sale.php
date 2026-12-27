@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Services\OwnerReports;
+use Carbon\CarbonImmutable;
 use Database\Factories\SaleFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +17,17 @@ class Sale extends Model
 {
     /** @use HasFactory<SaleFactory> */
     use BelongsToTenant, HasFactory;
+
+    /** The number on the receipt: the day it was sold in Addis Ababa, then the shop's running count. */
+    public static function shortNumber(?int $number, string|DateTimeInterface $soldAt): ?string
+    {
+        if ($number === null) {
+            return null;
+        }
+        $day = $soldAt instanceof DateTimeInterface ? CarbonImmutable::instance($soldAt) : CarbonImmutable::parse($soldAt, 'UTC');
+
+        return $day->setTimezone(OwnerReports::ZONE)->format('d').'-'.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+    }
 
     protected static function booted(): void
     {

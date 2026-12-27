@@ -218,10 +218,11 @@ try {
     await evaluate('document.querySelector("main details").open=true'); await fill('input[name=name]','Synthetic counter customer'); await submit('form:has([name=name])');
     await waitFor('document.body.innerText.includes("Synthetic counter customer")');
     await screen('Customers');
-    await navigate('/shop/sales','main input[name=name]');
-    await fill('main input[name=name]','Coffee counter'); await submit('form:has([name=name])');
-    await waitFor('document.querySelector("select[name=till]")');
-    await fill('form:has([name=till]) [name=amount]','100'); await submit('form:has([name=till])');
+    await navigate('/shop/sales/cash','main details');
+    await evaluate('document.querySelector("main details").open=true'); await fill('main details [name=name]','Coffee counter'); await submit('main details form');
+    await waitFor('document.querySelector("main [role=status]") && !document.querySelector("main details button[disabled]")'); await pause(500);
+    await navigate('/shop/sales','main [name=amount]');
+    await fill('main [name=amount]','100'); await evaluate('document.querySelector("main [name=amount]").form.requestSubmit()');
     await waitFor('document.querySelector("[name=product_id_query]")');
     async function loseConfirmation(path) {
         await evaluate(`(() => {
@@ -267,7 +268,10 @@ try {
     await waitFor('document.querySelector("[data-sell]:not([disabled])") && document.querySelector("[data-cart-total]").innerText.includes("300.00 ETB")');
     await click('[data-sell]'); await waitFor('document.querySelector("[name=tender]") && document.querySelector("main").innerText.includes("300.00 ETB")');
     await screen('Cash checkout'); await fill('[name=tender]','350'); await button('Complete cash sale');
-    await waitFor('document.querySelector("#cash-receipt")');
+    await waitFor('document.querySelector("[data-done]")');
+    assert.ok(await evaluate('document.querySelector("[data-done]").innerText.includes("50.00 ETB") && document.querySelector("[data-done]").innerText.includes("-0001")'));
+    await screen('Finished sale');
+    await click('[data-receipt]'); await waitFor('document.querySelector("#cash-receipt")');
     assert.ok(await evaluate('document.body.innerText.includes("50.00 ETB") && document.body.innerText.includes("300.00 ETB")'));
     await screen('Sales receipt');
     const returnUrl=await evaluate("document.querySelector('a[href*=\"/shop/returns?reference=\"]').href");

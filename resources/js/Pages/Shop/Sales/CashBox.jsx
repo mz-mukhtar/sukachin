@@ -21,6 +21,6 @@ export default function CashBox(props) {
             {s.closed_at && <p>{t('retail.counted')} · {money(s.counted_minor)} ETB · {t('retail.variance')} · {s.variance_minor > 0 && '+'}{money(s.variance_minor)} ETB</p>}
             {s.closed_at && !s.reviewed_at && props.canReview && <ActionForm path={path+'cash.review'} label="retail.review" fixed={{session:s.id}} />}
         </details>)}<Pager page={drawers}/>
-        {sales && <section id="history"><h2 className="font-semibold">{t('retail.history')}</h2>{sales.data.map(s=><p key={s.id}><Link className={quietClass} href={'/shop/sales/'+s.id}>{s.reference_no} · {money(s.total_minor)} ETB</Link></p>)}<Pager page={sales}/></section>}
+        {sales && <section id="history"><h2 className="font-semibold">{t('retail.history')}</h2>{sales.data.map(s=><p key={s.id}><Link className={quietClass} href={'/shop/sales/'+s.id}>{s.number} · {money(s.total_minor)} ETB</Link></p>)}<Pager page={sales}/></section>}
     </div></MoneyRecovery></AccountLayout>;
 }
