@@ -421,7 +421,8 @@
         "price_help": "Gatii 0 hanga 99999999.99 galchaa. Tuqaa booda lakkoofsa hanga lama fayyadamaa. Fakkeenya 125.50.",
         "name_help": "Maqaa arfiilee hanga 255 qabu galchaa.",
         "spec_key_help": "Maqaa amala adda ta’e, fakkeenyaaf Halluu, galchaa.",
-        "spec_value_help": "Gatii arfiilee hanga 200 qabu galchaa."
+        "spec_value_help": "Gatii arfiilee hanga 200 qabu galchaa.",
+        "saved_below_cost": "Kuufameera. Gatii ilaali: isa ati kaffalte gadi."
     },
     "inventory": {
         "title": "Kuusaa",
@@ -560,7 +561,7 @@
         "positive": "Hanga zeeroo caalu galchi.",
         "invalid_tax": "Abbaan suuqii qindaa’ina gibiraa haa mirkaneessu.",
         "reason": "Sababa",
-        "price_review": "Gatiin kun hayyama abbaa suuqii fi sababa barbaada.",
+        "price_review": "Gatiin kun isa suuqiin kaffale gadi. Abbaa suuqii gaafadhu.",
         "reprice": "Gatiin ykn kuusaan jijjiirame. Ida’ama irra deebi’i ilaali.",
         "tender_short": "Maallaqni fudhatame ida’ama gurgurtaa gadi.",
         "denied": "Hayyamni jijjiirame. Abbaa suuqii qunnami.",
@@ -674,6 +675,11 @@
         "drawer_entries": "Galmee maallaqa saanduqa",
         "event_close": "Garaagarummaa yeroo saanduqni cufamu",
         "expected": "Maallaqa eegamu",
-        "edit_request": "Gaaffii gulaalii hayyama haaraa gaafadhu"
+        "edit_request": "Gaaffii gulaalii hayyama haaraa gaafadhu",
+        "below_title": "Gurgurtaa kanaan ni kisaarta",
+        "below_sell": "Ittiin gurgurtu",
+        "below_sell_before_tax": "Ittiin gurgurtu, gibira dura",
+        "below_paid": "Kan ati kaffalte",
+        "sell_anyway": "Haata’u gurguri"
     }
 }

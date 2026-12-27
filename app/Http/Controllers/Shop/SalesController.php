@@ -36,7 +36,7 @@ class SalesController extends Controller
 
         return Inertia::render('Shop/Sales/Index', [
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $expired, 'canSell' => $canSell,
-            'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'), 'canBelow' => $can('sales.below_cost'),
+            'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
             'canCustomers' => $can('customers.view'), 'canOpen' => $can('cash.session.open_close'), 'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
             'canMove' => $can('cash.move'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
             'tills' => $can('cash.session.open_close') ? $ledger->table('cash_tills')->whereNotIn('id', $ledger->table('cash_sessions')->whereNull('closed_at')->select('till_id'))->orderBy('name')->get(['id', 'name']) : [],

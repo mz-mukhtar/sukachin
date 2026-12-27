@@ -37,6 +37,23 @@ class InventoryQuery
         return DB::query()->fromSub($products, 'balances')->whereRaw('COALESCE(available,0) <= low_stock_threshold_milli')->select('id');
     }
 
+    /** What the shop last paid for one unit, in cost units (four decimals), or null when nothing was ever received. */
+    public function latestUnitCost4(int $productId): ?int
+    {
+        $item = $this->posted($productId)->where('qty_received_milli', '>', 0)
+            ->orderByDesc(DB::table('inventory_batches')->select('available_at')->whereColumn('inventory_batches.id', 'inventory_batch_items.batch_id')->where('tenant_id', $this->context->requireId()))
+            ->orderByDesc('batch_id')->orderByDesc('id')->first();
+        if (! $item) {
+            return null;
+        }
+        $cost = 0;
+        foreach (['purchase', 'transport', 'labor'] as $component) {
+            $cost = Exact::add($cost, (int) $item->{$component.'_original_cost4'}, Exact::COST_MAX);
+        }
+
+        return Exact::rounded($cost, 1000, (int) $item->qty_received_milli, Exact::COST_MAX);
+    }
+
     /** @return array<string,int|string|bool> */
     public function balance(Product $product, bool $costs = false): array
     {

@@ -18,7 +18,18 @@ use OverflowException;
 
 class CashCheckout
 {
-    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo) {}
+    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity) {}
+
+    /** @return array{0: int, 1: string} tax rate (percent with four decimals) and mode */
+    public static function taxTerms(Tenant $tenant): array
+    {
+        $rate = match ($tenant->tax_mode) {
+            'none' => 0,'vat_15' => 150000,'tot_2' => 20000,'tot_10' => 100000,'custom' => $tenant->tax_rate_percent4 ?? abort(409, 'retail.invalid_tax'),
+            default => abort(409, 'retail.invalid_tax'),
+        };
+
+        return [(int) $rate, $tenant->tax_mode === 'none' ? 'off' : ($tenant->tax_inclusive ? 'included' : 'added')];
+    }
 
     public function cart(array $input): array
     {
@@ -48,12 +59,8 @@ class CashCheckout
             $this->ledger->table('customers')->where('id', $cart['customer_id'])->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
         }
         $products = Product::query()->whereIn('id', array_column($cart['lines'], 'id'))->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())->get()->keyBy('id');
-        $rate = match ($tenant->tax_mode) {
-            'none' => 0,'vat_15' => 150000,'tot_2' => 20000,'tot_10' => 100000,'custom' => $tenant->tax_rate_percent4 ?? abort(409, 'retail.invalid_tax'),
-            default => abort(409, 'retail.invalid_tax'),
-        };
-        $mode = $tenant->tax_mode === 'none' ? 'off' : ($tenant->tax_inclusive ? 'included' : 'added');
-        $lines = [];
+        [$rate, $mode] = self::taxTerms($tenant);
+        $lines = $unconfirmed = [];
         $net = $tax = $total = $cogs = $discount = 0;
         foreach ($cart['lines'] as $row) {
             $product = $products->get($row['id']);
@@ -78,8 +85,13 @@ class CashCheckout
                 $weights[] = $weight;
                 $cost = Exact::add($cost, $weight, Exact::COST_MAX);
             }
-            if ($cost > $charge['net'] * 100) {
-                abort_unless($row['below'] && $this->ledger->access->allows($actor, 'sales.below_cost', $product) && $row['reason'] !== '', 422, 'retail.price_review');
+            $belowCost = $cost > $charge['net'] * 100;
+            if ($belowCost) {
+                abort_unless($this->ledger->access->allows($actor, 'sales.below_cost', $product), 422, 'retail.price_review');
+                if (! $row['below']) {
+                    $unconfirmed[] = ['product_id' => $product->id, 'name' => $product->name, 'quantity' => Exact::quantityText($row['qty'], $product->unit), 'unit' => $product->unit,
+                        'sell' => Exact::format($charge['net'], 2), 'paid' => Exact::format(Exact::postedCost($cost)['cogs_minor'], 2)];
+                }
             }
             $posting = Exact::postedCost($cost);
             $shares = Exact::allocate($posting['cogs_minor'], $weights);
@@ -88,7 +100,7 @@ class CashCheckout
             } unset($allocation);
             $lineDiscount = Exact::rounded(max(0, $normal - $price), $row['qty'], 1000, Exact::MONEY_MAX);
             $lines[] = ['discount_minor' => $lineDiscount, 'product_id' => $product->id, 'name' => $product->name, 'sku' => $product->sku, 'unit' => $product->unit, 'qty' => $row['qty'], 'price' => $price, 'normal' => $normal,
-                'reason' => $row['reason'], 'below' => $row['below'], 'cost' => $cost, 'allocations' => $allocations, ...$charge, ...$posting];
+                'reason' => $row['reason'], 'below' => $row['below'], 'below_cost' => $belowCost, 'cost' => $cost, 'allocations' => $allocations, ...$charge, ...$posting];
             $net = Exact::add($net, $charge['net'], Exact::MONEY_MAX);
             $tax = Exact::add($tax, $charge['tax'], Exact::MONEY_MAX);
             $total = Exact::add($total, $charge['total'], Exact::MONEY_MAX);
@@ -99,7 +111,7 @@ class CashCheckout
         abort_unless((int) $session->user_id === (int) $actor->id, 403);
         abort_if($session->closed_at, 409, 'retail.state');
 
-        return compact('lines', 'net', 'tax', 'total', 'cogs', 'discount', 'rate', 'mode') + ['customer_id' => $cart['customer_id'], 'tax_label' => $tenant->tax_mode, 'session' => $session->id];
+        return compact('lines', 'net', 'tax', 'total', 'cogs', 'discount', 'rate', 'mode', 'unconfirmed') + ['customer_id' => $cart['customer_id'], 'tax_label' => $tenant->tax_mode, 'session' => $session->id];
     }
 
     private function signature(User $actor, array $quote): string
@@ -114,6 +126,10 @@ class CashCheckout
             $quote = $this->calculate($actor, Tenant::findOrFail($this->ledger->context->requireId()), $cart, false);
         } catch (InvalidArgumentException|OverflowException $e) {
             throw ValidationException::withMessages(['lines' => $e->getMessage()]);
+        }
+
+        if ($quote['unconfirmed'] !== []) {
+            return ['below_cost' => $quote['unconfirmed'], 'tax_mode' => $quote['mode']];
         }
 
         return ['token' => $this->signature($actor, $quote), 'net' => Exact::format($quote['net'], 2), 'tax' => Exact::format($quote['tax'], 2), 'total' => Exact::format($quote['total'], 2),
@@ -131,6 +147,7 @@ class CashCheckout
             abort_unless($this->ledger->access->allows($user, 'sales.view', $this->ledger->scope($user)), 403);
         }, function (User $user, Tenant $tenant, int $operation) use ($cart, $data, $tender): int {
             $quote = $this->calculate($user, $tenant, $cart, true);
+            abort_if($quote['unconfirmed'] !== [], 409, 'retail.reprice');
             abort_unless(hash_equals($this->signature($user, $quote), $data['token']), 409, 'retail.reprice');
             abort_if($tender < $quote['total'], 422, 'retail.tender_short');
             $common = ['tenant_id' => $tenant->id, 'policy_version' => Exact::POLICY];
@@ -156,6 +173,11 @@ class CashCheckout
                     DB::table('stock_movements')->insert($common + $movement + ['product_id' => $line['product_id'], 'batch_item_id' => $item->id, 'operation_id' => $operation, 'actor_id' => $user->id, 'reason' => 'cash_sale', 'posted_at' => now('UTC')]);
                     $this->stock->reconcile($item->refresh());
                 }
+            }
+            $belowCost = array_values(array_filter($quote['lines'], fn (array $line): bool => $line['below_cost']));
+            if ($belowCost !== []) {
+                $this->activity->record($user, (int) $tenant->id, 'sale.below_cost', ['lines' => array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'name' => $line['name'],
+                    'quantity_milli' => $line['qty'], 'price_minor' => $line['price'], 'net_minor' => $line['net'], 'cost_minor' => $line['cogs_minor']], $belowCost)], 'sale', $sale);
             }
             $entry = $this->ledger->entry($user, $cart['session'], $operation, 'sale', $quote['total']);
             DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'cash_entry_id' => $entry, 'tender_minor' => $tender, 'change_minor' => $tender - $quote['total'], 'retained_minor' => $quote['total']]);

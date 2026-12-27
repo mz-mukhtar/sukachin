@@ -31,7 +31,7 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 2: Fix what is broken
 
-- [ ] A sale below cost shows both numbers and lets the owner say “Sell anyway”
+- [x] A sale below cost shows both numbers and lets the owner say “Sell anyway”
 - [ ] Adding the same item twice counts 2, not 1
 - [ ] A shop with one person can give money back
 - [ ] A normal phone photo is accepted

@@ -6,7 +6,7 @@ import ReceiptLookup from '../../../Components/ReceiptLookup';
 import { ActionForm, Field, Pager, send, money, buttonClass, quietClass, inputClass } from '../../../Components/Retail';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-function Checkout({ session, scopeKey, canOverride, canBelow, canCustomers }) {
+function Checkout({ session, scopeKey, canOverride, canCustomers }) {
     const { t } = useTranslation();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
     const [draft,setDraft] = useState(() => {
@@ -14,20 +14,25 @@ function Checkout({ session, scopeKey, canOverride, canBelow, canCustomers }) {
         catch { return { rows: [], tender: '' }; }
     });
     const [quote,setQuote] = useState(null), [busy,setBusy] = useState(false), [error,setError] = useState('');
+    const [belowCost,setBelowCost] = useState(null);
     const running = useRef(false), alert = useRef(null);
     useEffect(() => { sessionStorage.setItem(storage, JSON.stringify(draft)); }, [draft,storage]);
     useEffect(() => { if (quote) document.querySelector('[name=tender]')?.focus(); }, [quote]);
-    function change(rows) { setDraft({ ...draft, rows }); setQuote(null); setError(''); }
-    function update(id, changes) { change(draft.rows.map(row => row.id === id ? {...row,...changes} : row)); }
+    function change(rows) { setDraft({ ...draft, rows }); setQuote(null); setBelowCost(null); setError(''); }
+    function update(id, changes) { change(draft.rows.map(row => row.id === id ? {...row,...changes,below:false} : row)); }
     function select(item) {
         if (item && !draft.rows.some(row => row.id === item.id)) change([...draft.rows,{...item, quantity:'1'}]);
     }
-    async function act(post) {
+    async function act(post, rows = draft.rows) {
         if (running.current) return;
         running.current = true; setBusy(true); setError('');
-        const cart = { session, customer_id:draft.customer?.id || null, lines:draft.rows.map(row => ({product_id:row.id, unit:row.unit,quantity:row.quantity,override:row.override || null,reason:row.reason || '',below_cost:!!row.below})) };
+        const cart = { session, customer_id:draft.customer?.id || null, lines:rows.map(row => ({product_id:row.id, unit:row.unit,quantity:row.quantity,override:row.override || null,reason:row.reason || '',below_cost:!!row.below})) };
         try {
-            if (!post) { setQuote(await send('/shop/sales/quote',cart)); return; }
+            if (!post) {
+                const result = await send('/shop/sales/quote',cart);
+                setBelowCost(result.below_cost ? result : null); setQuote(result.below_cost ? null : result);
+                return;
+            }
             const payload=draft.pending || {...cart,tender:draft.tender,token:quote.token,operation_key:crypto.randomUUID()};
             const pending={...draft,pending:payload,reviewedTotal:quote?.total || draft.reviewedTotal};
             sessionStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
@@ -54,7 +59,6 @@ function Checkout({ session, scopeKey, canOverride, canBelow, canCustomers }) {
                 {canOverride && <details><summary className="py-2">{t('retail.override')}</summary>
                     <Field label="catalogui.selling_price" inputMode="decimal" value={row.override || ''} onChange={e=>update(row.id,{override:e.target.value})} />
                     <Field label="retail.reason" value={row.reason || ''} onChange={e=>update(row.id,{reason:e.target.value})} />
-                    {canBelow && <label><input type="checkbox" checked={!!row.below} onChange={e=>update(row.id,{below:e.target.checked})}/> {t('retail.below')}</label>}
                 </details>}
                 <button className={quietClass} onClick={()=>change(draft.rows.filter(r=>r.id!==row.id))}>{t('catalogui.remove')}</button>
             </article>)}
@@ -65,6 +69,16 @@ function Checkout({ session, scopeKey, canOverride, canBelow, canCustomers }) {
         {quote && <section className="checkout-quote"><h2 className="text-xl font-semibold">{t('retail.due')} · {quote.total} ETB</h2>
             {quote.lines.map((row,i)=><p key={i}>{row.name} · {row.quantity} {row.unit} × {row.price} = {row.total}</p>)}
             <p>{t('retail.tax')} · {quote.tax} ETB</p><Field label="retail.tender" name="tender" id="cash-tender" className={inputClass+' scroll-mt-20'} inputMode="decimal" disabled={busy || !!draft.pending} value={draft.tender} onChange={e=>setDraft({...draft,tender:e.target.value})} /></section>}
+        {belowCost && <section role="alert" className="space-y-2 rounded-xl border-2 border-amber-700 bg-amber-50 p-3">
+            <h2 className="text-lg font-semibold">{t('retail.below_title')}</h2>
+            {belowCost.below_cost.map(line => <div key={line.product_id}><p className="font-semibold">{line.name} · {line.quantity} {t('catalogui.'+line.unit)}</p>
+                <p className="text-lg">{t(belowCost.tax_mode === 'off' ? 'retail.below_sell' : 'retail.below_sell_before_tax')} · {line.sell} ETB</p>
+                <p className="text-lg">{t('retail.below_paid')} · {line.paid} ETB</p></div>)}
+            <button type="button" disabled={busy} className={buttonClass} onClick={()=>{
+                const rows = draft.rows.map(row => belowCost.below_cost.some(line => line.product_id === row.id) ? {...row,below:true} : row);
+                setDraft({...draft,rows}); setBelowCost(null); act(false, rows);
+            }}>{t('retail.sell_anyway')}</button>
+        </section>}
         {error && <p ref={alert} role="alert" tabIndex={-1}>{t(error)}</p>}
         {(quote || draft.pending) && <button disabled={busy} className={buttonClass} onClick={()=>act(true)}>{t(draft.pending ? 'retail.retry' : 'retail.complete')}</button>}
     </section>;

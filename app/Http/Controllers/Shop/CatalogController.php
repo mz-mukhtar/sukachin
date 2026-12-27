@@ -7,11 +7,14 @@ use App\Http\Requests\CatalogRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Services\CashCheckout;
 use App\Services\CatalogCsv;
 use App\Services\CatalogPayload;
 use App\Services\CatalogService;
+use App\Services\InventoryQuery;
 use App\Services\ProductMedia;
 use App\Services\PublicDirectoryQuery;
+use App\Support\Exact;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -136,15 +139,15 @@ class CatalogController extends Controller
     {
         $product = $catalog->product($request->user(), $request->validated());
 
-        return redirect()->route('shop.products.show', $product)->with('status', 'catalogui.saved');
+        return redirect()->route('shop.products.show', $product)->with('status', $this->savedStatus($product));
     }
 
     public function update(CatalogRequest $request, Product $product, CatalogService $catalog): RedirectResponse
     {
         Gate::authorize('update', $product);
-        $catalog->product($request->user(), $request->validated(), $product);
+        $saved = $catalog->product($request->user(), $request->validated(), $product);
 
-        return redirect()->route('shop.products.show', $product)->with('status', 'catalogui.saved');
+        return redirect()->route('shop.products.show', $saved)->with('status', $this->savedStatus($saved));
     }
 
     public function lifecycle(CatalogRequest $request, Product $product, CatalogService $catalog): RedirectResponse
@@ -153,6 +156,18 @@ class CatalogController extends Controller
         $catalog->lifecycle($request->user(), $product, $request->validated());
 
         return redirect()->route('shop.products.show', $product)->with('status', 'catalogui.saved');
+    }
+
+    private function savedStatus(Product $product): string
+    {
+        if (! Gate::allows('costs.view', $product)) {
+            return 'catalogui.saved';
+        }
+        $cost = app(InventoryQuery::class)->latestUnitCost4($product->id);
+        [$rate, $mode] = CashCheckout::taxTerms($product->tenant);
+        $net = Exact::tax((int) $product->selling_price_minor, 1000, $rate, $mode)['net'];
+
+        return $cost !== null && $cost > $net * 100 ? 'catalogui.saved_below_cost' : 'catalogui.saved';
     }
 
     private function form(?Product $product, ProductMedia $media): Response

@@ -421,7 +421,8 @@
         "price_help": "Enter 0 to 99999999.99, with up to two decimal places. For example, 125.50.",
         "name_help": "Enter a name of up to 255 characters.",
         "spec_key_help": "Choose a unique property name, such as Color.",
-        "spec_value_help": "Enter a value of up to 200 characters."
+        "spec_value_help": "Enter a value of up to 200 characters.",
+        "saved_below_cost": "Saved. Check the price: it is below what you paid."
     },
     "inventory": {
         "title": "Inventory",
@@ -560,7 +561,7 @@
         "positive": "Enter a positive amount.",
         "invalid_tax": "Ask the owner to confirm the shop’s tax settings.",
         "reason": "Reason",
-        "price_review": "This price needs owner approval and a reason.",
+        "price_review": "This price is below what the shop paid. Ask the owner.",
         "reprice": "Prices or stock changed. Review the total again.",
         "tender_short": "Cash received is less than the sale total.",
         "denied": "Access has changed. Contact the owner.",
@@ -674,6 +675,11 @@
         "drawer_entries": "Drawer ledger",
         "event_close": "Till closing variance",
         "expected": "Expected cash",
-        "edit_request": "Edit request and seek fresh approval"
+        "edit_request": "Edit request and seek fresh approval",
+        "below_title": "You will lose money on this sale",
+        "below_sell": "You sell it for",
+        "below_sell_before_tax": "You sell it for, before tax",
+        "below_paid": "You paid",
+        "sell_anyway": "Sell anyway"
     }
 }
