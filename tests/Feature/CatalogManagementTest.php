@@ -300,4 +300,33 @@ class CatalogManagementTest extends TestCase
         $this->post('/shop/products', $this->data(['name' => 'ቡና / Buna', 'description' => 'Ibsa መግለጫ']))->assertRedirect();
         $this->assertDatabaseHas('products', ['name' => 'ቡና / Buna', 'description' => 'Ibsa መግለጫ']);
     }
+
+    public function test_running_low_number_is_saved_shown_and_raises_the_alert(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->actingAs($owner)->withSession(['auth_version' => $owner->session_version]);
+        $input = ['name' => 'Sugar', 'sku' => 'SUGAR', 'unit' => 'kg', 'selling_price' => '10', 'warn_below' => '2.5'];
+
+        $this->post('/shop/products', $input)->assertSessionHasNoErrors();
+        $product = DB::table('products')->first();
+
+        $this->assertSame(2500, (int) $product->low_stock_threshold_milli);
+        $this->get('/shop/products/'.$product->id)->assertInertia(fn ($page) => $page->where('product.warn_below', '2.5'));
+        $this->get('/shop/inventory?low=1')->assertInertia(fn ($page) => $page->where('products.data.0.low_stock', true));
+        $this->patch('/shop/products/'.$product->id, array_replace($input, ['warn_below' => '', 'lock_version' => 1]))->assertSessionHasNoErrors();
+        $this->assertSame(0, (int) DB::table('products')->value('low_stock_threshold_milli'));
+        $this->assertSame(2, DB::table('shop_activity')->where('event', 'product.low_stock_changed')->count());
+    }
+
+    public function test_running_low_number_rejects_negative_and_fractional_pieces(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->actingAs($owner)->withSession(['auth_version' => $owner->session_version]);
+
+        foreach (['-1', '1.5', 'many'] as $value) {
+            $this->postJson('/shop/products', ['name' => 'Soap', 'sku' => 'SOAP', 'unit' => 'pcs', 'selling_price' => '10', 'warn_below' => $value])->assertUnprocessable();
+        }
+
+        $this->assertDatabaseCount('products', 0);
+    }
 }

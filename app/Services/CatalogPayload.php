@@ -26,11 +26,22 @@ class CatalogPayload
                     break;
                 }
             }
-            $data += ['description' => $product->description, 'specifications' => $specifications, 'low_stock_threshold' => $product->low_stock_threshold,
+            $data += ['description' => $product->description, 'specifications' => $specifications, 'warn_below' => $this->warnBelow($product),
                 'action' => route('shop.products.update', $product), 'image_action' => route('shop.products.image.store', $product), 'image_delete_action' => route('shop.products.image.delete', $product)];
         }
 
         return $data;
+    }
+
+    private function warnBelow(Product $product): ?string
+    {
+        $milli = $product->low_stock_threshold_milli;
+        if ($milli === null) {
+            return null;
+        }
+        $text = Exact::format((int) $milli, 3);
+
+        return str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
     }
 
     public function imageUrl(Product $product): ?string

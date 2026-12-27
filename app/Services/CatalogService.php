@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use OverflowException;
 
 class CatalogService
 {
@@ -75,10 +77,14 @@ class CatalogService
             $record = $current ?? new Product;
             $oldPrice = $current ? $this->priceMinor($current) : null;
             $wasPublished = (bool) ($current?->is_published_publicly ?? false);
+            $oldWarning = $current ? $current->low_stock_threshold_milli : 0;
             $record->fill(collect($data)->only(['name', 'sku', 'barcode', 'category_id', 'description', 'unit', 'selling_price'])->all());
             $record->selling_price_minor = Exact::parse($data['selling_price'], 2, Exact::MONEY_MAX);
             if (! $current) {
                 $record->low_stock_threshold_milli = 0;
+            }
+            if (array_key_exists('warn_below', $data)) {
+                $record->low_stock_threshold_milli = $this->warningQuantity($data['warn_below'], $data['unit']);
             }
             $record->is_published_publicly = $published;
             if (array_key_exists('specifications', $data)) {
@@ -97,12 +103,26 @@ class CatalogService
             } elseif ($oldPrice !== $newPrice) {
                 $this->log($actor, $record, 'product.price_changed', ['old_price_minor' => $oldPrice, 'new_price_minor' => $newPrice]);
             }
+            $newWarning = $record->low_stock_threshold_milli;
+            if ($newWarning !== $oldWarning) {
+                $this->log($actor, $record, 'product.low_stock_changed', ['old_milli' => $oldWarning === null ? null : (int) $oldWarning, 'new_milli' => (int) $newWarning]);
+            }
             if ($published !== $wasPublished) {
                 $this->log($actor, $record, $published ? 'product.published' : 'product.unpublished');
             }
 
             return $record;
         });
+    }
+
+    /** An empty box means "only when it runs out". */
+    private function warningQuantity(?string $text, string $unit): int
+    {
+        try {
+            return Exact::quantity($text === null || $text === '' ? '0' : $text, $unit, true);
+        } catch (InvalidArgumentException|OverflowException) {
+            throw ValidationException::withMessages(['warn_below' => 'catalogui.warn_below_help']);
+        }
     }
 
     private function priceMinor(Product $product): ?int

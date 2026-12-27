@@ -26,6 +26,7 @@ class CatalogRequest extends FormRequest
             'specifications.*.key.*' => 'catalogui.spec_key_help',
             'specifications.*.value.*' => 'catalogui.spec_value_help',
             'name.*' => 'catalogui.name_help',
+            'warn_below.*' => 'catalogui.warn_below_help',
         ];
     }
 
@@ -63,7 +64,7 @@ class CatalogRequest extends FormRequest
             'category_id' => ['nullable', 'integer', 'min:1'], 'supplier_id' => ['prohibited'],
             'description' => ['nullable', 'string', 'max:8000'], 'unit' => ['required', 'string', 'max:30'],
             'selling_price' => ['required', 'string', 'regex:/\A(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?\z/'],
-            'is_published_publicly' => ['sometimes', 'boolean'], 'specifications' => ['sometimes', 'array', 'max:20'],
+            'is_published_publicly' => ['sometimes', 'boolean'], 'warn_below' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{1,6}(?:\.[0-9]{1,3})?\z/'], 'specifications' => ['sometimes', 'array', 'max:20'],
             'specifications.*' => ['array:key,value'], 'specifications.*.key' => ['required', 'string', 'max:40', 'distinct', 'regex:/\A[\pL\pN _.-]+\z/u', Rule::notIn(['tenant_id', 'cost', 'profit', 'margin', 'purchase_cost', 'landed_cost'])],
             'specifications.*.value' => ['required', 'string', 'max:200'],
             'parameters_json' => ['prohibited'], 'low_stock_threshold' => ['prohibited'], 'purchase_cost' => ['prohibited'], 'image_url' => ['prohibited'], 'image_path' => ['prohibited'],

@@ -12,7 +12,7 @@ export default function ProductForm({ product, categories, action, indexUrl }) {
     const form = useForm({
         name: product?.name ?? '', selling_price: product?.selling_price ?? '', unit: product?.unit ?? 'pcs',
         sku: product?.sku ?? '', description: product?.description ?? '', barcode: product?.barcode ?? '',
-        category_id: product?.category_id ?? '', specifications: product?.specifications ?? [],
+        category_id: product?.category_id ?? '', specifications: product?.specifications ?? [], warn_below: product?.warn_below ?? '',
         ...(product ? { lock_version: product.lock_version } : {}),
     });
     const hasDetails = Boolean(product?.description || product?.category_id || product?.barcode || product?.specifications.length);
@@ -44,6 +44,7 @@ export default function ProductForm({ product, categories, action, indexUrl }) {
                 </Input>
             </div>
             <Input name="sku" form={form} required maxLength={64} hint="catalogui.code_help" />
+            <Input name="warn_below" form={form} inputMode="decimal" />
             <details ref={optional} open={hasDetails || undefined} className="rounded-lg border border-stone-200 px-4">
                 <summary className="cursor-pointer py-3 font-semibold">{t('owner.optional')}</summary>
                 <div className="space-y-4 pb-4">

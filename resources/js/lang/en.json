@@ -424,7 +424,9 @@
         "spec_value_help": "Enter a value of up to 200 characters.",
         "saved_below_cost": "Saved. Check the price: it is below what you paid.",
         "image_preparing": "Making the photo smaller…",
-        "image_unreadable": "This phone cannot read that file. Take a new photo, or choose a JPG or PNG picture."
+        "image_unreadable": "This phone cannot read that file. Take a new photo, or choose a JPG or PNG picture.",
+        "warn_below": "Warn me when this many or fewer are left",
+        "warn_below_help": "Use a whole number for pieces, or up to 3 decimals for kg."
     },
     "inventory": {
         "title": "Inventory",

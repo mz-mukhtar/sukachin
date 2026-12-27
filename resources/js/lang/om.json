@@ -424,7 +424,9 @@
         "spec_value_help": "Gatii arfiilee hanga 200 qabu galchaa.",
         "saved_below_cost": "Kuufameera. Gatii ilaali: isa ati kaffalte gadi.",
         "image_preparing": "Suuraa xiqqeessaa jira…",
-        "image_unreadable": "Bilbilli kun faayilii sana dubbisuu hin dandeenye. Suuraa haaraa kaasi, yookiin suuraa JPG ykn PNG filadhu."
+        "image_unreadable": "Bilbilli kun faayilii sana dubbisuu hin dandeenye. Suuraa haaraa kaasi, yookiin suuraa JPG ykn PNG filadhu.",
+        "warn_below": "Hangana kana yookiin isaa gadi yommuu hafu na akeekkachiisi",
+        "warn_below_help": "Lakkoofsaaf lakkoofsa guutuu, kiiloodhaaf hanga desimaalii 3 fayyadami."
     },
     "inventory": {
         "title": "Kuusaa",
