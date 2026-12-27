@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\InventoryBatchItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Support\Exact;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class ReturnValuation
                 $values[$field] = $item->$field + $movement[$component.'_delta_cost4'];
             }
             $this->ledger->table('inventory_batch_items')->where('id', $id)->update($values);
-            DB::table('stock_movements')->insert($movement + ['tenant_id' => $tenant, 'batch_item_id' => $id, 'product_id' => $item->product_id, 'operation_id' => $operation, 'actor_id' => $actor, 'reason' => 'customer_return', 'policy_version' => self::POLICY, 'posted_at' => $now]);
+            DB::table('stock_movements')->insert($movement + ['tenant_id' => $tenant, 'batch_item_id' => $id, 'product_id' => $item->product_id, 'operation_id' => $operation, 'actor_id' => $actor, 'reason' => StockMovement::CUSTOMER_RETURN, 'policy_version' => self::POLICY, 'posted_at' => $now]);
             $this->inventory->reconcile($item->refresh());
         }
     }

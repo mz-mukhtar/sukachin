@@ -531,7 +531,9 @@
         "date_help": "Guyyaa hojii sirrii filadhaa.",
         "review": "Baasii ilaali",
         "stock_correction": "Sirreeffama kuusaa",
-        "opening_stock": "Kuusaa jalqabaa"
+        "opening_stock": "Kuusaa jalqabaa",
+        "cash_sale": "Gurgurtaa maallaqaa",
+        "customer_return": "Deebii maamilaa"
     },
     "owner": {
         "counter": "Bakka gurgurtaa",

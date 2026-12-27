@@ -531,7 +531,9 @@
         "date_help": "የሚሰራ ቀን ይምረጡ።",
         "review": "ወጪዎችን ይመልከቱ",
         "stock_correction": "የክምችት ማስተካከያ",
-        "opening_stock": "የመጀመሪያ ክምችት"
+        "opening_stock": "የመጀመሪያ ክምችት",
+        "cash_sale": "የጥሬ ገንዘብ ሽያጭ",
+        "customer_return": "የደንበኛ መመለሻ"
     },
     "owner": {
         "counter": "የሽያጭ ቦታ",

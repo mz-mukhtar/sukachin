@@ -531,7 +531,9 @@
         "date_help": "Choose a valid business date.",
         "review": "Review costs",
         "stock_correction": "Stock correction",
-        "opening_stock": "First stock"
+        "opening_stock": "First stock",
+        "cash_sale": "Cash sale",
+        "customer_return": "Customer return"
     },
     "owner": {
         "counter": "Counter",

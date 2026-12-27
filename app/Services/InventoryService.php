@@ -127,7 +127,7 @@ class InventoryService
                 $item->forceFill($values)->save();
                 $movement = new StockMovement;
                 $movement->forceFill(['product_id' => $item->product_id, 'batch_item_id' => $item->id, 'operation_id' => $operationId, 'actor_id' => $actor->id,
-                    'reason' => 'supplier_receipt', 'quantity_delta_milli' => $line['quantity_milli'], 'purchase_delta_cost4' => $line['purchase_cost4'],
+                    'reason' => StockMovement::SUPPLIER_RECEIPT, 'quantity_delta_milli' => $line['quantity_milli'], 'purchase_delta_cost4' => $line['purchase_cost4'],
                     'transport_delta_cost4' => $line['transport_cost4'], 'labor_delta_cost4' => $line['labor_cost4'], 'posted_at' => $postedAt, 'policy_version' => Exact::POLICY])->save();
                 $this->stock->reconcile($item);
             }

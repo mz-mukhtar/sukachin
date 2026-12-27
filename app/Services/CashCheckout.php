@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\InventoryBatchItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Exact;
@@ -170,7 +171,7 @@ class CashCheckout
                         $movement[$component.'_delta_cost4'] = -$allocation[$component.'_cost4'];
                     }
                     $this->ledger->table('inventory_batch_items')->where('id', $item->id)->update($balances);
-                    DB::table('stock_movements')->insert($common + $movement + ['product_id' => $line['product_id'], 'batch_item_id' => $item->id, 'operation_id' => $operation, 'actor_id' => $user->id, 'reason' => 'cash_sale', 'posted_at' => now('UTC')]);
+                    DB::table('stock_movements')->insert($common + $movement + ['product_id' => $line['product_id'], 'batch_item_id' => $item->id, 'operation_id' => $operation, 'actor_id' => $user->id, 'reason' => StockMovement::CASH_SALE, 'posted_at' => now('UTC')]);
                     $this->stock->reconcile($item->refresh());
                 }
             }

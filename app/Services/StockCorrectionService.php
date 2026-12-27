@@ -81,7 +81,7 @@ class StockCorrectionService
                 $loss = $this->remove($user, $current, $lots->all(), $before - $count, $operation);
             } else {
                 abort_if($unitCost === null || $unitCost === 0, 422, 'retail.cost_needed');
-                $added = $this->add($user, $current, $count - $before, $unitCost, $operation, $first ? 'opening_stock' : 'stock_correction');
+                $added = $this->add($user, $current, $count - $before, $unitCost, $operation, $first ? StockMovement::OPENING_STOCK : StockMovement::STOCK_CORRECTION);
             }
             $lossMinor = Exact::postedCost($loss)['cogs_minor'];
             $id = DB::table('stock_corrections')->insertGetId(['tenant_id' => $tenant->id, 'product_id' => $current->id, 'actor_id' => $user->id, 'operation_id' => $operation, 'reason' => $reason,
@@ -110,7 +110,7 @@ class StockCorrectionService
                 $loss = Exact::add($loss, $allocation[$component.'_cost4'], Exact::COST_MAX);
             }
             $this->ledger->table('inventory_batch_items')->where('id', $item->id)->update($values);
-            $this->move($actor, $product, $item->id, $operation, 'stock_correction', $movement);
+            $this->move($actor, $product, $item->id, $operation, StockMovement::STOCK_CORRECTION, $movement);
         }
 
         return $loss;

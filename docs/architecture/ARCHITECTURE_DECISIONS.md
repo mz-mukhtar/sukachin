@@ -280,4 +280,3 @@ Approved by Mahi Zeki Mukhtar, EthioNext Shop Product Owner. This changes the de
 - **Other staff** still need the owner, or the owner's permission, to approve. A manager can request. A shopkeeper can do nothing without being named by the owner.
 - **A saved Two people choice is kept** and applies to the owner too.
 - **Waiting requests:** a request made under Two people needs a second person only while the shop still has that choice saved. A request made under One person stays One person. Current authority and grants are still checked at posting.
-
