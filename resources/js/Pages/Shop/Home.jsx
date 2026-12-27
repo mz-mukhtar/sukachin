@@ -1,3 +1,4 @@
+import { group } from '../../format';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../Components/AccountLayout';
 import { buttonClass, quietClass } from '../../Components/Catalog';
@@ -24,7 +25,7 @@ export default function Home({ expired, catalog, capacity, actions, atProductLim
         </div>
         {Object.keys(metrics).length>0 && <section className="mt-6"><h2 className="market-heading">{t('retail.today')}</h2><dl className="metric-grid">
             {Object.entries(metrics).map(([key,value])=>{const url=key==='open_drawers'?'/shop/sales/cash':key==='low_stock'?'/shop/inventory?low=1':actions.today;
-                return <div className="task-tile" key={key}><dt><Link className="underline" href={url}>{t(({net_sales:'retail.net_sales',low_stock:'inventory.low_stock'})[key] || 'work.'+key)}</Link></dt><dd className="text-xl font-semibold">{key==='net_sales'?(value/100).toFixed(2)+' ETB':value}</dd></div>;})}
+                return <div className="task-tile" key={key}><dt><Link className="underline" href={url}>{t(({net_sales:'retail.net_sales',low_stock:'inventory.low_stock'})[key] || 'work.'+key)}</Link></dt><dd className="text-xl font-semibold">{key==='net_sales'?group((value/100).toFixed(2))+' ETB':group(value)}</dd></div>;})}
         </dl></section>}
         {catalog && <dl className="mt-8 grid grid-cols-3 gap-2 border-t border-stone-200 pt-5">{['products', 'published', 'categories'].map(key =>
             <div key={key}><dt className="break-words text-sm text-stone-600">{t(key === 'published' ? 'owner.marked' : `catalogui.${key}`)}</dt><dd className="mt-1 text-2xl font-semibold">{catalog[key]}</dd></div>)}</dl>}

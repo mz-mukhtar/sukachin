@@ -1,9 +1,11 @@
+import { group } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import { iconClass, inputClass, sellClass } from './ui';
 
 /** Whole cents from a typed amount, or null when it is not a money amount. */
 const cents = text => {
-    const match = /^\s*(\d+)(?:\.(\d{0,2}))?\s*$/.exec(text);
+    // Commas are accepted, because the screen shows large amounts with them.
+    const match = /^\s*(\d+)(?:\.(\d{0,2}))?\s*$/.exec(text.replace(/,/g, ''));
 
     return match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : null;
 };
@@ -21,16 +23,16 @@ export default function SellPay({ total, count, tax, tender, onTender, pending, 
     return <section className="flex flex-col gap-4 bg-white p-4 lg:rounded-2xl">
         <div className="flex items-center gap-1"><button type="button" className={iconClass} aria-label={t('sell.back')} disabled={busy || pending} onClick={onBack}><span aria-hidden="true" className="text-3xl">‹</span></button>
             <h1 className="text-2xl font-extrabold">{t('sell.pay')}</h1></div>
-        <div><p className="text-muted">{t('sell.customer_pays')}{!!count && ', ' + t(count === 1 ? 'sell.count_one' : 'sell.count_many', { n: count })}</p><strong data-due className="block text-5xl font-extrabold tracking-tight">{total} ETB</strong>
-            {tax && Number(tax) > 0 && <p className="text-muted">{t('retail.tax')} · {tax} ETB</p>}</div>
+        <div><p className="text-muted">{t('sell.customer_pays')}{!!count && ', ' + t(count === 1 ? 'sell.count_one' : 'sell.count_many', { n: count })}</p><strong data-due className="block text-5xl font-extrabold tracking-tight">{group(total)} ETB</strong>
+            {tax && Number(tax) > 0 && <p className="text-muted">{t('retail.tax')} · {group(tax)} ETB</p>}</div>
         <fieldset disabled={busy || pending} className="space-y-3">
             <legend className="mb-2 text-lg font-bold">{t('sell.cash_from')}</legend>
             <div className="grid grid-cols-2 gap-2">{amounts.map((value, index) => <button key={value} type="button" aria-pressed={paid === value} onClick={() => onTender(index ? amount(value) : '')}
-                className={'h-15 rounded-2xl text-xl font-bold ' + (paid === value ? 'bg-ink text-white' : 'bg-soft text-ink')}>{index ? amount(value).replace(/\.00$/, '') : t('sell.exact')}</button>)}</div>
+                className={'h-15 rounded-2xl text-xl font-bold ' + (paid === value ? 'bg-ink text-white' : 'bg-soft text-ink')}>{index ? group(amount(value)).replace(/\.00$/, '') : t('sell.exact')}</button>)}</div>
             <label className="block font-medium">{t('sell.other_amount')}<input className={inputClass + ' mt-1'} name="tender" id="cash-tender" inputMode="decimal" autoComplete="off" value={tender} onChange={event => onTender(event.target.value)} /></label>
         </fieldset>
         {short ? <p role="alert" className="rounded-2xl bg-red-50 p-4 font-bold text-red-800">{t('retail.tender_short')}</p>
-            : <div className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-2xl bg-amber-100 px-4 py-3"><span className="text-lg font-semibold">{t('sell.change')}</span><strong data-change className="text-3xl font-extrabold whitespace-nowrap">{amount(paid - due)} ETB</strong></div>}
+            : <div className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-2xl bg-amber-100 px-4 py-3"><span className="text-lg font-semibold">{t('sell.change')}</span><strong data-change className="text-3xl font-extrabold whitespace-nowrap">{group(amount(paid - due))} ETB</strong></div>}
         {children}
         <button type="button" data-complete disabled={busy || (!pending && (!ready || short))} className={sellClass + ' w-full'} onClick={onComplete}>{t(pending ? 'retail.retry' : 'retail.complete')}</button>
     </section>;
@@ -43,10 +45,10 @@ export function SellDone({ sale, onNew }) {
     return <section data-done className="flex min-h-[calc(100dvh-4.25rem)] flex-col bg-brand p-5 pt-10 text-white lg:min-h-0 lg:rounded-2xl">
         <span aria-hidden="true" className="grid size-18 place-items-center rounded-full bg-sun text-4xl font-extrabold text-ink">✓</span>
         <h1 className="mt-4 text-2xl font-bold">{t(changed ? 'sell.change' : 'sell.done')}</h1>
-        <strong className="text-6xl font-extrabold tracking-tight wrap-anywhere">{changed ? sale.change : sale.total} ETB</strong>
+        <strong className="text-6xl font-extrabold tracking-tight wrap-anywhere">{group(changed ? sale.change : sale.total)} ETB</strong>
         {sale.replay && <p role="status" className="mt-4 rounded-2xl bg-amber-100 p-3 font-bold text-ink">{t('retail.replayed')}</p>}
         <dl className="mt-6 divide-y divide-white/30 border-y border-white/30 text-lg">
-            {[['sell.total', sale.total + ' ETB'], ['sell.paid_with', t('sell.cash')], ['sell.receipt_no', sale.number]].map(([label, value]) =>
+            {[['sell.total', group(sale.total) + ' ETB'], ['sell.paid_with', t('sell.cash')], ['sell.receipt_no', sale.number]].map(([label, value]) =>
                 <div key={label} className="flex justify-between gap-3 py-3"><dt>{t(label)}</dt><dd className="font-bold wrap-anywhere">{value}</dd></div>)}
         </dl>
         <div className="mt-auto grid gap-2 pt-6">

@@ -1,3 +1,4 @@
+import { group, unitName } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import ReceiptLookup from './ReceiptLookup';
 import { Field, money } from './Retail';
@@ -25,15 +26,15 @@ export default function SellCart({ products, cart, quote, flags, canOverride, ca
                 <div className="flex items-center gap-3">
                     <Photo product={product} className="size-12 rounded-xl" />
                     <div className="min-w-0 flex-1"><h2 className="text-[17px] font-semibold wrap-anywhere">{row.name}</h2>
-                        <p className="text-base font-bold">{money(product.selling_price_minor)} ETB / {row.unit}</p></div>
+                        <p className="text-base font-bold">{money(product.selling_price_minor)} ETB / {unitName(t, row.unit)}</p></div>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 rounded-2xl bg-soft p-1">
                         <button type="button" className={step} aria-label={t('sell.take', { name: row.name })} onClick={() => change(row, -amount)}>−</button>
-                        <input className="w-20 bg-transparent text-center text-lg font-extrabold" inputMode="decimal" aria-label={t('sell.quantity', { name: row.name })} value={row.quantity} onChange={event => update(row.id, { quantity: event.target.value })} />
+                        <input className="h-11 w-20 bg-transparent text-center text-lg font-extrabold" inputMode="decimal" aria-label={t('sell.quantity', { name: row.name })} value={row.quantity} onChange={event => update(row.id, { quantity: event.target.value })} />
                         <button type="button" className={step} aria-label={t('sell.add', { name: row.name })} onClick={() => change(row, amount)}>+</button>
                     </div>
-                    <span className="text-base text-muted">{row.unit}</span>
+                    <span className="text-base text-muted">{unitName(t, row.unit)}</span>
                 </div>
                 {flags[row.id] && <p role="alert" className="rounded-xl bg-red-50 p-2 text-base font-bold text-red-800">{flags[row.id]}</p>}
                 {canOverride && <details open={row.override ? true : undefined}><summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">{t('sell.change_price')}</summary>
@@ -49,7 +50,7 @@ export default function SellCart({ products, cart, quote, flags, canOverride, ca
         {children}
         <div data-cart-total className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] space-y-2 border-t border-line bg-white py-3 lg:bottom-0">
         <div className="flex items-baseline justify-between"><span className="text-lg font-semibold">{t('sell.total')}</span>
-            <strong className={'text-3xl font-extrabold ' + (quote.updating ? 'text-muted' : '')}>{quote.total ?? '—'} ETB</strong></div>
+            <strong className={'text-3xl font-extrabold ' + (quote.updating ? 'text-muted' : '')}>{quote.total ? group(quote.total) : '—'} ETB</strong></div>
         {quote.updating && <p role="status" className="text-right text-muted">{t('sell.updating')}</p>}
         <button type="button" data-sell className={sellClass + ' w-full'} disabled={!ready} onClick={onSell}>{t('sell.button')}</button>
         </div>

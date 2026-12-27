@@ -58,7 +58,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
                 {t(taskLabels[link.label] || link.label)}</Link>;
         }
         const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
-        const tab = 'flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.5 text-center text-[13px] leading-tight font-semibold wrap-anywhere text-muted aria-[current=page]:text-brand';
+        const tab = 'flex min-h-15 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap text-xs leading-tight font-semibold text-muted aria-[current=page]:text-brand';
         return <div className="workspace min-h-screen bg-page text-ink">
             <Head title={t(title)} />
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
@@ -87,7 +87,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
                     </section>
                 </main>}
             </div>
-            <nav aria-label={t('adminui.navigation')} className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+            <nav aria-label={t('adminui.navigation')} className="fixed inset-x-0 bottom-0 z-10 flex justify-between gap-1 px-1 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
                 {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={link.label} />{t(taskLabels[link.label])}</Link>)}
                 <button type="button" aria-haspopup="dialog" aria-controls="portal-drawer" aria-current={secondary.some(isCurrent) ? 'page' : undefined}
                     onClick={() => drawer.current.showModal()} className={tab}><Icon name="more" />{t('owner.more')}</button>

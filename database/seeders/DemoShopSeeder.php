@@ -5,15 +5,17 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Expense;
-use App\Models\InventoryBatch;
-use App\Models\InventoryBatchItem;
 use App\Models\Product;
-use App\Models\Sale;
-use App\Models\SaleBatchAllocation;
-use App\Models\SaleLine;
+use App\Models\SubscriptionPlan;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\CashCheckout;
+use App\Services\CatalogService;
+use App\Services\InventoryService;
+use App\Services\RetailLedger;
+use App\Support\Exact;
+use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use App\TaxMode;
 use Illuminate\Database\Seeder;
@@ -68,6 +70,8 @@ class DemoShopSeeder extends Seeder
                 'is_public_in_directory' => true,
             ],
         );
+
+        $this->assignDemoPlan($tenant);
 
         app(TenantContext::class)->runForTenant($tenant, function () use ($tenant): void {
             $this->seedAbdiPumpsData($tenant);
@@ -160,60 +164,12 @@ class DemoShopSeeder extends Seeder
             ],
         ];
 
-        $batch = InventoryBatch::query()->updateOrCreate(
-            ['tenant_id' => $tenant->id, 'batch_code' => 'AP-2026-001'],
-            [
-                'supplier_id' => $supplier->id,
-                'received_date' => '2026-09-28',
-                'reference_no' => 'IMP-8891',
-                'transport_total' => 4200.00,
-                'labor_total' => 1500.00,
-                'target_markup_percent' => 13,
-                'notes' => 'Initial pump shipment, sea freight plus customs clearing.',
-            ],
-        );
-
-        $totalUnits = 0;
-        foreach ($products as $product) {
-            $totalUnits += $product['qty_received'];
-        }
-
-        foreach ($products as $product) {
-            $model = Product::query()->updateOrCreate(
-                ['tenant_id' => $tenant->id, 'sku' => $product['sku']],
-                [
-                    'category_id' => $product['category_id'],
-                    'name' => $product['name'],
-                    'description' => $product['name'].' available at Abdi Pump & Machinery, Merkato.',
-                    'unit' => $product['unit'],
-                    'image_url' => null,
-                    'selling_price' => $product['selling_price'],
-                    'low_stock_threshold' => $product['low_stock_threshold'],
-                    'parameters_json' => $product['parameters_json'],
-                    'is_published_publicly' => true,
-                ],
-            );
-
-            InventoryBatchItem::query()->updateOrCreate(
-                ['batch_id' => $batch->id, 'product_id' => $model->id],
-                [
-                    'tenant_id' => $tenant->id,
-                    'qty_received' => $product['qty_received'],
-                    'qty_remaining' => $product['qty_received'],
-                    'unit_purchase_cost' => $product['unit_purchase_cost'],
-                    'unit_transport_cost' => 0,
-                    'unit_labor_cost' => 0,
-                    'landed_unit_cost' => 0,
-                    'suggested_selling_price' => 0,
-                ],
-            );
-        }
-
-        $this->applyOverheadsToBatch($batch, $totalUnits);
+        $this->seedProducts($tenant, $owner, $supplier, $products, 'Abdi Pump & Machinery, Merkato', ['received_date' => '2026-09-28', 'reference_no' => 'IMP-8891',
+            'notes' => 'Initial pump shipment, sea freight plus customs clearing.', 'transport_total' => '4200', 'labor_total' => '1500']);
 
         $this->seedCustomer($tenant, 'Kidist Lemma', '+251 912 887 402', 2300.00);
 
-        $this->seedWalkInSale($tenant, $owner, 'QD 3 HP Submersible Pump', 1, 18900.00);
+        $this->seedCashSale($owner, 'AP-QD3-001', '1');
 
         Expense::query()->updateOrCreate(
             ['tenant_id' => $tenant->id, 'title' => 'Shop rent - September', 'expense_date' => '2026-09-05'],
@@ -244,6 +200,8 @@ class DemoShopSeeder extends Seeder
                 'is_public_in_directory' => true,
             ],
         );
+
+        $this->assignDemoPlan($tenant);
 
         app(TenantContext::class)->runForTenant($tenant, function () use ($tenant): void {
             $this->seedSelamHardwareData($tenant);
@@ -345,63 +303,15 @@ class DemoShopSeeder extends Seeder
             ],
         ];
 
-        $batch = InventoryBatch::query()->updateOrCreate(
-            ['tenant_id' => $tenant->id, 'batch_code' => 'SH-2026-014'],
-            [
-                'supplier_id' => $supplier->id,
-                'received_date' => '2026-10-02',
-                'reference_no' => 'PH-9912',
-                'transport_total' => 1800.00,
-                'labor_total' => 700.00,
-                'target_markup_percent' => 20,
-                'notes' => 'Mixed hardware and mini-mart restock.',
-            ],
-        );
-
-        $totalUnits = 0;
-        foreach ($items as $item) {
-            $totalUnits += $item['qty_received'];
-        }
-
-        foreach ($items as $item) {
-            $product = Product::query()->updateOrCreate(
-                ['tenant_id' => $tenant->id, 'sku' => $item['sku']],
-                [
-                    'category_id' => $item['category_id'],
-                    'name' => $item['name'],
-                    'description' => $item['name'].' stocked by Selam Hardware & Mini-Mart.',
-                    'unit' => $item['unit'],
-                    'image_url' => null,
-                    'selling_price' => $item['selling_price'],
-                    'low_stock_threshold' => $item['low_stock_threshold'],
-                    'parameters_json' => $item['parameters_json'],
-                    'is_published_publicly' => true,
-                ],
-            );
-
-            InventoryBatchItem::query()->updateOrCreate(
-                ['batch_id' => $batch->id, 'product_id' => $product->id],
-                [
-                    'tenant_id' => $tenant->id,
-                    'qty_received' => $item['qty_received'],
-                    'qty_remaining' => $item['qty_received'],
-                    'unit_purchase_cost' => $item['unit_purchase_cost'],
-                    'unit_transport_cost' => 0,
-                    'unit_labor_cost' => 0,
-                    'landed_unit_cost' => 0,
-                    'suggested_selling_price' => 0,
-                ],
-            );
-        }
-
-        $this->applyOverheadsToBatch($batch, $totalUnits);
+        $this->seedProducts($tenant, $owner, $supplier, $items, 'Selam Hardware & Mini-Mart', ['received_date' => '2026-10-02', 'reference_no' => 'PH-9912',
+            'notes' => 'Mixed hardware and mini-mart restock.', 'transport_total' => '1800', 'labor_total' => '700']);
 
         Customer::query()->updateOrCreate(
             ['tenant_id' => $tenant->id, 'name' => 'Tigist Wolde'],
             ['phone' => '+251 914 556 012', 'credit_balance' => 750.00],
         );
 
-        $this->seedWalkInSale($tenant, $owner, 'Claw Hammer 16oz', 2, 320.00);
+        $this->seedCashSale($owner, 'SH-HAM-001', '2');
 
         Expense::query()->updateOrCreate(
             ['tenant_id' => $tenant->id, 'title' => 'Electricity - September', 'expense_date' => '2026-09-12'],
@@ -409,29 +319,48 @@ class DemoShopSeeder extends Seeder
         );
     }
 
-    /**
-     * Spread a batch's transport and labor overhead evenly across every received unit.
-     */
-    private function applyOverheadsToBatch(InventoryBatch $batch, int $totalUnits): void
+    private function assignDemoPlan(Tenant $tenant): void
     {
-        if ($totalUnits <= 0) {
-            return;
+        app(SubscriptionPlanSeeder::class)->run();
+        $plan = SubscriptionPlan::query()->where('slug', 'standard')->firstOrFail();
+        $tenant->forceFill(['plan_id' => $plan->id, 'plan_snapshot_json' => app(PlanEligibility::class)->snapshot($plan), 'assignment_starts_at' => now(), 'assignment_ends_at' => null])->save();
+    }
+
+    /**
+     * Products with a price, and their first stock received and posted the way a shop would do it.
+     *
+     * @param  list<array<string, mixed>>  $products
+     * @param  array<string, string>  $receipt
+     */
+    private function seedProducts(Tenant $tenant, User $owner, Supplier $supplier, array $products, string $shop, array $receipt): void
+    {
+        $lines = [];
+        foreach ($products as $product) {
+            $model = app(CatalogService::class)->product($owner, ['name' => $product['name'], 'sku' => $product['sku'], 'unit' => $product['unit'],
+                'category_id' => $product['category_id'], 'description' => $product['name'].' available at '.$shop.'.',
+                'selling_price' => number_format($product['selling_price'], 2, '.', ''), 'warn_below' => (string) $product['low_stock_threshold'],
+                'specifications' => array_map(fn (string $key, string $value): array => ['key' => $key, 'value' => $value], array_keys($product['parameters_json']), array_values($product['parameters_json'])),
+                'is_published_publicly' => true]);
+            $lines[] = ['product_id' => $model->id, 'unit' => $product['unit'], 'quantity' => (string) $product['qty_received'],
+                'unit_purchase_cost' => number_format($product['unit_purchase_cost'], 2, '.', ''), 'stock_status' => 'saleable'];
         }
+        $inventory = app(InventoryService::class);
+        $draft = $inventory->draft($owner, ['operation_key' => (string) Str::uuid(), 'supplier_id' => $supplier->id, 'lines' => $lines] + $receipt);
+        $inventory->post($owner, $draft->id, $draft->lock_version, (string) Str::uuid());
+    }
 
-        $transportPerUnit = (float) $batch->transport_total / $totalUnits;
-        $laborPerUnit = (float) $batch->labor_total / $totalUnits;
-
-        $batch->items()->get()->each(function (InventoryBatchItem $item) use ($transportPerUnit, $laborPerUnit, $batch): void {
-            $landed = (float) $item->unit_purchase_cost + $transportPerUnit + $laborPerUnit;
-            $suggested = round($landed * (1 + (float) $batch->target_markup_percent / 100), 2);
-
-            $item->update([
-                'unit_transport_cost' => round($transportPerUnit, 4),
-                'unit_labor_cost' => round($laborPerUnit, 4),
-                'landed_unit_cost' => round($landed, 4),
-                'suggested_selling_price' => $suggested,
-            ]);
-        });
+    /** One cash sale, in a cash box that is opened for it and closed again. */
+    private function seedCashSale(User $owner, string $sku, string $quantity): void
+    {
+        $ledger = app(RetailLedger::class);
+        $session = $ledger->drawer($owner, 'cash.open', ['operation_key' => (string) Str::uuid(), 'name' => 'Counter', 'amount' => '1000'])['id'];
+        $product = Product::query()->where('sku', $sku)->firstOrFail();
+        $checkout = app(CashCheckout::class);
+        $cart = ['session' => $session, 'lines' => [['product_id' => $product->id, 'unit' => $product->unit, 'quantity' => $quantity]]];
+        $quote = $checkout->quote($owner, $cart);
+        $checkout->post($owner, $cart + ['token' => $quote['token'], 'tender' => $quote['total'], 'operation_key' => (string) Str::uuid()]);
+        $ledger->drawer($owner, 'cash.close', ['operation_key' => (string) Str::uuid(), 'session' => $session,
+            'amount' => Exact::format($ledger->expected($session), 2)]);
     }
 
     /**
@@ -453,6 +382,7 @@ class DemoShopSeeder extends Seeder
                 'email_verified_at' => now(),
                 'is_otp_verified' => true,
                 'role' => $ownerData['role'],
+                'is_active' => true,
             ],
         );
 
@@ -472,7 +402,8 @@ class DemoShopSeeder extends Seeder
             );
         }
 
-        return $owner;
+        // Reloaded so the columns the database fills in, such as the session version, are on the model.
+        return $owner->refresh();
     }
 
     private function seedCustomer(Tenant $tenant, string $name, string $phone, float $creditBalance): Customer
@@ -481,79 +412,5 @@ class DemoShopSeeder extends Seeder
             ['tenant_id' => $tenant->id, 'name' => $name],
             ['phone' => $phone, 'credit_balance' => $creditBalance],
         );
-    }
-
-    /**
-     * Create a simple completed walk-in sale with a FIFO batch allocation.
-     */
-    private function seedWalkInSale(Tenant $tenant, User $cashier, string $productName, int $qty, float $unitPrice): void
-    {
-        $product = Product::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('name', $productName)
-            ->first();
-
-        if ($product === null) {
-            return;
-        }
-
-        $batchItem = InventoryBatchItem::query()
-            ->where('product_id', $product->id)
-            ->where('qty_remaining', '>', $qty)
-            ->orderBy('id')
-            ->first();
-
-        if ($batchItem === null) {
-            return;
-        }
-
-        $sale = Sale::query()->create([
-            'tenant_id' => $tenant->id,
-            'customer_id' => null,
-            'user_id' => $cashier->id,
-            'reference_no' => 'INV-'.strtoupper(Str::random(8)),
-            'sold_at' => now()->subDay(),
-            'customer_type' => 'walk_in',
-            'subtotal' => $unitPrice * $qty,
-            'tax_amount' => 0,
-            'discount_amount' => 0,
-            'total' => $unitPrice * $qty,
-            'tax_mode' => $tenant->tax_mode,
-            'tax_rate' => $tenant->tax_rate,
-            'tax_inclusive' => $tenant->tax_inclusive,
-            'payment_method' => 'cash',
-            'total_cogs' => $batchItem->landed_unit_cost * $qty,
-            'gross_profit' => ($unitPrice - $batchItem->landed_unit_cost) * $qty,
-            'notes' => 'Walk-in sale recorded during Phase 1 seeding.',
-        ]);
-
-        $line = SaleLine::query()->create([
-            'tenant_id' => $tenant->id,
-            'sale_id' => $sale->id,
-            'product_id' => $product->id,
-            'description' => $product->name,
-            'qty' => $qty,
-            'unit_price' => $unitPrice,
-            'unit_cost' => $batchItem->landed_unit_cost,
-            'line_total' => $unitPrice * $qty,
-            'line_tax' => 0,
-            'line_cogs' => $batchItem->landed_unit_cost * $qty,
-            'line_profit' => ($unitPrice - $batchItem->landed_unit_cost) * $qty,
-            'is_custom_item' => false,
-            'parameters_json' => $product->parameters_json,
-        ]);
-
-        SaleBatchAllocation::query()->create([
-            'tenant_id' => $tenant->id,
-            'sale_line_id' => $line->id,
-            'inventory_batch_item_id' => $batchItem->id,
-            'qty_allocated' => $qty,
-            'unit_landed_cost' => $batchItem->landed_unit_cost,
-            'unit_purchase_cost' => $batchItem->unit_purchase_cost,
-            'unit_transport_cost' => $batchItem->unit_transport_cost,
-            'unit_labor_cost' => $batchItem->unit_labor_cost,
-        ]);
-
-        $batchItem->decrement('qty_remaining', $qty);
     }
 }

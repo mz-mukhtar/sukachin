@@ -16,7 +16,7 @@ function fixedAmount(value, scale) {
 function purchaseEstimate(lines) {
     let total = 0n;
     for (const line of lines) {
-        const quantity = fixedAmount(line.quantity, 3);
+        const quantity = fixedAmount(line.quantity.startsWith('.') ? '0' + line.quantity : line.quantity, 3);
         const cost = fixedAmount(line.unit_purchase_cost, 4);
         if (!line.product_id || quantity === null || cost === null || quantity === 0n || (line.unit === 'pcs' && line.quantity.includes('.'))) return null;
         total += (quantity * cost + 500n) / 1000n;

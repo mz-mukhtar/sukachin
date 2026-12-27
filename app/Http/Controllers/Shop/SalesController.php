@@ -33,7 +33,7 @@ class SalesController extends Controller
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant), 'canSell' => $canSell,
             'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
             'canCustomers' => $can('customers.view'), 'canManage' => $can('cash.tills.manage'),
-            'start' => $own ? null : $ledger->startOfDay($actor),
+            'start' => $own ? null : $ledger->startOfDay($actor), 'boxes' => $can('cash.tills.manage') ? $ledger->table('cash_tills')->count() : null,
             'catalog' => $own && $canSell ? $screen->catalog() : null,
         ]);
     }

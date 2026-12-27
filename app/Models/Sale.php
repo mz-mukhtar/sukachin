@@ -7,6 +7,7 @@ use App\Services\OwnerReports;
 use Carbon\CarbonImmutable;
 use Database\Factories\SaleFactory;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,31 @@ class Sale extends Model
         $day = $soldAt instanceof DateTimeInterface ? CarbonImmutable::instance($soldAt) : CarbonImmutable::parse($soldAt, 'UTC');
 
         return $day->setTimezone(OwnerReports::ZONE)->format('d').'-'.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+    }
+
+    /** The date and time a person in the shop would read, in Addis Ababa. */
+    public static function localTime(string|DateTimeInterface $soldAt): string
+    {
+        $time = $soldAt instanceof DateTimeInterface ? CarbonImmutable::instance($soldAt) : CarbonImmutable::parse($soldAt, 'UTC');
+
+        return $time->setTimezone(OwnerReports::ZONE)->format('d/m/Y H:i');
+    }
+
+    /**
+     * Finds a sale by what is printed on its receipt: the short number such as 27-0014, or the long reference.
+     * The count after the dash is unique in a shop; the day before it must be the day of that sale.
+     */
+    public function scopeMatchingReceipt(Builder $query, string $text): void
+    {
+        $text = trim($text);
+        if (! preg_match('/\A(\d{1,2})-(\d{1,12})\z/', $text, $parts)) {
+            $query->where('reference_no', $text);
+
+            return;
+        }
+        $candidate = (clone $query)->where('receipt_no', (int) $parts[2])->first(['receipt_no', 'sold_at']);
+        $printed = $candidate ? self::shortNumber((int) $candidate->receipt_no, $candidate->getRawOriginal('sold_at')) : null;
+        $query->where('receipt_no', $printed !== null && (int) $printed === (int) $parts[1] ? (int) $parts[2] : 0);
     }
 
     protected static function booted(): void

@@ -291,7 +291,7 @@ try {
     await select('select[name=session]',await evaluate('document.querySelector("select[name=session] option:nth-child(2)").value'));
     await submit('form:has([name=evidence])'); await waitFor('document.body.innerText.includes("Awaiting approval")');
     await button('Approve this proposal'); await waitFor('document.body.innerText.includes("Post return and settle refund")');
-    assert.ok(await evaluate('document.querySelector("main").innerText.includes("Refund drawer · Coffee counter")'));
+    assert.ok(await evaluate('document.querySelector("main").innerText.includes("Refund cash box · Coffee counter")'));
     await screen('Return approval'); await button('Post return and settle refund');
     await waitFor('document.body.innerText.includes("Return posted")');
     assert.ok(await evaluate("document.querySelector('main').innerText.includes('Approved by · Counter shopkeeper')"));
@@ -299,9 +299,9 @@ try {
     await login('cash-owner@example.test','Retail-Owner-123');
     await navigate('/shop/sales/cash','main details');
     await evaluate("[...document.querySelectorAll('main details')].find(d=>d.querySelector('summary').innerText.includes('300.00')).open=true");
-    await evaluate("var closeForm=[...document.querySelectorAll('main form')].find(f=>f.querySelector('button').textContent==='Close till');closeForm.id='closing-form'");
+    await evaluate("var closeForm=[...document.querySelectorAll('main form')].find(f=>f.querySelector('button').textContent==='Close cash box');closeForm.id='closing-form'");
     await fill('#closing-form [name=amount]','300'); await submit('#closing-form');
-    await waitFor('document.body.innerText.includes("Till closed")');
+    await waitFor('document.body.innerText.includes("Cash box closed")');
     await navigate('/shop/sales','main');
     assert.equal(await evaluate('!!document.querySelector("[name=product_id_query], [data-product]")'),false,'a closed till cannot sell');
     await navigate('/shop/expenses','[name=title]');
@@ -314,7 +314,7 @@ try {
     await waitFor('document.body.innerText.includes("Reversal of expense")');
     await screen('Operating expenses');
     await navigate('/shop/reports','main dl');
-    for (const [label,amount] of [['Gross profit','120.00 ETB'],['Net sales excluding tax','200.00 ETB'],['Cost of goods sold after returns','80.00 ETB'],['Closed drawer variance','0.00 ETB']]) {
+    for (const [label,amount] of [['Gross profit','120.00 ETB'],['Net sales excluding tax','200.00 ETB'],['Cost of goods sold after returns','80.00 ETB'],['Difference in closed cash box','0.00 ETB']]) {
         assert.ok(await evaluate(`[...document.querySelectorAll('dt')].find(d=>d.innerText===${JSON.stringify(label)})?.nextElementSibling.innerText===${JSON.stringify(amount)}`),label);
     }
     await screen('Owner reports');

@@ -1,3 +1,4 @@
+import { group } from '../format';
 import { Link, router } from '@inertiajs/react';
 import { useMoneyRecovery } from './MoneyRecovery';
 import { useRef, useState } from 'react';
@@ -5,10 +6,16 @@ import { useTranslation } from '../hooks/useTranslation';
 import { buttonClass, quietClass, inputClass } from './Catalog';
 
 export { buttonClass, quietClass, inputClass };
-export const money = cents => (Number(cents) / 100).toFixed(2);
+export const money = cents => group((Number(cents) / 100).toFixed(2));
 export async function send(path, data, method = 'POST') {
     const csrf = decodeURIComponent(document.cookie.split('; ').find(cookie=>cookie.startsWith('XSRF-TOKEN='))?.slice(11) || '');
-    const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': csrf }, body: JSON.stringify(data) });
+    let response;
+    try {
+        response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': csrf }, body: JSON.stringify(data) });
+    } catch (error) {
+        error.offline = true;
+        throw error;
+    }
     const body = await response.json();
     if (!response.ok) {
         const first = Object.values(body.errors || {}).flat()[0] || body.message;

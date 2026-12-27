@@ -29,7 +29,10 @@ class AccountSession
         }
         $response = $next($request);
         if ($request->is('account*', 'platform/*', 'shop*', 'invitation', 'login', 'logout', 'forgot-password', 'reset-password')) {
-            $response->headers->set('Cache-Control', 'no-store, private');
+            // Product thumbnails are the one exception: the phone keeps its own copy, so it downloads each photo once.
+            if (! ($request->routeIs('shop.products.thumb') && $response->isSuccessful())) {
+                $response->headers->set('Cache-Control', 'no-store, private');
+            }
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
 

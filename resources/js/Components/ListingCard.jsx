@@ -1,3 +1,4 @@
+import { group, unitName } from '../format';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
@@ -18,7 +19,7 @@ export default function ListingCard({ product, heading: Heading = 'h4', href, sh
         <div className="min-w-0 self-center">
             {shop && <p className="truncate text-xs text-stone-600">{shop}</p>}
             <Heading className="font-semibold leading-snug">{href ? <Link className="inline-flex min-h-11 items-center text-emerald-950 hover:underline" href={href}>{product.name}</Link> : product.name}</Heading>
-            <p className="font-semibold tabular-nums">{product.price} <span className="text-sm font-normal">ETB / {product.unit}</span></p>
+            <p className="font-semibold tabular-nums">{group(product.price)} <span className="text-sm font-normal">ETB / {unitName(t, product.unit)}</span></p>
             {product.availability && <Availability value={product.availability}/>}
             {!href && product.description && <p className="mt-2 text-sm">{product.description}</p>}
         </div>

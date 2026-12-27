@@ -1,7 +1,8 @@
+import { group, unitName } from '../../../format';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { send, buttonClass, inputClass } from '../../../Components/Retail';
+import { ActionForm, Field, send, buttonClass, inputClass } from '../../../Components/Retail';
 import SellCart from '../../../Components/SellCart';
 import SellPay, { SellDone } from '../../../Components/SellPay';
 import StartDay from '../../../Components/StartDay';
@@ -20,9 +21,9 @@ function BelowCost({ quote, cart }) {
 
     return <section role="alert" className="space-y-2 rounded-2xl border-3 border-amber-700 bg-amber-50 p-4">
         <h2 className="text-xl font-extrabold">{t('retail.below_title')}</h2>
-        {quote.belowCost.map(line => <div key={line.product_id}><p className="text-lg font-bold">{line.name} · {line.quantity} {t('catalogui.' + line.unit)}</p>
-            <p className="text-lg">{t(quote.taxMode === 'off' ? 'retail.below_sell' : 'retail.below_sell_before_tax')} · {line.sell} ETB</p>
-            <p className="text-lg">{t('retail.below_paid')} · {line.paid} ETB</p></div>)}
+        {quote.belowCost.map(line => <div key={line.product_id}><p className="text-lg font-bold">{line.name} · {group(line.quantity)} {unitName(t, line.unit)}</p>
+            <p className="text-lg">{t(quote.taxMode === 'off' ? 'retail.below_sell' : 'retail.below_sell_before_tax')} · {group(line.sell)} ETB</p>
+            <p className="text-lg">{t('retail.below_paid')} · {group(line.paid)} ETB</p></div>)}
         <button type="button" className={buttonClass + ' w-full'} onClick={() => cart.setDraft(previous => ({ ...previous, rows: previous.rows.map(row => quote.belowCost.some(line => line.product_id === row.id) ? { ...row, below: true } : row) }))}>{t('retail.sell_anyway')}</button>
     </section>;
 }
@@ -49,7 +50,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     for (const line of quote.belowCost) flags[line.product_id] = t('sell.below');
     for (const problem of quote.problems) {
         flags[problem.product_id] = problem.problem === 'retail.price_review' ? t('sell.ask')
-            : problem.problem === 'inventory.insufficient_stock' ? t('sell.not_enough', { n: trimQuantity(problem.available) })
+            : problem.problem === 'inventory.insufficient_stock' ? t('sell.not_enough', { n: group(trimQuantity(problem.available)) })
             : t(problem.problem);
     }
     const askOwner = quote.problems.filter(problem => problem.problem === 'retail.price_review');
@@ -79,7 +80,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
         if (running.current || (!draft.pending && !quote.token)) return;
         running.current = true; setBusy(true); setError('');
         try {
-            const payload = draft.pending || { ...cartPayload(session, draft), tender: draft.tender.trim() || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
+            const payload = draft.pending || { ...cartPayload(session, draft), tender: draft.tender.replace(/,/g, '').trim() || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
             const pending = { ...draft, pending: payload, reviewedTotal: quote.total || draft.reviewedTotal };
             sessionStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
             const result = await send('/shop/sales/checkout', payload);
@@ -100,7 +101,8 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     </>;
     const askPanel = askOwner.length > 0 && <div role="alert" data-ask className="rounded-2xl border-3 border-amber-700 bg-amber-100 p-3 text-ink">
         <p className="text-2xl font-extrabold">{t('sell.ask')}</p>
-        {askOwner.map(problem => <p key={problem.product_id} className="text-base font-semibold">{t('sell.ask_detail', { name: problem.name })}</p>)}
+        {askOwner.map(problem => <div key={problem.product_id} className="mt-1 space-y-1"><p className="text-base font-semibold">{t('sell.ask_detail', { name: problem.name })}</p>
+            <button type="button" data-remove={problem.product_id} className={buttonClass + ' w-full'} onClick={() => cart.remove(problem.product_id)}>{t('sell.remove')}</button></div>)}
     </div>;
 
     if (view === 'done' && draft.done) {
@@ -152,7 +154,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
             {quote.problems.length > 0 && !askOwner.length && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t('sell.fix')}</p>}
             <div className="flex items-center gap-2 rounded-[20px] bg-ink p-2 text-white shadow-lg">
                 <button type="button" data-open-cart className="min-w-0 flex-1 py-1 pl-2 text-left" onClick={() => { setView('cart'); window.scrollTo(0, 0); }}>
-                    <span data-total className={'block text-2xl leading-tight font-extrabold ' + (quote.updating ? 'opacity-50' : '')}>{quote.total ?? '—'} ETB</span>
+                    <span data-total className={'block text-2xl leading-tight font-extrabold ' + (quote.updating ? 'opacity-50' : '')}>{quote.total ? group(quote.total) : '—'} ETB</span>
                     <span role="status" className="block text-sm text-white/80">{quote.updating ? t('sell.updating') : t(count === 1 ? 'sell.item' : 'sell.items', { n: count })}</span>
                 </button>
                 <button type="button" data-sell className={sellClass + ' px-6'} disabled={!ready} onClick={goToPayment}>{t('sell.button')}</button>
@@ -164,6 +166,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
 export default function Index(props) {
     const { t } = useTranslation();
     const { session, catalog, start } = props;
+    const path = '/shop/sales/drawer/';
 
     if (session && catalog) {
         return <AccountLayout title="sell.title" bare><Selling key={session} {...props} /></AccountLayout>;
@@ -172,7 +175,11 @@ export default function Index(props) {
     return <AccountLayout title="sell.title"><div className="space-y-4">
         <p role="status">{t(props.expired ? 'retail.expired' : !props.canSell ? 'retail.history' : 'retail.closed')}</p>
         {!props.canInventory && !props.expired && <p>{t('retail.plan_stock')}</p>}
-        {start?.can ? <StartDay start={start} /> : props.canSell && <p>{t('work.no_till')}</p>}
+        {start?.can && <StartDay start={start} />}
+        {!start?.can && props.canSell && (props.canManage && start
+            ? <><p>{t('sell.all_in_use')}</p><ActionForm path={path + 'till.create'} label="sell.add_box" className="[&>button]:w-full">
+                <Field label="retail.till" name="name" required maxLength={80} defaultValue={t('sell.cash_box') + ' ' + (props.boxes + 1)} /></ActionForm></>
+            : <p>{t('work.no_till')}</p>)}
         <Link href="/shop/sales/cash" className={quietClass}>{t('sell.cash_box')}</Link>
     </div></AccountLayout>;
 }

@@ -26,7 +26,7 @@ $cashier = User::factory()->create(['tenant_id' => $shop->id, 'role' => 'cashier
 $app->make(TenantContext::class)->runForUser($owner, function () use ($owner, $app): void {
     $inventory = $app->make(InventoryService::class);
     $supplier = Supplier::factory()->create()->id;
-    foreach ([['Sell coffee', '420', '300', '40'], ['Sell soap', '45', '30', '40'], ['Sell tea', '60', '40', '40'], ['Sell pasta', '78', '60', '2'], ['Sell candle', '15', '40', '20'], ['Sell sugar', '95', '70', '40']] as $index => [$name, $price, $cost, $quantity]) {
+    foreach ([['Sell coffee', '420', '300', '40'], ['Sell soap', '45', '30', '40'], ['Sell tea', '60', '40', '40'], ['Sell pasta', '78', '60', '2'], ['Sell candle', '15', '40', '20'], ['Sell sugar', '95', '70', '40'], ['Sell generator', '1250000', '1000000', '2']] as $index => [$name, $price, $cost, $quantity]) {
         $product = $app->make(CatalogService::class)->product($owner, ['name' => $name, 'sku' => 'SELL-'.$index, 'unit' => $name === 'Sell sugar' ? 'kg' : 'pcs', 'selling_price' => $price]);
         $draft = $inventory->draft($owner, ['operation_key' => (string) Str::uuid(), 'supplier_id' => $supplier, 'received_date' => '2026-12-01', 'transport_total' => '0', 'labor_total' => '0',
             'lines' => [['product_id' => $product->id, 'unit' => $product->unit, 'quantity' => $quantity, 'unit_purchase_cost' => $cost, 'stock_status' => 'saleable']]]);

@@ -1,3 +1,4 @@
+import { group, unitName } from '../../../format';
 import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -82,7 +83,7 @@ export default function Show({ product, listing, permissions, mediaAvailable, in
             </div>
             <div className="min-w-0 space-y-4">
                 <dl className="grid grid-cols-[auto_1fr] gap-3 text-sm">
-                    {[['sku', product.sku], ['barcode', product.barcode], ['category', product.category_name], ['selling_price', product.selling_price + ' ETB'], ['unit', product.unit], ['warn_below', product.warn_below]].map(([key, value]) =>
+                    {[['sku', product.sku], ['barcode', product.barcode], ['category', product.category_name], ['selling_price', group(product.selling_price) + ' ETB'], ['unit', unitName(t, product.unit)], ['warn_below', product.warn_below]].map(([key, value]) =>
                         <div key={key} className="contents"><dt className="text-stone-600">{t(`catalogui.${key}`)}</dt><dd className="min-w-0 break-words">{value ?? '—'}</dd></div>)}
                 </dl>
                 {product.description && <p className="whitespace-pre-wrap break-words">{product.description}</p>}

@@ -1,3 +1,4 @@
+import { group, unitName } from '../../../format';
 import { Link, usePage } from '@inertiajs/react';
 import { visibilityLabel } from '../../../Components/ListingStatus';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -10,5 +11,5 @@ export default function Index({ products, categories, filters, permissions, capa
             <details className="product-meta md:hidden"><summary>{t('owner.optional')}</summary><dl>
                 <dt>{t('catalogui.sku')}</dt><dd>{product.sku}</dd>
                 {product.category_name && <><dt>{t('catalogui.category')}</dt><dd>{product.category_name}</dd></>}
-            </dl></details></td><td className="product-code break-all px-4 py-4"><span className="md:sr-only">{t('catalogui.sku')} · </span>{product.sku}</td><td className="product-category px-4 py-4">{product.category_name || '—'}</td><td className="product-price px-4 py-4">{product.selling_price} ETB / {product.unit}</td><td className="product-status px-4 py-4"><span>{t(visibilityLabel(product.archived, product.is_published_publicly, shopBlocker))}</span></td></tr>)}</tbody></table></div> : <Empty />}<Pagination links={products.links} /></AccountLayout>;
+            </dl></details></td><td className="product-code break-all px-4 py-4"><span className="md:sr-only">{t('catalogui.sku')} · </span>{product.sku}</td><td className="product-category px-4 py-4">{product.category_name || '—'}</td><td className="product-price px-4 py-4">{group(product.selling_price)} ETB / {unitName(t, product.unit)}</td><td className="product-status px-4 py-4"><span>{t(visibilityLabel(product.archived, product.is_published_publicly, shopBlocker))}</span></td></tr>)}</tbody></table></div> : <Empty />}<Pagination links={products.links} /></AccountLayout>;
 }

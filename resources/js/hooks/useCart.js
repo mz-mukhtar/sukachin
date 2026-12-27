@@ -24,7 +24,8 @@ export default function useCart(storage) {
         });
     }
     const update = (id, changes) => setDraft(previous => ({ ...previous, rows: previous.rows.map(row => row.id === id ? { ...row, below: false, ...changes } : row) }));
+    const remove = id => setDraft(previous => ({ ...previous, rows: previous.rows.filter(row => row.id !== id) }));
     const clear = () => setDraft(empty);
 
-    return { draft, setDraft, step, update, clear };
+    return { draft, setDraft, step, update, remove, clear };
 }

@@ -1,3 +1,4 @@
+import { group, unitName } from '../../format';
 import { useEffect } from 'react';
 import ShopContact from '../../Components/ShopContact';
 import { Link } from '@inertiajs/react';
@@ -31,7 +32,7 @@ export default function Catalog({ shop, product, products, q }) {
                 <div className="space-y-3 md:col-start-2 md:row-start-1">
                     <Link className="inline-flex min-h-11 items-center font-semibold underline" href={lastPath('catalog-'+shop.id,shopPath)}>{shop.name}</Link>
                     <h1 className="market-title">{product.name}</h1>
-                    <p className="text-2xl font-semibold">{product.price} ETB / {product.unit}</p>
+                    <p className="text-2xl font-semibold">{group(product.price)} ETB / {unitName(t, product.unit)}</p>
                     <Availability value={product.availability}/><Contact shop={shop} product={product}/>
                     {product.description && <p className="whitespace-pre-line">{product.description}</p>}
                     <Link className={secondary} href={lastPath('directory-search','/')}>{t('home.shops')}</Link>

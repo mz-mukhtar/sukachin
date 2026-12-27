@@ -40,6 +40,10 @@ final class Exact
         if ($unit === 'pcs' && (! is_string($text) || ! preg_match('/\A[0-9]+\z/', $text))) {
             throw new InvalidArgumentException('inventory.whole_pieces');
         }
+        // People type ".5" for half a kilogram.
+        if (is_string($text) && str_starts_with($text, '.')) {
+            $text = '0'.$text;
+        }
         $value = self::parse($text, 3, self::QUANTITY_MAX);
         if (! $allowZero && $value === 0) {
             throw new InvalidArgumentException('inventory.positive_quantity');

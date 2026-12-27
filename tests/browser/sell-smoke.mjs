@@ -126,7 +126,7 @@ try {
     await click('[aria-pressed="false"]');
     await evaluate(`(()=>{const real=window.fetch;window.fetch=async(path,options)=>{const response=await real(path,options);if(String(path).includes('/shop/sales/checkout')){window.fetch=real;throw new TypeError('lost');}return response;};})()`);
     await click('[data-complete]');
-    await waitFor(`document.body.innerText.includes('Recover checkout result')`);
+    await waitFor(`document.body.innerText.includes('Check if the sale was saved')`);
     await navigate('/shop/sales', '[data-complete]');
     await click('[data-complete]');
     await waitFor(`document.querySelector('[data-done]') && document.body.innerText.includes('Already posted')`);
@@ -136,6 +136,8 @@ try {
     assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0, 'the next sale starts empty');
 
     assert.ok((await text()).includes('40 kg in stock') && !(await text()).includes('40.000'), 'kilograms read without extra zeros');
+
+    assert.ok((await text()).includes('1,250,000 ETB'), 'big prices are grouped');
 
     // Price replies are held back so that older ones arrive after newer ones.
     await evaluate(`(()=>{const real=window.fetch;window.held=[];window.hold=true;window.fetch=(path,options)=>{if(!String(path).includes('/shop/sales/quote')||!window.hold)return real(path,options);return new Promise((resolve,reject)=>window.held.push(()=>real(path,options).then(resolve,reject)));};})()`);
@@ -183,13 +185,18 @@ try {
     await click('[aria-label="Take away Sell candle"]');
     await settled('681.00');
     assert.equal(await sellOff(), false);
-    passed.push('seller sees Ask the owner and no cost');
+    await add('Sell candle'); await settled('696.00');
+    await click('[data-ask] [data-remove]'); await settled('681.00');
+    assert.equal(await evaluate(`!!document.querySelector('[data-ask]')`), false);
+    assert.equal(await sellOff(), false);
+    passed.push('seller sees Ask the owner and no cost, and removes the item from the panel');
 
     // A lost network keeps the cart and offers to try again.
     await evaluate(`(()=>{const real=window.fetch;window.fetch=(path,options)=>String(path).includes('/shop/sales/quote')?Promise.reject(new TypeError('offline')):real(path,options);window.restore=()=>{window.fetch=real;};})()`);
     await add('Sell tea');
     await waitFor(`document.body.innerText.includes('Try again')`);
     assert.equal(await sellOff(), true);
+    assert.ok((await text()).includes('No connection') && !(await text()).includes('Check the entered values'));
     await evaluate('window.restore()');
     await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Try again').click()`);
     await settled('741.00');
@@ -198,17 +205,20 @@ try {
     // Kilograms: tapping adds a whole kilo, and the owner can type a part of one and change the price.
     await send('Network.clearBrowserCookies');
     await login('sell-owner@example.test', 'Sell-Owner-123');
-    await navigate('/shop/sales/cash', 'main details');
-    await evaluate(`document.querySelector('main details').open = true`);
-    await fill('main details [name=name]', 'Owner box'); await submit('main details form');
-    await pause(1500);
-    await navigate('/shop/sales', 'main [name=amount]');
+    // The seller holds the only box, so the owner adds one where they stand.
+    await navigate('/shop/sales', 'main [name=name]');
+    assert.ok((await text()).includes('Every cash box is in use') && !(await text()).includes('Ask the owner'));
+    assert.equal(await evaluate(`document.querySelector('main [name=name]').value`), 'Cash box 2');
+    await screen('Add a cash box');
+    await evaluate(`document.querySelector('main [name=name]').form.requestSubmit()`);
+    await waitFor(`document.querySelector('main [name=amount]')`);
     await fill('main [name=amount]', '0'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`);
     await waitFor(`document.querySelector('[data-product]')`);
     await add('Sell sugar'); await add('Sell sugar'); await settled('190.00');
     await click('[data-open-cart]');
+    assert.ok(await evaluate(`document.querySelector('[data-line] input').getBoundingClientRect().height >= 44`), 'quantity box is at least 44px');
     const cartTotal = value => waitFor(`document.querySelector('[data-cart-total] strong')?.textContent === '${value} ETB' && !document.body.innerText.includes('Updating the total')`);
-    await fill('[data-line] input[inputmode=decimal]', '0.25'); await cartTotal('23.75');
+    await fill('[data-line] input[inputmode=decimal]', '.25'); await cartTotal('23.75');
     await click('[aria-label="Add Sell sugar"]'); await cartTotal('71.25');
     await evaluate(`document.querySelector('[data-line] details').open = true`);
     await fill('[data-line] details input', '100');
@@ -217,6 +227,18 @@ try {
     await fill('[data-line] details label:last-of-type input', 'Regular customer'); await cartTotal('75.00');
     await screen('Change price');
     passed.push('kg decimals and the owner price change');
+
+    // Every tab label stays on one line, on the narrowest phones and in the longest language.
+    for (const width of [320, 360]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: true });
+        for (const locale of ['om', 'am', 'en']) {
+            await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+            await waitFor(`document.documentElement.lang==='${locale}'`); await pause(100);
+            const bad = await evaluate(`[...document.querySelector('nav.fixed').children].filter(tab => { const range = document.createRange(); range.selectNodeContents(tab.lastChild); const box = tab.getBoundingClientRect(); return range.getClientRects().length !== 1 || tab.scrollWidth > tab.clientWidth || box.right > innerWidth || box.left < 0; }).map(tab => tab.textContent)`);
+            assert.deepEqual(bad, [], `tabs at ${width}px in ${locale}`);
+        }
+    }
+    passed.push('tab labels stay on one line at 320 and 360');
 
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));

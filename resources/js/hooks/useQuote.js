@@ -28,7 +28,7 @@ export default function useQuote(session, draft) {
             } catch (error) {
                 next = error.body?.problems
                     ? { key, problems: error.body.problems, result: { total: error.body.total } }
-                    : { key, problems: [], error: error.status ? error.message : 'retail.invalid', offline: !error.status };
+                    : { key, problems: [], error: error.offline ? 'sell.offline' : error.status ? error.message : 'retail.invalid' };
             }
             if (mine === latest.current) setAnswer(next);
         }, 150);

@@ -1,3 +1,4 @@
+import { group, unitName } from '../../../format';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -15,7 +16,7 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
         {record?.status==='posted' && new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.refund_replayed')}</p>}
         {!sale && <form action="/shop/returns"><Field label="retail.reference" name="reference" defaultValue={reference || ''} required/><button className={quietClass}>{t('retail.find_sale')}</button></form>}
         {reference && !sale && <p role="status">{t('retail.no_sale')}</p>}
-        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p>{t('retail.mode_'+mode)}</p>
+        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p data-sale-summary className="text-lg font-semibold">{sale.sold_at} · {money(sale.total_minor)} ETB</p><p>{t('retail.mode_'+mode)}</p>
             {record && <><div className="space-y-1 rounded-xl bg-[#e9f0e4] p-4"><h3 className="font-semibold">{t('retail.return_'+record.status)} · {money(record.refund)} ETB</h3>
                 <p>{t('retail.requester')} · {record.requester}</p>{record.approver && <p>{t('retail.approver')} · {record.approver}</p>}</div><p>{t('retail.tax')} · {money(record.tax)} ETB</p><p>{t('retail.funding_drawer')} · {record.refund===0?t('retail.zero_drawer'):record.funding ? record.funding.name+(record.funding.closed_at?' · '+t('retail.closed'):''):t('retail.funding')}</p><p>{record.data.reason} · {record.data.evidence}</p>
             {record.data.items.map((row,i)=><p key={i}>{sale.lines.find(l=>l.id==row.line)?.description} · {row.quantity} · {t('retail.'+row.disposition)}</p>)}
@@ -23,7 +24,7 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
             {(!record || record.edit) && <Editor {...(record?{open:record.status==='inspection'}:{})}>{record && <summary className="min-h-11 py-2 underline">{t('retail.edit_request')}</summary>}<ActionForm path={'/shop/returns/'+(record?'edit/'+record.id:'request/'+sale.id)} fixed={{items,version:record?.version}} label="retail.save_request" after={open}>
                 {items.map((row,i)=>{const line=sale.lines.find(l=>l.id==row.line);return <fieldset key={i} className="space-y-2 border-b pb-3">
                     <label>{t('catalogui.products')}<select className={inputClass} value={row.line} onChange={e=>update(i,'line',e.target.value)}>{sale.lines.map(l=><option key={l.id} value={l.id}>{l.description}</option>)}</select></label>
-                    <p>{t('retail.returnable')} · {(line?.remaining_milli || 0)/1000} {line?.unit_snapshot}</p>
+                    <p>{t('retail.returnable')} · {group((line?.remaining_milli || 0)/1000)} {unitName(t, line?.unit_snapshot)}</p>
                     <Field label="inventory.quantity" inputMode="decimal" value={row.quantity} onChange={e=>update(i,'quantity',e.target.value)} required/>
                     <label>{t('retail.disposition')}<select className={inputClass} value={row.disposition} onChange={e=>update(i,'disposition',e.target.value)}>{['pending','resellable','nonresellable'].map(k=><option key={k} value={k}>{t('retail.'+k)}</option>)}</select></label>
                     <label>{t('retail.attribution')}<select className={inputClass} value={row.allocation || ''} onChange={e=>update(i,'allocation',e.target.value)}><option value="">{t('retail.fungible')}</option>{line?.allocations.map(a=><option key={a.id} value={a.id}>#{a.inventory_batch_item_id}</option>)}</select></label>

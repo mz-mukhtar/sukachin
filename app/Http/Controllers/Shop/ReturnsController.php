@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Models\Sale;
 use App\Services\CustomerReturns;
 use App\Services\OwnerReports;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class ReturnsController extends Controller
         $ledger = $service->ledger;
         $sale = null;
         if ($lookup && $current) {
-            $found = $ledger->table('sales')->where('reference_no', $lookup)->whereNotNull('policy_version')->first(['id']);
+            $found = Sale::query()->whereNotNull('policy_version')->matchingReceipt($lookup)->first(['id']);
             if ($found) {
                 $sale = $service->sale($found->id, $user);
             }
@@ -69,7 +70,8 @@ class ReturnsController extends Controller
         $funding = isset($requestData['session']) ? (clone $drawers)->where('cash_sessions.id', $requestData['session'])->first(['cash_tills.name', 'cash_sessions.closed_at']) : null;
 
         return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $service->modeFor($record),
-            'sale' => $sale ? ['id' => $sale->id, 'reference' => $sale->reference_no, 'lines' => $lines] : null,
+            'sale' => $sale ? ['id' => $sale->id, 'reference' => Sale::shortNumber($sale->receipt_no === null ? null : (int) $sale->receipt_no, $sale->sold_at) ?? $sale->reference_no,
+                'sold_at' => Sale::localTime($sale->sold_at), 'total_minor' => (int) $sale->total_minor, 'lines' => $lines] : null,
             'record' => $record ? ['id' => $record->id, 'status' => $record->status, 'version' => $record->version, 'data' => $requestData, 'funding' => $funding, 'refund' => $record->refund_minor, 'tax' => $record->tax_minor,
                 'requester' => $actors->get($record->requester_id), 'approver' => $actors->get($record->approver_id),
                 'edit' => $user->id === (int) $record->requester_id && $record->status !== 'posted',

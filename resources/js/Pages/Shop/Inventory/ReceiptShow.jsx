@@ -1,3 +1,4 @@
+import { group, unitName } from '../../../format';
 import { Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -16,11 +17,11 @@ export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, inva
         {invalidSelection && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-3">{t('inventory.replace_archived')}</p>}
         <ul className="divide-y divide-stone-200 md:hidden">{receipt.lines.map((line,i) =>
             <li key={i} className="py-3"><strong className="break-words">{line.name}</strong>
-                <p>{line.quantity} {line.unit} · {t(`inventory.${line.stock_status}`)}</p>
+                <p>{group(line.quantity)} {unitName(t, line.unit)} · {t(`inventory.${line.stock_status}`)}</p>
                 <p>{t('inventory.landed')} · {line.landed}</p></li>)}</ul>
         <div className="hidden md:block"><InventoryTable headings={['catalogui.name', 'inventory.quantity', 'inventory.purchase', 'inventory.transport', 'inventory.labor', 'inventory.landed', 'inventory.unit_landed', 'inventory.status']}>
-            {receipt.lines.map((line, index) => <tr key={index}><td className={cell}>{line.name}</td><td className={cell}>{line.quantity} {t(`catalogui.${line.unit}`)}</td><td className={cell}>{line.purchase}</td><td className={cell}>{line.transport}</td><td className={cell}>{line.labor}</td><td className={cell}>{line.landed}</td><td className={cell}>{line.unit_landed}</td><td className={cell}>{t(`inventory.${line.stock_status}`)}</td></tr>)}
-        </InventoryTable></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className="rounded-xl bg-stone-50 p-4"><p className="text-sm text-stone-600">{t(`inventory.${component}`)}</p><p className="mt-2 break-all font-semibold">{receipt[component]} ETB</p></div>)}</div>
+            {receipt.lines.map((line, index) => <tr key={index}><td className={cell}>{line.name}</td><td className={cell}>{group(line.quantity)} {unitName(t, line.unit)}</td><td className={cell}>{line.purchase}</td><td className={cell}>{line.transport}</td><td className={cell}>{line.labor}</td><td className={cell}>{line.landed}</td><td className={cell}>{line.unit_landed}</td><td className={cell}>{t(`inventory.${line.stock_status}`)}</td></tr>)}
+        </InventoryTable></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className="rounded-xl bg-stone-50 p-4"><p className="text-sm text-stone-600">{t(`inventory.${component}`)}</p><p className="mt-2 break-all font-semibold">{group(receipt[component])} ETB</p></div>)}</div>
         <p className="my-5 text-sm text-stone-600">{t('inventory.unit_cost_help')}</p><InventoryErrors errors={form.errors} />
         <div className="flex flex-wrap gap-2">
         {receipt.status === 'posted' && <Link href={stockUrl} className={buttonClass}>{t('owner.check_stock')}</Link>}
