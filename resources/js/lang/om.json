@@ -379,7 +379,7 @@
         "low_stock_threshold": "Daangaa kuusaa gadi-aanaa jiru",
         "image": "Suuraa oomishaa",
         "no_image": "Suuraan hin jiru",
-        "image_help": "JPEG, PNG yookaan WebP. Olaanaan 2 MB, cinaacha tokkoon piikselii 3000 fi piikselii miliyoona 4.",
+        "image_help": "JPEG, PNG yookiin WebP. Suuraan guddaan osoo hin ergamin dura bilbila keessan irratti xiqqaata.",
         "upload": "Suuraa fe’i",
         "remove_image": "Suuraa haqi",
         "media_unavailable": "Adeemsi suuraa nageenya qabu hin jiru. Bulchaa quunnamaa.",
@@ -422,7 +422,9 @@
         "name_help": "Maqaa arfiilee hanga 255 qabu galchaa.",
         "spec_key_help": "Maqaa amala adda ta’e, fakkeenyaaf Halluu, galchaa.",
         "spec_value_help": "Gatii arfiilee hanga 200 qabu galchaa.",
-        "saved_below_cost": "Kuufameera. Gatii ilaali: isa ati kaffalte gadi."
+        "saved_below_cost": "Kuufameera. Gatii ilaali: isa ati kaffalte gadi.",
+        "image_preparing": "Suuraa xiqqeessaa jira…",
+        "image_unreadable": "Bilbilli kun faayilii sana dubbisuu hin dandeenye. Suuraa haaraa kaasi, yookiin suuraa JPG ykn PNG filadhu."
     },
     "inventory": {
         "title": "Kuusaa",

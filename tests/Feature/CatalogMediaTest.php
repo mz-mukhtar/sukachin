@@ -8,6 +8,7 @@ use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -52,6 +53,16 @@ class CatalogMediaTest extends TestCase
         $this->delete($url, ['lock_version' => 3])->assertRedirect();
         Storage::disk('local')->assertMissing($next);
         $this->assertNull(DB::table('products')->value('image_path'));
+    }
+
+    public function test_the_largest_photo_a_phone_sends_is_accepted(): void
+    {
+        [, $product] = $this->setupProduct();
+        $photo = Process::run([config('catalog.image_binary'), '-size', '1600x1600', 'xc:red', 'jpg:-'])->throw()->output();
+
+        $this->post('/shop/products/'.$product->id.'/image', ['image' => UploadedFile::fake()->createWithContent('photo.jpg', $photo), 'lock_version' => 1])->assertSessionHasNoErrors();
+
+        $this->assertSame([1600, 1600], array_slice(getimagesizefromstring(Storage::disk('local')->get(DB::table('products')->value('image_path'))), 0, 2));
     }
 
     public function test_unsafe_fake_oversized_corrupt_and_svg_files_are_rejected_without_metadata_changes(): void

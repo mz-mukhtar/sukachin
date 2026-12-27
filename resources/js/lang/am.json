@@ -379,7 +379,7 @@
         "low_stock_threshold": "ነባር ዝቅተኛ ክምችት ወሰን",
         "image": "የምርት ምስል",
         "no_image": "ምስል የለም",
-        "image_help": "JPEG፣ PNG ወይም WebP። ከፍተኛው 2 MB፣ በጎን 3000 ፒክስል እና 4 ሚሊዮን ፒክስል።",
+        "image_help": "JPEG፣ PNG ወይም WebP። ትልቅ ፎቶ ከመላኩ በፊት በስልክዎ ላይ ይሳነሳል።",
         "upload": "ምስል ጫን",
         "remove_image": "ምስል አስወግድ",
         "media_unavailable": "ደህንነቱ የተጠበቀ ምስል ማስኬጃ አይገኝም። አስተዳዳሪውን ያነጋግሩ።",
@@ -422,7 +422,9 @@
         "name_help": "እስከ 255 ቁምፊ ያለው ስም ያስገቡ።",
         "spec_key_help": "እንደ ቀለም ያለ ያልተደገመ መለያ ይጻፉ።",
         "spec_value_help": "እስከ 200 ቁምፊ ያለው እሴት ያስገቡ።",
-        "saved_below_cost": "ተቀምጧል። ዋጋውን ያረጋግጡ፦ ከከፈሉት በታች ነው።"
+        "saved_below_cost": "ተቀምጧል። ዋጋውን ያረጋግጡ፦ ከከፈሉት በታች ነው።",
+        "image_preparing": "ፎቶውን በማሳነስ ላይ…",
+        "image_unreadable": "ስልኩ ይህን ፋይል ማንበብ አልቻለም። አዲስ ፎቶ ያንሱ ወይም የJPG ወይም የPNG ምስል ይምረጡ።"
     },
     "inventory": {
         "title": "ክምችት",

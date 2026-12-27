@@ -379,7 +379,7 @@
         "low_stock_threshold": "Existing low-stock threshold",
         "image": "Product image",
         "no_image": "No image",
-        "image_help": "JPEG, PNG or WebP. Maximum 2 MB, 3000 pixels per side and 4 million pixels.",
+        "image_help": "JPEG, PNG or WebP. A large photo is made smaller on your phone before upload.",
         "upload": "Upload image",
         "remove_image": "Remove image",
         "media_unavailable": "Secure image processing is unavailable. Contact the platform administrator.",
@@ -422,7 +422,9 @@
         "name_help": "Enter a name of up to 255 characters.",
         "spec_key_help": "Choose a unique property name, such as Color.",
         "spec_value_help": "Enter a value of up to 200 characters.",
-        "saved_below_cost": "Saved. Check the price: it is below what you paid."
+        "saved_below_cost": "Saved. Check the price: it is below what you paid.",
+        "image_preparing": "Making the photo smaller…",
+        "image_unreadable": "This phone cannot read that file. Take a new photo, or choose a JPG or PNG picture."
     },
     "inventory": {
         "title": "Inventory",

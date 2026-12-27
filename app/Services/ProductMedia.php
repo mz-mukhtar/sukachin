@@ -86,7 +86,7 @@ class ProductMedia
             || $info[0] > 3000 || $info[1] > 3000 || $info[0] * $info[1] > 4000000) {
             throw ValidationException::withMessages(['image' => 'catalogui.image_invalid']);
         }
-        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '64MiB', '-limit', 'map', '64MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', $formats[$info[2]][1].':-[0]', '-auto-orient', '-strip', '-resize', '1600x1600>', '-define', 'png:exclude-chunk=all', 'png:-']);
+        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', $formats[$info[2]][1].':-[0]', '-auto-orient', '-strip', '-resize', '1600x1600>', '-define', 'png:exclude-chunk=all', 'png:-']);
         $process->setInput(file_get_contents($file->getRealPath()));
         $process->setTimeout(8);
         try {

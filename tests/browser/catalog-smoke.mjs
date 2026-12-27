@@ -150,7 +150,7 @@ try {
     await fill('[name=barcode]', 'BROWSER-BARCODE'); await fill('[name=selling_price]', '89.25'); await submit();
     await waitFor('document.querySelector("[name=image]") && !document.querySelector("[name=sku]")');
     const productPath = await evaluate('location.pathname'); await screen('Product detail');
-    await attach('[name=image]', `${root}/test-image.png`); await submit('form:has([name=image])');
+    await attach('[name=image]', `${root}/test-image.png`); await waitFor('document.querySelector("form:has([name=image]) button:not([type=button])")'); await submit('form:has([name=image])');
     await waitFor('document.querySelector("main img")?.naturalWidth === 2');
     async function publication(button, status) {
         await click('main a[href$="/preview"]');

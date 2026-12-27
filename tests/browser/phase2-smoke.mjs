@@ -116,6 +116,41 @@ try {
     await waitFor(`document.querySelector('#cash-tender')`);
     passed.push('owner sees both numbers and sells anyway');
 
+    // Photos: a 12-megapixel camera photo, a transparent picture and a file that is not a picture.
+    const photo = `${root}/camera.jpg`;
+    execFileSync('magick', ['-size', '2000x3000', 'xc:red', '-size', '2000x3000', 'xc:blue', '+append', photo]);
+    const jpeg = await readFile(photo);
+    // EXIF orientation 6: the camera was held upright, so the picture must be turned a quarter clockwise.
+    const exif = Buffer.from('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000', 'hex');
+    await writeFile(photo, Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
+    execFileSync('magick', ['-size', '100x100', 'xc:none', `PNG32:${root}/clear.png`]);
+    await writeFile(`${root}/broken.jpg`, 'this is not a picture');
+    const upload = async file => {
+        await navigate(`/shop/products/${info.product}`, '[name=image]');
+        await attach('[name=image]', file);
+        await waitFor(`document.querySelector('form:has([name=image]) button:not([type=button])')`);
+        const before = await evaluate(`document.querySelector('main img')?.src || ''`);
+        await submit('form:has([name=image])');
+        try { await waitFor(`(document.querySelector('main img')?.src || '') !== ${JSON.stringify(before)} && document.querySelector('main img')?.naturalWidth > 0`); }
+        catch (error) { console.log(await evaluate('document.querySelector("main").innerText')); throw error; }
+    };
+    const stored = () => evaluate(`(()=>{const image=document.querySelector('main img');const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d');context.drawImage(image,0,0);const at=(x,y)=>Array.from(context.getImageData(x,y,1,1).data);return {width:canvas.width,height:canvas.height,top:at(canvas.width>>1,10),bottom:at(canvas.width>>1,canvas.height-10)};})()`);
+    await upload(photo);
+    let picture = await stored();
+    assert.deepEqual([picture.width, picture.height], [1200, 1600], 'turned upright and made smaller');
+    assert.ok(picture.top[0] > 200 && picture.top[2] < 60 && picture.bottom[2] > 200 && picture.bottom[0] < 60, 'the right way up');
+    passed.push('12-megapixel photo accepted and kept upright');
+    await upload(`${root}/clear.png`);
+    picture = await stored();
+    assert.ok(picture.top.every(channel => channel > 250), 'transparent areas become white');
+    passed.push('transparent areas are white');
+    await navigate(`/shop/products/${info.product}`, '[name=image]');
+    await attach('[name=image]', `${root}/broken.jpg`);
+    await waitFor(`document.body.innerText.includes('cannot read that file')`);
+    assert.equal(await evaluate(`!!document.querySelector('form:has([name=image]) button:not([type=button])')`), false);
+    await screen('Unreadable photo');
+    passed.push('unreadable file shows a clear message');
+
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));
 } finally {
