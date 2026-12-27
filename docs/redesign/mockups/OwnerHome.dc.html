@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Owner home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: 1; min-height: 0; overflow-y: auto">
+    <div style="background: #0B6B4A; color: #FFFFFF; padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div style="font-size: 18px; font-weight: 700">Sample Shop</div>
+        <div role="group" aria-label="Language" style="display: flex; padding: 3px; border-radius: 14px; background: #07533A"><button type="button" aria-pressed="true" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: #FFFFFF; color: #10201A; font-size: 15px; font-weight: 700; cursor: pointer">EN</button><button type="button" aria-pressed="false" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">አማ</button><button type="button" aria-pressed="false" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">OM</button></div>
+      </div>
+      <div>
+        <h1 style="margin: 0; font-size: 17px; font-weight: 500">Sold today</h1>
+        <div style="font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1">7,350 ETB</div>
+        <div style="margin-top: 4px; font-size: 16px">14 sales, 1,640 ETB profit</div>
+      </div>
+      <a href="Main.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #FFC93C; color: #10201A; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Sell</a>
+    </div>
+
+    <div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 20px">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 18px; font-weight: 700">This week</h2><span style="font-size: 16px; font-weight: 700">41,200 ETB</span></div>
+        <div role="img" aria-label="Daily sales this week. Sunday, today, is the highest at 7,350 birr." style="height: 104px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end">
+          <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: {{ d.ink }}"><span style="width: 100%; height: {{ d.h }}; border-radius: 8px; background: {{ d.bg }}"></span>{{ d.name }}</div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; background: #FFFFFF; border-radius: 18px; padding: 4px 16px">
+        <a href="Alerts.dc.html" style="text-decoration: none; color: #10201A; display: flex; align-items: center; justify-content: space-between; min-height: 60px; border-bottom: 1px solid #E6ECE9"><span><strong style="display: block; font-size: 17px">Running low</strong><span style="font-size: 15px; color: #A8321F">Pasta, only 4 left</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></a>
+        <a href="KeptItems.dc.html" style="text-decoration: none; color: #10201A; display: flex; align-items: center; justify-content: space-between; min-height: 60px; border-bottom: 1px solid #E6ECE9"><span><strong style="display: block; font-size: 17px">Kept for buyers</strong><span style="font-size: 15px; color: #4A5B53">2 items, 1 is over time</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></a>
+        <a href="CheckMoney.dc.html" style="text-decoration: none; color: #10201A; display: flex; align-items: center; justify-content: space-between; min-height: 60px"><span><strong style="display: block; font-size: 17px">Check the money</strong><span style="font-size: 15px; color: #4A5B53">3 photos and the cash box</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></a>
+      </section>
+
+      <section style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 4px; font-size: 18px; font-weight: 700"><a href="PastSales.dc.html" style="color: #10201A; text-decoration: none">Last sales</a></h2>
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #DDE5E1"><span><span style="display: block; font-weight: 600">Coffee, soap, tea</span><span style="font-size: 14px; color: #4A5B53">21:14, cash</span></span><strong>525 ETB</strong></div>
+        <a href="Refund.dc.html" style="text-decoration: none; color: #10201A; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0"><span><span style="display: block; font-weight: 600">Rice, 2 kg</span><span style="font-size: 14px; color: #4A5B53">20:52, telebirr</span></span><strong>270 ETB</strong></a>
+      </section>
+    </div>
+  </div>
+  <nav aria-label="Main" style="height: 68px; flex: none; background: #FFFFFF; border-top: 1px solid #E0E7E3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ n.color }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const D = [['Mon', 5200], ['Tue', 4900], ['Wed', 6100], ['Thu', 5450], ['Fri', 6800], ['Sat', 5400], ['Sun', 7350]];
+    const N = [['Home', 'OwnerHome.dc.html', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['Sell', 'Main.dc.html', 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01'], ['Products', 'Products.dc.html', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'], ['Reports', 'Reports.dc.html', 'M5 20V11M12 20V4M19 20v-6'], ['More', 'ShopSettings.dc.html', 'M5 7h14M5 12h14M5 17h14']];
+    return {
+      days: D.map(([name, v], i) => ({ name, h: Math.round(v / 7350 * 78) + 'px', bg: i === 6 ? '#0B6B4A' : '#B9D3C7', ink: i === 6 ? '#10201A' : '#4A5B53' })),
+      nav: N.map(([label, href, d]) => ({ label, href, d, color: label === 'Home' ? '#0B6B4A' : '#4A5B53', current: label === 'Home' ? 'page' : undefined }))
+    };
+  }
+}
+</script>
+</body>
+</html>

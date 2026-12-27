@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who did what</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="ShopSettings.dc.html" aria-label="Back to shop settings" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Who did what</h1>
+  </div>
+  <div style="flex: none; padding: 4px 16px 12px; background: #FFFFFF"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ who }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; height: 50px; padding: 0 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.name }}</button></sc-for></div></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px"><section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 4px 16px"><sc-for list="{{ list }}" as="r" hint-placeholder-count="4"><div style="padding: 11px 0; border-top: {{ r.line }}; display: flex; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 17px; font-weight: 600">{{ r.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ r.info }}</span></span><span style="flex: none; font-size: 17px; font-weight: 800">{{ r.v }}</span></div></sc-for></section><p style="margin: 0; padding: 0 4px; font-size: 16px; color: #33443C">Nobody can change or delete this list.</p></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { who: 'Everyone' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });const line = (i) => i ? '1px solid #E6ECE9' : '0', R = (a) => a.map(([name, info, to], i) => ({ name, info, href: to + '.dc.html', line: line(i) })), L = (a) => a.map(([name, info, v], i) => ({ name, info, v, line: line(i) }));
+    const A = [['Abel', 'Sold without internet', 'Today 20:31, sent 20:46', '285'], ['You', 'Payment did not arrive', 'Today 18:45, 4 soap', '180'], ['You', 'Marked a payment as arrived', 'Today 18:40', '570'], ['Abel', 'Closed the cash box', '17 Tahsas 21:05', '3,900'], ['You', 'Added 10 Coffee 500 g', '16 Tahsas 09:20', ''], ['You', 'Changed the price of coffee', '14 Tahsas. 400 to 420 ETB', ''], ['Abel', 'Kept oil for a buyer', '13 Tahsas 15:10', ''], ['You', 'Gave money back', '12 Tahsas, soap', '-45'], ['You', 'Removed 1 broken coffee', '12 Tahsas 10:02', ''], ['You', 'Let Abel see past sales', '10 Tahsas', '']], w = this.state.who;
+    return { who: ['Everyone', 'You', 'Abel'].map((name) => ({ name, ...chip(name === w), pick: () => this.setState({ who: name }) })), list: L(A.filter((x) => w === 'Everyone' || x[0] === w).map(([who, name, info, v]) => [name, who + ', ' + info.charAt(0).toLowerCase() + info.slice(1), v])) };
+  }
+}
+</script>
+</body>
+</html>

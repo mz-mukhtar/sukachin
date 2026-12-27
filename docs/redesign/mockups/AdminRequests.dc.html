@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New shop requests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="AdminShops.dc.html" aria-label="Back to shops" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">New shop requests</h1>
+  </div>
+  <div style="flex: none; padding: 4px 16px 12px; background: #FFFFFF"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ tabs }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; height: 50px; padding: 0 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.name }}</button></sc-for></div></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; gap: 12px"><sc-for list="{{ list }}" as="r" hint-placeholder-count="3"><article style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 14px 16px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 19px; font-weight: 800">{{ r.shop }}</h2><span style="flex: none; padding: 5px 11px; border-radius: 14px; font-size: 14px; font-weight: 700; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.state }}</span></div><div style="font-size: 16px">{{ r.who }}</div><div style="font-size: 15px; color: #4A5B53">{{ r.info }}</div><div style="margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><a href="tel:+251900000000" aria-label="{{ r.call }}" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Call</a><a href="AdminRequest.dc.html" aria-label="{{ r.open }}" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #0B6B4A; color: #FFFFFF">Open</a></div></article></sc-for></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'To call' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });
+    const t = this.state.tab, C = { 'To call': ['#FFF3D1', '#5E4300'], 'Free now': ['#E1ECFA', '#1D4676'], 'Said no': ['#EDF2EF', '#33443C'] };
+    const A = [['Selam Market', 'Selam, 0911 000 001', 'Bole. Basic plan. Asked today 20:10', 'To call'], ['Third Street Shop', 'Dawit, 0911 000 002', 'Piassa. Basic plan. Asked today 15:32', 'To call'], ['Sample Pharmacy', 'Hirut, 0911 000 003', 'Adama. Premium plan. Asked 17 Tahsas', 'To call'], ['Corner Shop', 'Yonas, 0911 000 004', 'Bole. Basic plan. Free until 16 Tir', 'Free now'], ['Old Town Shop', 'Meron, 0911 000 005', 'Piassa. Called 12 Tahsas', 'Said no']];
+    return { tabs: Object.keys(C).map((name) => ({ name, ...chip(name === t), pick: () => this.setState({ tab: name }) })), list: A.filter((x) => x[3] === t).map(([shop, who, info, state]) => ({ shop, who, info, state, call: 'Call ' + shop, open: 'Open ' + shop, bg: C[state][0], fg: C[state][1] })) };
+  }
+}
+</script>
+</body>
+</html>

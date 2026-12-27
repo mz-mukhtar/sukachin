@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: none; padding: 18px 16px 14px; background: #FFFFFF"><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">Shop settings</h1></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px">
+      <label style="display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px; cursor: pointer">
+        <span><span style="display: block; font-size: 20px; font-weight: 800">Charge tax</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ status }}</span></span>
+        <span style="position: relative; width: 64px; height: 44px; flex: none; display: grid; align-items: center">
+          <span style="display: block; width: 64px; height: 36px; border-radius: 18px; background: {{ trackBg }}"></span>
+          <span style="position: absolute; top: 8px; left: {{ knobX }}; width: 28px; height: 28px; border-radius: 14px; background: #FFFFFF"></span>
+          <input type="checkbox" checked="{{ taxOn }}" onChange="{{ toggle }}" aria-label="Charge tax" style="position: absolute; inset: 0; width: 64px; height: 44px; margin: 0; opacity: 0; cursor: pointer">
+        </span>
+      </label>
+      <sc-if value="{{ taxOn }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700">Which tax? <span style="font-weight: 400">Not sure? Ask your accountant</span></h2>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{ rates }}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="font-family: inherit; height: 52px; padding: 0; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ r.bg }}; color: {{ r.fg }}">{{ r.name }}</button></sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700">Do your prices already include it?</h2>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{ modes }}" as="m" hint-placeholder-count="2"><button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="font-family: inherit; height: 52px; padding: 0; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ m.bg }}; color: {{ m.fg }}">{{ m.name }}</button></sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+      <div role="status" style="padding: 14px 16px; border-radius: 14px; background: #FFF3D1"><span style="display: block; font-size: 15px">Coffee priced at 420 ETB</span><span style="display: block; font-size: 18px; font-weight: 800">Customer pays {{ pays }}</span><span style="display: block; font-size: 15px">{{ detail }}</span></div>
+    </section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 0 16px">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+        <a href="{{ r.href }}" style="text-decoration: none; min-height: 58px; box-sizing: border-box; padding: 8px 0; border-bottom: {{ r.line }}; color: #10201A; display: flex; align-items: center; justify-content: space-between; gap: 12px;"><span style="font-size: 17px; font-weight: 600">{{ r.name }}</span><span style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #4A5B53">{{ r.value }}<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></span></a>
+      </sc-for>
+    </section>
+  </div>
+  <nav aria-label="Main" style="height: 68px; flex: none; background: #FFFFFF; border-top: 1px solid #E0E7E3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ n.color }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { on: true, rate: 15, inc: true }; }
+  renderVals() {
+    const { on, rate, inc } = this.state;
+    const f = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ETB';
+    const tax = inc ? 420 * rate / (100 + rate) : 420 * rate / 100;
+    const pick = (b) => ({ on: b, bg: b ? '#10201A' : '#EDF2EF', fg: b ? '#FFFFFF' : '#10201A' });
+    const N = [['Home', 'OwnerHome.dc.html', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['Sell', 'Main.dc.html', 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01'], ['Products', 'Products.dc.html', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'], ['Reports', 'Reports.dc.html', 'M5 20V11M12 20V4M19 20v-6'], ['More', 'ShopSettings.dc.html', 'M5 7h14M5 12h14M5 17h14']];
+    return {
+      taxOn: on, toggle: () => this.setState({ on: !on }), status: on ? 'On for every sale' : 'Off. Receipts show no tax', trackBg: on ? '#0B6B4A' : '#6B7C73', knobX: on ? '32px' : '4px',
+      rates: [['VAT 15%', 15], ['TOT 2%', 2], ['TOT 10%', 10]].map(([name, r]) => ({ name, pick: () => this.setState({ rate: r }), ...pick(r === rate) })),
+      modes: [['Yes, included', true], ['No, add it', false]].map(([name, v]) => ({ name, pick: () => this.setState({ inc: v }), ...pick(v === inc) })),
+      pays: f(on && !inc ? 420 + tax : 420), detail: !on ? 'No tax' : f(tax) + (inc ? ' of this is tax' : ' tax is added'),
+      rows: [['Staff', '2 people', 'Staff'], ['Shop page and hours', 'Open', 'ShopPage'], ['Running low messages', 'On', 'Alerts'], ['Evening summary', 'On', 'DaySummary'], ['Telegram channel', '@sampleshop', 'TelegramSetup'], ['Language', 'English', 'ShopSettings'], ['Calendar', 'Ethiopian', 'ShopSettings'], ['Who did what', '', 'WhoDidWhat'], ['My account', 'Hana', 'MyAccount'], ['Need help?', 'Call us', 'ShopSettings']].map(([name, value, to], i) => ({ name, value, href: to + '.dc.html', line: i < 9 ? '1px solid #E6ECE9' : '0' })),
+      nav: N.map(([label, href, d]) => ({ label, href, d, color: label === 'More' ? '#0B6B4A' : '#4A5B53', current: label === 'More' ? 'page' : undefined }))
+    };
+  }
+}
+</script>
+</body>
+</html>

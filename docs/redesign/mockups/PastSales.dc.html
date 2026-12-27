@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Past sales</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="Main.dc.html" aria-label="Back to selling" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Past sales</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 16px; color: #33443C">Tap a sale to see it or to give money back.</p>
+    <div style="flex: none; display: flex; gap: 8px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="font-family: inherit; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div>
+    <div><h2 style="margin: 0; font-size: 18px; font-weight: 700">Today</h2><sc-for list="{{ sales }}" as="s" hint-placeholder-count="6"><a href="Receipt.dc.html" style="text-decoration: none; color: #10201A; min-height: 70px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E6ECE9"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 17px; font-weight: 700">{{ s.what }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ s.info }}</span></span><strong style="font-size: 18px">{{ s.total }}</strong><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></a></sc-for></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'All' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });
+    const L = [['Coffee, soap, tea', '21:14', 'Cash', 525], ['Rice, 2 kg', '20:52', 'telebirr', 270], ['Oil 1 L', '20:31', 'Cash', 285], ['Sugar 3 kg, tea', '19:58', 'Bank', 345], ['Pasta, 2', '19:40', 'Cash', 156], ['Coffee, 2', '19:12', 'telebirr', 840]];
+    const t = this.state.tab;
+    return { tabs: ['All', 'Cash', 'telebirr', 'Bank'].map((name) => ({ name, ...chip(name === t), pick: () => this.setState({ tab: name }) })),
+      sales: L.filter((x) => t === 'All' || x[2] === t).map(([what, time, how, v]) => ({ what, info: time + ', ' + how + (how === 'Cash' ? '' : ', photo saved'), total: v + ' ETB' })) };
+  }
+}
+</script>
+</body>
+</html>

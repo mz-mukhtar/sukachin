@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Close the cash box</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="CheckCash.dc.html" aria-label="Back to check the money" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Close the cash box</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 24px">
+    <div style="border-radius: 18px; background: #F3F6F4; padding: 4px 16px"><sc-for list="{{ rows }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 12px 0; border-top: {{ r.line }}; font-size: 17px; font-weight: {{ r.w }}"><span>{{ r.name }}</span><span>{{ r.v }}</span></div></sc-for></div>
+    <label style="font-size: 18px; font-weight: 700">Count the cash. How much is there?<input type="text" inputmode="decimal" value="{{ counted }}" onChange="{{ onCount }}" style="font-family: inherit; display: block; width: 100%; height: 84px; box-sizing: border-box; margin-top: 10px; padding: 0 18px; border: 1.5px solid #83948B; border-radius: 18px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; color: #10201A; background: #FFFFFF"></label>
+    <div role="status" style="padding: 16px 18px; border-radius: 16px; background: {{ bg }}; color: {{ fg }}"><span style="display: block; font-size: 22px; font-weight: 800">{{ result }}</span><span style="display: block; font-size: 16px">{{ hint }}</span></div>
+  </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><a href="OwnerHome.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Close the cash box</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { counted: '4130' }; }
+  renderVals() {
+    const f = (v) => v.toLocaleString('en-US') + ' ETB', n = parseFloat(this.state.counted.replace(/,/g, '')), d = Math.round((n - 4180) * 100) / 100, bad = isNaN(n);
+    return { counted: this.state.counted, onCount: (e) => this.setState({ counted: e.target.value }),
+      rows: [['Cash at the start', 1000], ['Cash sales today', 3180], ['Money given back', 0], ['Money taken out', 0], ['Should be in the box', 4180]].map(([name, v], i) => ({ name, v: f(v), line: i ? '1px solid #DDE5E1' : '0', w: i === 4 ? 800 : 500 })),
+      result: bad ? 'Enter the amount you counted' : d === 0 ? 'It matches' : d < 0 ? f(-d) + ' is missing' : f(d) + ' too much', hint: bad ? '' : d === 0 ? 'Nothing else to do' : 'Count once more. If it is still different, close anyway and we save the difference',
+      bg: bad ? '#EDF2EF' : d === 0 ? '#E3F1EA' : '#FFF3D1', fg: d === 0 ? '#07533A' : '#10201A' };
+  }
+}
+</script>
+</body>
+</html>

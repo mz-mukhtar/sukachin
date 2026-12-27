@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a person</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="Staff.dc.html" aria-label="Back to staff" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">{{ title }}</h1>
+  </div>
+  <sc-if value="{{ isAdd }}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 18px">
+      <label style="font-size: 16px; font-weight: 600">Name<input type="text" value="{{ name }}" onChange="{{ onName }}" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label>
+      <label style="font-size: 16px; font-weight: 600">Email<input type="email" value="abel@example.com" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"><span style="display: block; margin-top: 6px; font-size: 15px; font-weight: 400; color: #4A5B53">We send a link here. They add their phone and a password.</span></label>
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">What is their job?</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: -8px">
+        <sc-for list="{{ jobs }}" as="j" hint-placeholder-count="4"><button type="button" onClick="{{ j.pick }}" aria-pressed="{{ j.on }}" style="font-family: inherit; min-height: 66px; padding: 10px 16px; border: 0; border-radius: 16px; text-align: left; cursor: pointer; background: {{ j.bg }}; color: {{ j.fg }}"><span style="display: block; font-size: 18px; font-weight: 700">{{ j.name }}</span><span style="display: block; font-size: 15px">{{ j.what }}</span></button></sc-for>
+      </div>
+    </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><button type="button" onClick="{{ next }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Next</button></div>
+  </sc-if>
+  <sc-if value="{{ isAccess }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><p style="margin: 0; font-size: 16px; color: #33443C">Started from the {{ jobLow }} job. Turn anything on or off.</p><button type="button" onClick="{{ reset }}" style="font-family: inherit; height: 44px; flex: none; padding: 0 14px; border: 0; border-radius: 12px; background: #EDF2EF; color: #10201A; font-size: 15px; font-weight: 700; cursor: pointer">Reset</button></div>
+      <div>
+        <sc-for list="{{ perms }}" as="p" hint-placeholder-count="8"><label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; border-bottom: {{ p.line }}; cursor: pointer"><span><span style="display: block; font-size: 17px; font-weight: 600">{{ p.name }}</span><span style="display: block; font-size: 14px; color: #4A5B53">{{ p.note }}</span></span><span style="position: relative; width: 60px; height: 44px; flex: none; display: grid; align-items: center"><span style="display: block; width: 60px; height: 34px; border-radius: 17px; background: {{ p.track }}"></span><span style="position: absolute; top: 9px; left: {{ p.knob }}; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span><input type="checkbox" checked="{{ p.on }}" onChange="{{ p.flip }}" aria-label="{{ p.name }}" style="position: absolute; inset: 0; width: 60px; height: 44px; margin: 0; opacity: 0; cursor: pointer"></span></label></sc-for>
+      </div>
+      <button type="button" onClick="{{ stop }}" style="font-family: inherit; height: 52px; flex: none; border: 0; border-radius: 14px; background: {{ stopBg }}; color: {{ stopInk }}; font-size: 17px; font-weight: 700; cursor: pointer">{{ stopText }}</button>
+    </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><a href="Staff.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Save</a></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["add","access"],"default":"add"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: props.start === 'access' ? 'access' : 'add', name: 'Abel', job: 'Cashier', on: ['sell', 'sales'] }; }
+  renderVals() {
+    const sw = (on, flip) => ({ on, flip, track: on ? '#0B6B4A' : '#6B7C73', knob: on ? '30px' : '4px' });
+    const st = this.state, set = (o) => this.setState(o);
+    const J = [['Cashier', 'Sells and takes payment', ['sell', 'sales']], ['Storekeeper', 'Adds new stock', ['stock']], ['Manager', 'Runs the shop when you are away', ['sell', 'sales', 'products', 'stock', 'expense']], ['Accountant', 'Checks payments, expenses and profit', ['sales', 'check', 'expense', 'profit']]];
+    const A = [['sell', 'Sell products', ''], ['sales', 'See past sales', ''], ['products', 'Add products and change prices', ''], ['stock', 'Add new stock', ''], ['correct', 'Correct stock', 'Normally only you'], ['refund', 'Give money back', 'Normally only you'], ['check', 'Check payment photos and cash', ''], ['expense', 'Write down expenses', ''], ['profit', 'See profit and reports', '']];
+    const def = J.find((j) => j[0] === st.job)[2], who = st.name.trim() || 'this person';
+    return {
+      isAdd: st.step === 'add', isAccess: st.step === 'access', title: st.step === 'add' ? 'Add a person' : 'What can ' + who + ' do?',
+      name: st.name, onName: (e) => set({ name: e.target.value }), jobLow: st.job.toLowerCase(),
+      jobs: J.map(([name, what, d]) => ({ name, what, on: name === st.job, bg: name === st.job ? '#10201A' : '#EDF2EF', fg: name === st.job ? '#FFFFFF' : '#10201A', pick: () => set({ job: name, on: d }) })),
+      next: () => set({ step: 'access' }), stop: () => set({ off: !st.off }), stopText: st.off ? 'Account is stopped. Tap to open it again' : 'Stop this account', stopBg: st.off ? '#FCE6E1' : '#EDF2EF', stopInk: '#8C2413', reset: () => set({ on: def }),
+      perms: A.map(([id, name, note], i) => ({ name, note, line: i < A.length - 1 ? '1px solid #E6ECE9' : '0', ...sw(st.on.includes(id), () => set({ on: st.on.includes(id) ? st.on.filter((x) => x !== id) : [...st.on, id] })) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

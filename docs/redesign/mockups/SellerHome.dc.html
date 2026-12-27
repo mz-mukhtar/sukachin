@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What a seller sees</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: none; padding: 18px 16px 20px; background: #0B6B4A; color: #FFFFFF"><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">Hello Abel</h1><div style="font-size: 16px">Sample Shop</div></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}"><section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px"><label style="font-size: 18px; font-weight: 700">Count the cash. How much is in the box now?<input type="text" inputmode="decimal" value="{{ amt }}" onChange="{{ onAmt }}" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF; height: 72px; font-size: 32px; font-weight: 800"></label><button type="button" onClick="{{ start }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Start the day</button></section></sc-if>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px"><div><div style="font-size: 16px; color: #33443C">You sold today</div><div style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2">0 ETB</div><div style="font-size: 16px; color: #33443C">{{ began }}</div></div><a href="Main.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; background: #FFC93C; color: #10201A">Sell</a><a href="CloseCash.dc.html" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Count and finish the day</a></section></sc-if>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 4px 16px"><sc-for list="{{ todo }}" as="r" hint-placeholder-count="4"><a href="{{ r.href }}" style="text-decoration: none; min-height: 60px; box-sizing: border-box; padding: 8px 0; border-top: {{ r.line }}; color: #10201A; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 17px; font-weight: 700">{{ r.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ r.info }}</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></a></sc-for></section>
+    <p style="margin: 0; padding: 0 4px; font-size: 16px; color: #33443C">Need something else here? Ask Hana, the owner.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { amt: '1,000', open: false }; }
+  renderVals() {
+    const line = (i) => i ? '1px solid #E6ECE9' : '0', R = (a) => a.map(([name, info, to], i) => ({ name, info, href: to + '.dc.html', line: line(i) })), L = (a) => a.map(([name, info, v], i) => ({ name, info, v, line: line(i) }));
+    const { amt, open } = this.state;
+    return { amt, onAmt: (e) => this.setState({ amt: e.target.value }), open, closed: !open, start: () => this.setState({ open: true }), began: 'Cash at the start: ' + amt + ' ETB',
+      todo: R([['My past sales', 'Find a receipt', 'PastSales'], ['Kept for buyers', '2 waiting', 'KeptItems'], ['My account', 'Phone and password', 'MyAccount']]) };
+  }
+}
+</script>
+</body>
+</html>

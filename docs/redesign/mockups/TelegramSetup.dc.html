@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect Telegram</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+<sc-if value="{{ form }}" hint-placeholder-val="{{ true }}">  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="SharePost.dc.html" aria-label="Back to sharing" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Connect Telegram</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: #FFFFFF; gap: 20px"><p style="margin: 0; font-size: 18px">You do this only once. After that, one tap posts a product to your channel.</p>
+    <div><div style="display: flex; gap: 14px; padding: 8px 0"><span aria-hidden="true" style="width: 38px; height: 38px; flex: none; border-radius: 19px; background: #E3F1EA; color: #07533A; font-size: 18px; font-weight: 800; display: grid; place-items: center">1</span><span><span style="display: block; font-size: 17px; font-weight: 700">Open your channel in Telegram</span><span style="display: block; font-size: 16px; color: #33443C">No channel yet? Make a new one there first</span></span></div><div style="display: flex; gap: 14px; padding: 8px 0"><span aria-hidden="true" style="width: 38px; height: 38px; flex: none; border-radius: 19px; background: #E3F1EA; color: #07533A; font-size: 18px; font-weight: 800; display: grid; place-items: center">2</span><span><span style="display: block; font-size: 17px; font-weight: 700">Add our helper as an admin</span><span style="display: block; font-size: 16px; color: #33443C">Look for EthioNext Shop bot. Let it post, nothing else</span></span></div><div style="display: flex; gap: 14px; padding: 8px 0"><span aria-hidden="true" style="width: 38px; height: 38px; flex: none; border-radius: 19px; background: #E3F1EA; color: #07533A; font-size: 18px; font-weight: 800; display: grid; place-items: center">3</span><span><span style="display: block; font-size: 17px; font-weight: 700">Write the name of your channel</span><span style="display: block; font-size: 16px; color: #33443C">It starts with @</span></span></div></div>
+    <label style="font-size: 16px; font-weight: 700">Your channel<input type="text" value="{{ name }}" onChange="{{ onName }}" placeholder="@myshop" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label>
+    <a href="tel:+251900000000" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none">Call us, we help you</a></div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><button type="button" onClick="{{ check }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Check it</button></div>
+</sc-if><sc-if value="{{ ok }}" hint-placeholder-val="{{ false }}"><div role="status" style="flex: 1; padding: 24px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center"><svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88"><circle cx="44" cy="44" r="44" fill="#E3F1EA"></circle><path d="M27 45l12 12 23-25" fill="none" stroke="#0B6B4A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em">It works</div><div style="font-size: 17px; color: #33443C">{{ said }}</div></div>  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><div style="display: flex; flex-direction: column; gap: 10px"><a href="SharePost.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Post a product</a><button type="button" onClick="{{ off }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Disconnect</button></div></div>
+</sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { name: '@sampleshop', ok: false }; }
+  renderVals() { const { name, ok } = this.state; return { form: !ok, ok, name, onName: (e) => this.setState({ name: e.target.value }), check: () => this.setState({ ok: true }), off: () => this.setState({ ok: false }), said: name + ' is connected. Nothing is posted until you press the button.' }; }
+}
+</script>
+</body>
+</html>

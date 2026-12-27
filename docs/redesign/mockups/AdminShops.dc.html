@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site admin: shops</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: none; padding: 16px; background: #0B6B4A; color: #FFFFFF; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; justify-content: space-between"><div><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">Shops</h1><div style="font-size: 15px">EthioNext site admin</div></div><a href="AdminNewShop.dc.html" style="text-decoration: none; height: 48px; padding: 0 18px; border-radius: 14px; background: #FFC93C; color: #10201A; font-size: 17px; font-weight: 800; display: flex; align-items: center">+ New shop</a></div>
+    <label style="height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; background: #FFFFFF"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg><input type="search" aria-label="Search shops" placeholder="Shop or owner" style="font-family: inherit; flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; color: #10201A"></label>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="flex: none; display: flex; gap: 8px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="font-family: inherit; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div>
+    <a href="AdminRequests.dc.html" style="flex: none; text-decoration: none; padding: 14px 16px; border-radius: 18px; background: #FFF3D1; color: #10201A; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 18px; font-weight: 800">3 people want a shop</span><span style="display: block; font-size: 15px">Call them today</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <sc-for list="{{ shops }}" as="s" hint-placeholder-count="4"><article style="flex: none; padding: 14px 16px; border-radius: 18px; background: #FFFFFF"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font-size: 18px; font-weight: 800"><a href="AdminShop.dc.html" style="color: #10201A; min-height: 44px; display: flex; align-items: center">{{ s.name }}</a></h2><span style="padding: 5px 11px; border-radius: 14px; font-size: 14px; font-weight: 700; background: {{ s.bg }}; color: {{ s.fg }}">{{ s.state }}</span></div><div style="margin-top: 2px; font-size: 15px; color: #4A5B53">{{ s.info }}</div>
+      <sc-if value="{{ s.act }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button type="button" style="font-family: inherit; height: 48px; border: 0; border-radius: 13px; background: #EDF2EF; color: #10201A; font-size: 16px; font-weight: 700; cursor: pointer">Call owner</button><button type="button" style="font-family: inherit; height: 48px; border: 0; border-radius: 13px; background: #0B6B4A; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer">{{ s.act }}</button></div></sc-if></article></sc-for>
+  </div>
+  <nav aria-label="Main" style="height: 68px; flex: none; background: #FFFFFF; border-top: 1px solid #E0E7E3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="4">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ n.color }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'All' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });
+    const S = [['Third Shop', 'Plan ended', 'Basic plan, ended 4 days ago', 'Renew plan', '#FCE6E1', '#8C2413'], ['Fourth Shop', 'Waiting', 'The owner has not opened the link yet', 'Send link again', '#FFF3D1', '#5E4300'], ['Sample Shop', 'Active', 'Premium plan, ends 6 January', '', '#E3F1EA', '#07533A'], ['Second Shop', 'Free month', 'Basic plan, free until 16 Tir', '', '#E3F1EA', '#07533A']];
+    const t = this.state.tab, N = [['Shops', 'M4 10l1.5-6h13L20 10M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 10M5.5 13v7h13v-7', 'AdminShops'], ['Write', 'M4 6h16v12H4zM4 7l8 6 8-6', 'AdminWrite'], ['Plans', 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4', 'AdminShops'], ['History', 'M12 7v5l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', 'AdminShops']];
+    return {
+      tabs: ['All', 'Needs help', 'Active'].map((name) => ({ name, ...chip(name === t), bg: name === t ? '#10201A' : '#FFFFFF', pick: () => this.setState({ tab: name }) })),
+      shops: S.filter((x) => t === 'All' || (t === 'Active' ? !x[3] : x[3])).map(([name, state, info, act, bg, fg]) => ({ name, state, info, act, bg, fg })),
+      nav: N.map(([label, d, to]) => ({ label, d, href: to + '.dc.html', color: label === 'Shops' ? '#0B6B4A' : '#4A5B53', current: label === 'Shops' ? 'page' : undefined }))
+    };
+  }
+}
+</script>
+</body>
+</html>

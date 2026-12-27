@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check the money</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="OwnerHome.dc.html" aria-label="Back to home" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Check the money</h1>
+  </div>
+    <div style="flex: none; padding: 4px 16px 12px; background: #FFFFFF; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="font-family: inherit; height: 50px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 700; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div>
+    <sc-if value="{{ photos }}" hint-placeholder-val="{{ true }}"><div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ left }}</h2>
+      <sc-for list="{{ list }}" as="p" hint-placeholder-count="5"><button type="button" onClick="{{ p.open }}" style="font-family: inherit; flex: none; width: 100%; padding: 10px 14px 10px 10px; border: 0; border-radius: 18px; background: #FFFFFF; color: #10201A; text-align: left; display: flex; align-items: center; gap: 14px; cursor: pointer"><span style="width: 52px; height: 68px; flex: none; border-radius: 10px; background: #33443C; display: grid; place-items: center"><svg role="img" aria-label="Payment photo" width="32" height="56" viewBox="0 0 64 112"><path d="M6 0h52a6 6 0 0 1 6 6v100a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6z" fill="#10201A"></path><path d="M4 8h56v96H4z" fill="#FFFFFF"></path><circle cx="32" cy="32" r="11" fill="#12875D"></circle><path d="M26.5 32l4 4 7-8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 54h36v7H14z" fill="#10201A"></path><path d="M14 72h36v3H14zM14 80h28v3H14zM14 88h32v3H14z" fill="#9AABA2"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 19px; font-weight: 800">{{ p.amt }}</span><span style="display: block; font-size: 15px">{{ p.how }}, {{ p.time }}</span><span style="display: block; font-size: 15px; color: #4A5B53">Sold by {{ p.by }}</span></span><span style="flex: none; padding: 6px 11px; border-radius: 14px; font-size: 14px; font-weight: 700; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.state }}</span></button></sc-for>
+      <a href="OldPhotos.dc.html" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none; background: #FFFFFF; justify-content: space-between; padding: 0 16px"><span>Old photos</span><span style="font-size: 15px; font-weight: 600; color: #4A5B53">354 in the archive</span></a>
+    </div></sc-if>
+    <sc-if value="{{ cash }}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+      <section style="flex: none; padding: 16px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 18px; font-weight: 700">Today</h2><div style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2">4,180 ETB</div><div style="font-size: 16px; color: #33443C">Should be in the cash box</div></div><a href="CloseCash.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; height: 56px; font-size: 18px">Count and close</a><a href="PastSales.dc.html" style="text-decoration: none; height: 50px; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">See the cash sales</a></section>
+      <section style="flex: none; padding: 14px 16px 4px; border-radius: 20px; background: #FFFFFF"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Days before</h2><sc-for list="{{ days }}" as="d" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px; min-height: 66px; border-top: {{ d.line }}"><span style="flex: 1"><span style="display: block; font-size: 17px; font-weight: 700">{{ d.day }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ d.info }}</span></span><span style="padding: 6px 11px; border-radius: 14px; font-size: 14px; font-weight: 700; background: {{ d.bg }}; color: {{ d.fg }}">{{ d.state }}</span></div></sc-for></section>
+    </div></sc-if>
+  </sc-if>
+  <sc-if value="{{ isOne }}" hint-placeholder-val="{{ false }}">
+    <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF"><button type="button" onClick="{{ close }}" aria-label="Back to the list" style="width: 48px; height: 48px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 style="margin: 0; font-size: 22px; font-weight: 800">Payment photo</h1></div>
+    <div style="flex: 1; min-height: 0; overflow-y: auto; background: #FFFFFF; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 16px">
+      <div style="flex: none; height: 310px; border-radius: 20px; background: #33443C; display: grid; place-items: center"><svg role="img" aria-label="Photo of the customer&#39;s phone showing the payment" width="150" height="262" viewBox="0 0 64 112"><path d="M6 0h52a6 6 0 0 1 6 6v100a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6z" fill="#10201A"></path><path d="M4 8h56v96H4z" fill="#FFFFFF"></path><circle cx="32" cy="32" r="11" fill="#12875D"></circle><path d="M26.5 32l4 4 7-8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><text x="32" y="60" text-anchor="middle" font-family="Figtree, sans-serif" font-size="9" font-weight="800" fill="#10201A">{{ v.amt }}</text><path d="M14 72h36v3H14zM14 80h28v3H14zM14 88h32v3H14z" fill="#9AABA2"></path></svg></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span><span style="display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{ v.amt }}</span><span style="display: block; font-size: 16px">{{ v.how }}, today {{ v.time }}</span><span style="display: block; font-size: 16px; color: #4A5B53">{{ v.what }}. Sold by {{ v.by }}</span></span><span style="flex: none; padding: 7px 13px; border-radius: 16px; font-size: 15px; font-weight: 700; background: {{ v.bg }}; color: {{ v.fg }}">{{ v.state }}</span></div>
+      <sc-if value="{{ v.bad }}" hint-placeholder-val="{{ false }}"><a href="PaymentProblem.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; height: 56px; font-size: 18px; background: #FFC93C; color: #10201A">What to do now</a></sc-if>
+      <p style="margin: 0; padding: 14px 16px; border-radius: 16px; background: #FFF3D1; font-size: 16px">Look in your own {{ v.where }}. Did this money arrive?</p>
+    </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" onClick="{{ no }}" style="font-family: inherit; height: 60px; border: 0; border-radius: 16px; background: #FCE6E1; color: #8C2413; font-size: 18px; font-weight: 800; cursor: pointer">No, a problem</button><button type="button" onClick="{{ yes }}" style="font-family: inherit; height: 60px; border: 0; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 18px; font-weight: 800; cursor: pointer">Yes, it arrived</button></div></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["list","photo","cash"],"default":"list"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: props.start === 'cash' ? 'Cash' : 'Photos', one: props.start === 'photo' ? 0 : null, st: ['new', 'new', 'new', 'ok', 'bad', 'ok'] }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });
+    const { tab, one, st } = this.state, L = [['270 ETB', 'telebirr', '20:52', 'Abel', 'Rice, 2 kg'], ['345 ETB', 'Bank', '19:58', 'Abel', 'Sugar 3 kg, tea'], ['840 ETB', 'telebirr', '19:12', 'Abel', 'Coffee, 2'], ['570 ETB', 'telebirr', '18:20', 'Abel', 'Oil 1 L, 2'], ['180 ETB', 'telebirr', '17:41', 'Abel', 'Soap, 4'], ['405 ETB', 'Bank', '16:05', 'Abel', 'Rice, 3 kg']];
+    const S = { new: ['Check', '#FFF3D1', '#5E4300'], ok: ['Arrived', '#E3F1EA', '#07533A'], bad: ['Problem', '#FCE6E1', '#8C2413'] };
+    const row = (i) => { const [amt, how, time, by, what] = L[i], [state, bg, fg] = S[st[i]]; return { bad: st[i] === 'bad', amt, how, time, by, what, state, bg, fg, where: how === 'Bank' ? 'bank account' : 'telebirr', open: () => this.setState({ one: i }) }; };
+    const mark = (k) => () => { const next = st.map((x, i) => (i === one ? k : x)), n = next.indexOf('new'); this.setState({ st: next, one: n < 0 ? null : n }); };
+    const left = st.filter((x) => x === 'new').length, C = [['17 Tahsas', 'Counted 3,900 ETB, Abel', 0], ['16 Tahsas', 'Counted 5,120 ETB, Abel', -50], ['15 Tahsas', 'Counted 4,275 ETB, you', 0], ['14 Tahsas', 'Counted 4,640 ETB, Abel', 20]];
+    return {
+      isList: one === null, isOne: one !== null, photos: tab === 'Photos', cash: tab === 'Cash', v: row(one === null ? 0 : one), close: () => this.setState({ one: null }), yes: mark('ok'), no: mark('bad'),
+      tabs: ['Photos', 'Cash'].map((name) => ({ name, ...chip(name === tab), pick: () => this.setState({ tab: name }) })),
+      left: left ? left + (left === 1 ? ' photo to check' : ' photos to check') : 'All photos are checked', list: L.map((_, i) => row(i)),
+      days: C.map(([day, info, x], i) => ({ day, info, state: x === 0 ? 'It matched' : Math.abs(x) + (x < 0 ? ' missing' : ' too much'), bg: x === 0 ? '#E3F1EA' : x < 0 ? '#FCE6E1' : '#FFF3D1', fg: x === 0 ? '#07533A' : x < 0 ? '#8C2413' : '#5E4300', line: i ? '1px solid #E6ECE9' : '0' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

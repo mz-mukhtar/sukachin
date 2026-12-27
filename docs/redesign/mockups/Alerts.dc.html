@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Running low</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="OwnerHome.dc.html" aria-label="Back to home" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Running low</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <article style="flex: none; padding: 16px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; gap: 14px"><span style="width: 64px; height: 64px; flex: none; border-radius: 16px; background: #FBE2DA; display: grid; place-items: center"><svg role="img" aria-label="Pasta packet" width="44" height="44" viewBox="0 0 64 64"><path d="M14 13h36v42H14z" fill="#C7432B"></path><path d="M14 8h36v6H14z" fill="#8F2A18"></path><path d="M22 22h4v26h-4zM30 22h4v26h-4zM38 22h4v26h-4z" fill="#F8D58A"></path></svg>
+</span><span><span style="display: block; font-size: 21px; font-weight: 800">Pasta</span><span style="display: block; font-size: 17px; font-weight: 600; color: #A8321F">Only 4 left</span></span></div><a href="StockIn.dc.html" style="text-decoration: none; height: 56px; border-radius: 15px; background: #0B6B4A; color: #FFFFFF; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center">I bought more</a></article>
+    <section style="flex: none; padding: 4px 16px; border-radius: 20px; background: #FFFFFF">
+      <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; cursor: pointer"><span><span style="display: block; font-size: 18px; font-weight: 700">Tell me on this phone</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ say }}</span></span><span style="position: relative; width: 60px; height: 44px; flex: none; display: grid; align-items: center"><span style="display: block; width: 60px; height: 34px; border-radius: 17px; background: {{ tell.track }}"></span><span style="position: absolute; top: 9px; left: {{ tell.knob }}; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span><input type="checkbox" checked="{{ tell.on }}" onChange="{{ tell.flip }}" aria-label="Tell me on this phone" style="position: absolute; inset: 0; width: 60px; height: 44px; margin: 0; opacity: 0; cursor: pointer"></span></label>
+    </section>
+    <sc-if value="{{ on }}" hint-placeholder-val="{{ true }}"><section style="flex: none; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; padding: 0 4px; font-size: 16px; font-weight: 700">You will get a message like this</h2>
+      <div style="padding: 14px 16px; border-radius: 18px; background: #10201A; color: #FFFFFF; display: flex; align-items: center; gap: 14px"><span style="width: 44px; height: 44px; flex: none; border-radius: 12px; background: #FFC93C; color: #10201A; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"></path></svg></span><span><span style="display: block; font-size: 17px; font-weight: 800">Pasta is running low</span><span style="display: block; font-size: 16px">Only 4 left. Time to buy more.</span></span></div>
+      <p style="margin: 0; padding: 0 4px; font-size: 16px; color: #33443C">One message for each product, until you add new stock. You choose the number when you add the product.</p></section></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { on: true }; }
+  renderVals() {
+    const sw = (on, flip) => ({ on, flip, track: on ? '#0B6B4A' : '#6B7C73', knob: on ? '30px' : '4px' });
+    const on = this.state.on;
+    return { on, tell: sw(on, () => this.setState({ on: !on })), say: on ? 'On' : 'Off. Look here to see what is low' };
+  }
+}
+</script>
+</body>
+</html>

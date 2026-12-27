@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment did not arrive</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}">  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="CheckMoney.dc.html" aria-label="Back to check the money" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Money did not arrive</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px"><div style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: #8C2413">180 ETB</div><div style="font-size: 16px">telebirr, today 17:41</div><div style="font-size: 16px; color: #33443C">4 soap. Sold by Abel</div></section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 18px; font-weight: 700">First, call the customer</h2><div style="font-size: 16px; color: #33443C">Sometimes the money is only late</div></div><a href="tel:+251900000000" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; height: 56px; font-size: 18px">Call 0911 000 000</a></section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">What happened then?</h2><sc-for list="{{ picks }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" style="font-family: inherit; min-height: 64px; padding: 8px 14px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px"><span><span style="display: block; font-size: 17px; font-weight: 700">{{ c.name }}</span><span style="display: block; font-size: 15px; color: #33443C">{{ c.info }}</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></button></sc-for></section>
+  </div>
+</sc-if><sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><div role="status" style="flex: 1; padding: 24px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center"><svg aria-hidden="true" width="88" height="88" viewBox="0 0 88 88"><circle cx="44" cy="44" r="44" fill="#E3F1EA"></circle><path d="M27 45l12 12 23-25" fill="none" stroke="#0B6B4A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em">{{ title }}</div><div style="font-size: 17px; color: #33443C">{{ text }}</div></div>  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><div style="display: flex; flex-direction: column; gap: 10px"><a href="CheckMoney.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Done</a><button type="button" onClick="{{ back }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Change my answer</button></div></div>
+</sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { k: -1 }; }
+  renderVals() {
+    const A = [['It arrived late', 'Mark it as arrived', 'Marked as arrived', 'The sale stays the same.'], ['They paid again in cash', 'Put 180 ETB in the cash box', 'Changed to cash', 'The cash box now expects 180 ETB more.'], ['They brought the soap back', 'Cancel the sale', 'Sale cancelled', '4 soap are back in stock.'], ['I lost this money', 'Only the owner can choose this', 'Saved as lost money', 'Your profit is 180 ETB less. The soap stays sold.']], k = this.state.k;
+    return { ask: k < 0, done: k >= 0, title: k < 0 ? '' : A[k][2], text: k < 0 ? '' : A[k][3], back: () => this.setState({ k: -1 }), picks: A.map(([name, info], i) => ({ name, info, go: () => this.setState({ k: i }) })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="ShopSettings.dc.html" aria-label="Back to shop settings" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">My account</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 4px 16px"><sc-for list="{{ me }}" as="r" hint-placeholder-count="4"><div style="padding: 11px 0; border-top: {{ r.line }}; display: flex; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 17px; font-weight: 600">{{ r.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ r.info }}</span></span><span style="flex: none; font-size: 17px; font-weight: 800">{{ r.v }}</span></div></sc-for></section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 4px 16px"><sc-for list="{{ todo }}" as="r" hint-placeholder-count="4"><a href="{{ r.href }}" style="text-decoration: none; min-height: 60px; box-sizing: border-box; padding: 8px 0; border-top: {{ r.line }}; color: #10201A; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 17px; font-weight: 700">{{ r.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ r.info }}</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A5B53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg></a></sc-for></section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 18px; font-weight: 700">Lost a phone?</h2><div style="font-size: 16px; color: #33443C">Sign out everywhere except here</div></div><button type="button" onClick="{{ out }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Sign out other phones</button><div role="status" style="font-size: 16px; font-weight: 600; color: #07533A">{{ msg }}</div></section>
+    <a href="SignIn.dc.html" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none; background: #FFFFFF; color: #8C2413">Sign out</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { msg: '' }; }
+  renderVals() {
+    const line = (i) => i ? '1px solid #E6ECE9' : '0', R = (a) => a.map(([name, info, to], i) => ({ name, info, href: to + '.dc.html', line: line(i) })), L = (a) => a.map(([name, info, v], i) => ({ name, info, v, line: line(i) }));
+    return { msg: this.state.msg, out: () => this.setState({ msg: 'Done. Other phones are signed out' }), me: L([['Hana', 'Owner of Sample Shop', ''], ['0911 000 000', 'Phone you sign in with', ''], ['hana@example.com', 'Email, confirmed', '']]),
+      todo: R([['Change my phone number', 'We ask for your password first', 'SetUpAccount'], ['Change my password', 'We send a link to your email', 'ForgotPassword']]) };
+  }
+}
+</script>
+</body>
+</html>

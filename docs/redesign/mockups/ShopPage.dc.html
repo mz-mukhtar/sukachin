@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop page and hours</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="ShopSettings.dc.html" aria-label="Back to settings" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Shop page and hours</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 16px">
+    <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 4px 16px; border-radius: 18px; background: #E3F1EA; cursor: pointer"><span><span style="display: block; font-size: 18px; font-weight: 800">Show my shop to buyers</span><span style="display: block; font-size: 15px">{{ showText }}</span></span><span style="position: relative; width: 60px; height: 44px; flex: none; display: grid; align-items: center"><span style="display: block; width: 60px; height: 34px; border-radius: 17px; background: {{ show.track }}"></span><span style="position: absolute; top: 9px; left: {{ show.knob }}; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span><input type="checkbox" checked="{{ show.on }}" onChange="{{ show.flip }}" aria-label="Show my shop to buyers" style="position: absolute; inset: 0; width: 60px; height: 44px; margin: 0; opacity: 0; cursor: pointer"></span></label>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><label style="font-size: 16px; font-weight: 600">Shop name<input type="text" value="Sample Shop" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label><label style="font-size: 16px; font-weight: 600">Phone<input type="tel" value="0900 000 000" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label></div>
+    <label style="font-size: 16px; font-weight: 600">Where is it?<input type="text" value="Bole, Addis Ababa" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">When are you open?</h2><button type="button" onClick="{{ same }}" style="font-family: inherit; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #EDF2EF; color: #10201A; font-size: 15px; font-weight: 700; cursor: pointer">Same every day</button></div>
+    <div style="margin-top: -8px"><sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><label style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: {{ d.line }}; cursor: pointer"><span style="flex: 1; font-size: 17px; font-weight: 600">{{ d.name }}</span><span style="font-size: 16px; color: {{ d.ink }}">{{ d.time }}</span><span style="position: relative; width: 60px; height: 44px; flex: none; display: grid; align-items: center"><span style="display: block; width: 60px; height: 34px; border-radius: 17px; background: {{ d.track }}"></span><span style="position: absolute; top: 9px; left: {{ d.knob }}; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span><input type="checkbox" checked="{{ d.on }}" onChange="{{ d.flip }}" aria-label="{{ d.name }}" style="position: absolute; inset: 0; width: 60px; height: 44px; margin: 0; opacity: 0; cursor: pointer"></span></label></sc-for></div>
+  </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><a href="ShopSettings.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Save</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { show: true, open: [true, true, true, true, true, true, true], sun: '9:00 to 22:00' }; }
+  renderVals() {
+    const sw = (on, flip) => ({ on, flip, track: on ? '#0B6B4A' : '#6B7C73', knob: on ? '30px' : '4px' });
+    const s = this.state, D = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    return { show: sw(s.show, () => this.setState({ show: !s.show })), showText: s.show ? 'Buyers can find and call you' : 'Hidden. You can still sell', same: () => this.setState({ open: D.map(() => true), sun: '8:00 to 22:00' }),
+      days: D.map((name, i) => ({ name, time: !s.open[i] ? 'Closed' : i === 6 ? s.sun : '8:00 to 22:00', ink: s.open[i] ? '#10201A' : '#A8321F', line: i < 6 ? '1px solid #E6ECE9' : '0', ...sw(s.open[i], () => this.setState({ open: s.open.map((v, k) => k === i ? !v : v) })) })) };
+  }
+}
+</script>
+</body>
+</html>

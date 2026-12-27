@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: none; padding: 16px 16px 12px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px"><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">Reports</h1>
+    <div style="display: flex; gap: 6px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="font-family: inherit; flex: 1 1 auto; height: 48px; padding: 0 8px; border: 0; border-radius: 14px; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px">
+    <section style="flex: none; padding: 16px 18px 8px; border-radius: 20px; background: #0B6B4A; color: #FFFFFF"><h2 style="margin: 0; font-size: 16px; font-weight: 500">Sold, {{ when }}</h2><div style="font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15">{{ sold }}</div><div style="font-size: 15px">{{ compare }}</div>
+      <div style="margin-top: 12px"><sc-for list="{{ sums }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid #3B8C70; font-size: {{ r.size }}; font-weight: {{ r.w }}"><span>{{ r.name }}</span><span>{{ r.v }}</span></div></sc-for></div>
+    </section>
+    <section style="flex: none"><h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ chartTitle }}</h2>
+      <div role="img" aria-label="{{ chartText }}" style="margin-top: 10px; height: 130px; display: flex; gap: {{ gap }}; align-items: flex-end"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="7"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: {{ b.ink }}"><span style="width: 100%; height: {{ b.h }}; border-radius: 6px; background: {{ b.bg }}"></span>{{ b.name }}</div></sc-for></div>
+      <p style="margin: 8px 0 0; font-size: 15px; color: #33443C">{{ bestText }}</p>
+    </section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 14px 16px 6px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Best sellers</h2>
+      <sc-for list="{{ best }}" as="p" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: {{ p.line }}"><span style="width: 28px; font-size: 20px; font-weight: 800; color: #0B6B4A">{{ p.n }}</span><span style="flex: 1"><span style="display: block; font-size: 17px; font-weight: 700">{{ p.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ p.qty }} sold</span></span><strong style="font-size: 17px">{{ p.v }}</strong></div></sc-for>
+    </section>
+    <section style="flex: none; display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">How people paid</h2>
+      <sc-for list="{{ pays }}" as="p" hint-placeholder-count="3"><div><div style="display: flex; justify-content: space-between; font-size: 16px"><span style="font-weight: 600">{{ p.name }}</span><strong>{{ p.v }}</strong></div><div aria-hidden="true" style="margin-top: 6px; height: 10px; border-radius: 5px; background: #DCE4E0"><span style="display: block; height: 10px; border-radius: 5px; background: #0B6B4A; width: {{ p.w }}"></span></div></div></sc-for>
+    </section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 10px 16px 8px"><div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Expenses</h2><a href="MoneyOut.dc.html" aria-label="Add an expense" style="text-decoration: none; height: 44px; padding: 0 16px; border-radius: 12px; background: #FFC93C; color: #10201A; font-size: 16px; font-weight: 700; display: flex; align-items: center">+ Add</a></div>
+      <sc-for list="{{ costs }}" as="c" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between; padding: 11px 0; font-size: 16px"><span>{{ c.name }}</span><strong>{{ c.v }}</strong></div></sc-for>
+    </section>
+    <button type="button" style="font-family: inherit; flex: none; height: 56px; border: 0; border-radius: 16px; background: #E0E7E3; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer">Send this report</button>
+  </div>
+  <nav aria-label="Main" style="height: 68px; flex: none; background: #FFFFFF; border-top: 1px solid #E0E7E3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ n.color }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["Today","Week","Month","3 months","Year"],"default":"Today"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: props.start || 'Today' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });
+    const N = [['Home', 'OwnerHome.dc.html', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['Sell', 'Main.dc.html', 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01'], ['Products', 'Products.dc.html', 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'], ['Reports', 'Reports.dc.html', 'M5 20V11M12 20V4M19 20v-6'], ['More', 'ShopSettings.dc.html', 'M5 7h14M5 12h14M5 17h14']];
+    const nav = N.map(([label, href, d]) => ({ label, href, d, color: label === 'Reports' ? '#0B6B4A' : '#4A5B53', current: label === 'Reports' ? 'page' : undefined }));
+    const D = {
+      'Today': { when: 'today', cmp: '1,950 ETB more than yesterday', title: 'By time of day', top: ['Busiest from', ''], goods: 5410, pay: [3180, 2870, 1300], ex: [['Transport', 300]], bars: [['9-12', 1480], ['12-15', 1920], ['15-18', 1650], ['18-22', 2300]], q: [7, 6, 8] },
+      'Week': { when: '12 to 18 Tahsas', cmp: '1,700 ETB more than last week', title: 'Each day', top: ['Best day was', ''], goods: 30300, pay: [19600, 14300, 7300], ex: [['Cleaning', 1200], ['Transport', 900], ['Packaging', 400]], bars: [['Mon', 5200], ['Tue', 4900], ['Wed', 6100], ['Thu', 5450], ['Fri', 6800], ['Sat', 5400], ['Sun', 7350]], q: [38, 31, 46] },
+      'Month': { when: 'Tahsas so far', cmp: '61,100 ETB less than Hidar, with 12 days left', title: 'Each week', top: ['Best days were', ' Tahsas'], goods: 75700, pay: [48700, 36400, 18000], ex: [['Rent', 10000], ['Transport', 1700], ['Other', 1300]], bars: [['1-4', 22400], ['5-11', 39500], ['12-18', 41200]], q: [94, 77, 114] },
+      '3 months': { when: 'Tikimt to Tahsas', cmp: '20,000 ETB less than the 3 months before, with 12 days left', title: 'Each month', top: ['Best month was', ''], goods: 320400, pay: [205700, 154000, 76300], ex: [['Rent', 30000], ['Transport', 6700], ['Other', 5500]], bars: [['Tikimt', 168700], ['Hidar', 164200], ['Tahsas', 103100]], q: [397, 328, 486] },
+      'Year': { when: '2019 so far', cmp: '62,400 ETB more than the same days in 2018', title: 'Each month', top: ['Best month was', ''], goods: 437200, pay: [281000, 209700, 104200], ex: [['Rent', 40000], ['Transport', 9400], ['Other', 7800]], bars: [['Meskerem', 158900], ['Tikimt', 168700], ['Hidar', 164200], ['Tahsas', 103100]], q: [541, 447, 663] }
+    };
+    const FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+    const t = this.state.tab, d = D[t], n = (v) => v.toLocaleString('en-US'), f = (v) => n(v) + ' ETB';
+    const sold = d.bars.reduce((a, b) => a + b[1], 0), spent = d.ex.reduce((a, e) => a + e[1], 0), max = Math.max(...d.bars.map((b) => b[1])), top = d.bars.find((b) => b[1] === max);
+    const topName = (FULL[top[0]] || top[0]).replace('-', ' to ');
+    return {
+      nav, tabs: Object.keys(D).map((name) => ({ name, ...chip(name === t), pick: () => this.setState({ tab: name }) })),
+      when: d.when, sold: f(sold), compare: d.cmp,
+      sums: [['You paid for the products', d.goods], ['Expenses', spent], ['Profit', sold - d.goods - spent]].map(([name, v], i) => ({ name, v: f(v), size: i === 2 ? '22px' : '16px', w: i === 2 ? 800 : 500 })),
+      chartTitle: d.title, chartText: d.bars.map((b) => b[0] + ' ' + f(b[1])).join(', '), gap: d.bars.length > 7 ? '5px' : '10px',
+      bars: d.bars.map(([name, v]) => ({ name: d.bars.length > 7 ? name[0] : name, h: Math.round(v / max * 100) + 'px', bg: v === max ? '#0B6B4A' : '#B9D3C7', ink: v === max ? '#10201A' : '#4A5B53' })),
+      bestText: d.top[0] + ' ' + topName + d.top[1] + ', ' + f(max),
+      best: [['Coffee 500 g', 420, ''], ['Oil 1 L', 285, ''], ['Rice', 135, ' kg']].map(([name, price, u], i) => ({ n: i + 1, name, qty: n(d.q[i]) + u, v: f(price * d.q[i]), line: i ? '1px solid #E6ECE9' : '0' })),
+      pays: ['Cash', 'telebirr', 'Bank'].map((name, i) => ({ name, v: f(d.pay[i]), w: Math.round(d.pay[i] / sold * 100) + '%' })), costs: d.ex.map(([name, v]) => ({ name, v: f(v) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

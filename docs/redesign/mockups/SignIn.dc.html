@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="flex: none; padding: 18px 20px 26px; background: #0B6B4A; color: #FFFFFF; display: flex; flex-direction: column; gap: 26px"><div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 18px; font-weight: 700">EthioNext Shop</span><div role="group" aria-label="Language" style="display: flex; padding: 3px; border-radius: 14px; background: #07533A"><button type="button" aria-pressed="true" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: #FFFFFF; color: #10201A; font-size: 15px; font-weight: 700; cursor: pointer">EN</button><button type="button" aria-pressed="false" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">አማ</button><button type="button" aria-pressed="false" style="font-family: inherit; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">OM</button></div></div><h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -0.02em">Sign in</h1></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px">
+    <label style="font-size: 16px; font-weight: 600">Phone or email<input type="text" autocomplete="username" value="0900 000 000" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label>
+    <label style="font-size: 16px; font-weight: 600">Password<span style="position: relative; display: block"><input type="{{ pwType }}" autocomplete="current-password" value="sample-only" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF; padding-right: 88px"><button type="button" onClick="{{ show }}" style="font-family: inherit; position: absolute; right: 6px; top: 6px; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #EDF2EF; color: #10201A; font-size: 15px; font-weight: 700; cursor: pointer">{{ showText }}</button></span></label>
+    <a href="OwnerHome.dc.html" style="text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Sign in</a>
+    <a href="ForgotPassword.dc.html" style="text-decoration: none; min-height: 48px; color: #07533A; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">I forgot my password</a>
+    <p style="margin: -8px 0 0; text-align: center; font-size: 15px; color: #4A5B53">We send a link to your email</p>
+  </div>
+  <div style="flex: none; padding: 12px 20px 22px"><a href="BuyerHome.dc.html" style="text-decoration: none; height: 56px; border-radius: 16px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">I only want to look at shops</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { see: false }; }
+  renderVals() { const see = this.state.see; return { pwType: see ? 'text' : 'password', showText: see ? 'Hide' : 'Show', show: () => this.setState({ see: !see }) }; }
+}
+</script>
+</body>
+</html>

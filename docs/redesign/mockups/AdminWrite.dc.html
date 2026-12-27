@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Write to shop owners</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+<sc-if value="{{ edit }}" hint-placeholder-val="{{ true }}">  <div style="flex: none; padding: 18px 16px 14px; background: #0B6B4A; color: #FFFFFF"><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">Write to shop owners</h1></div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: #FFFFFF; gap: 18px">
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Who gets it?</h2><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ who }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; height: 50px; padding: 0 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.name }}</button></sc-for></div></div>
+    <sc-if value="{{ isOne }}" hint-placeholder-val="{{ false }}"><label style="font-size: 16px; font-weight: 700">Which shop?<input type="search" value="{{ shop }}" onChange="{{ onShop }}" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label></sc-if>
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Start from ready words</h2><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ ready }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; height: 50px; padding: 0 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.name }}</button></sc-for></div></div>
+    <label style="font-size: 16px; font-weight: 700">Title<input type="text" value="{{ title }}" onChange="{{ onTitle }}" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF"></label>
+    <label style="font-size: 16px; font-weight: 700">Message<textarea value="{{ text }}" onChange="{{ onText }}" style="font-family: inherit; display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 6px; padding: 0 16px; border: 1.5px solid #83948B; border-radius: 14px; font-size: 18px; color: #10201A; background: #FFFFFF; height: 128px; padding: 12px 16px; line-height: 1.4; resize: none"></textarea></label>
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Send it by</h2><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ by }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; height: 50px; padding: 0 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.name }}</button></sc-for></div></div>
+  </div>
+  <div style="flex: none; padding: 10px 16px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><button type="button" onClick="{{ see }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">See it before you send</button></div>
+  <nav aria-label="Main" style="height: 68px; flex: none; background: #FFFFFF; border-top: 1px solid #E0E7E3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="4">
+      <a href="{{ n.href }}" aria-current="{{ n.current }}" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ n.color }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</a>
+    </sc-for>
+  </nav>
+</sc-if><sc-if value="{{ look }}" hint-placeholder-val="{{ false }}">  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="AdminWrite.dc.html" aria-label="Back to the message" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Is this right?</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 14px 16px"><div style="font-size: 22px; font-weight: 800">{{ count }}</div><div style="font-size: 16px; color: #33443C">{{ how }}</div></section>
+    <article style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px"><h2 style="margin: 0; font-size: 20px; font-weight: 800">{{ title }}</h2><p style="margin: 10px 0 0; font-size: 17px">Hello Selam,</p><p style="margin: 8px 0 0; font-size: 17px; white-space: pre-line">{{ text }}</p><p style="margin: 12px 0 0; font-size: 16px; color: #33443C">EthioNext Shop</p></article>
+    <p style="margin: 0; padding: 0 4px; font-size: 16px; color: #33443C">Each owner sees their own name. They cannot see who else got it.</p>
+  </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><div style="display: flex; flex-direction: column; gap: 10px"><button type="button" onClick="{{ send }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ sendText }}</button><button type="button" onClick="{{ back }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center">Change it</button></div></div>
+</sc-if><sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="AdminShops.dc.html" aria-label="Back to shops" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Messages</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section role="status" style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 16px; background: #E3F1EA; color: #07533A"><div style="font-size: 22px; font-weight: 800">On its way</div><div style="font-size: 16px">{{ count }}</div></section>
+    <section style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 14px 16px 4px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Sent before</h2><sc-for list="{{ old }}" as="r" hint-placeholder-count="4"><div style="padding: 11px 0; border-top: {{ r.line }}; display: flex; justify-content: space-between; gap: 12px"><span><span style="display: block; font-size: 17px; font-weight: 600">{{ r.name }}</span><span style="display: block; font-size: 15px; color: #4A5B53">{{ r.info }}</span></span><span style="flex: none; font-size: 17px; font-weight: 800">{{ r.v }}</span></div></sc-for></section>
+  </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><button type="button" onClick="{{ again }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Write another one</button></div>
+</sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["edit","look","sent"],"default":"edit"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: props.start || 'edit', who: 'All shops', ready: 'News', by: ['Email', 'Phone message'], shop: 'Third Shop', title: 'New: print many QR stickers', text: 'You can now print 24 QR stickers on one page. Open a product and press QR code.' }; }
+  renderVals() {
+    const chip = (on) => ({ on, bg: on ? '#10201A' : '#EDF2EF', fg: on ? '#FFFFFF' : '#10201A' });const line = (i) => i ? '1px solid #E6ECE9' : '0', R = (a) => a.map(([name, info, to], i) => ({ name, info, href: to + '.dc.html', line: line(i) })), L = (a) => a.map(([name, info, v], i) => ({ name, info, v, line: line(i) }));
+    const s = this.state, set = (o) => () => this.setState(o), one = s.who === 'One shop', num = { 'All shops': 24, 'Free month': 6, 'Ending soon': 3, 'One shop': 1 }[s.who];
+    const T = { News: ['New: print many QR stickers', 'You can now print 24 QR stickers on one page. Open a product and press QR code.'], 'Time to pay': ['Your plan ends in 7 days', 'Pay by telebirr or bank to keep your shop open. Call us if you need help.'], Empty: ['', ''] };
+    const count = one ? s.shop + ' gets this' : num + ' owners get this';
+    return { edit: s.step === 'edit', look: s.step === 'look', sent: s.step === 'sent', isOne: one, shop: s.shop, title: s.title, text: s.text, count, how: s.by.length ? 'By ' + s.by.join(' and ').toLowerCase() : 'Choose email or phone message first', sendText: one ? 'Send it' : 'Send to ' + num + ' owners',
+      onShop: (e) => this.setState({ shop: e.target.value }), onTitle: (e) => this.setState({ title: e.target.value }), onText: (e) => this.setState({ text: e.target.value }), see: set({ step: 'look' }), back: set({ step: 'edit' }), send: () => s.by.length && this.setState({ step: 'sent' }), again: set({ step: 'edit' }),
+      who: ['All shops', 'Free month', 'Ending soon', 'One shop'].map((name) => ({ name, ...chip(name === s.who), pick: set({ who: name }) })),
+      ready: Object.keys(T).map((name) => ({ name, ...chip(name === s.ready), pick: set({ ready: name, title: T[name][0], text: T[name][1] }) })),
+      by: ['Email', 'Phone message'].map((name) => ({ name, ...chip(s.by.includes(name)), pick: () => this.setState({ by: s.by.includes(name) ? s.by.filter((x) => x !== name) : [...s.by, name] }) })),
+      old: L([['Your plan ends in 7 days', '16 Tahsas, 3 owners', ''], ['Closed for the holiday', '10 Tahsas, 23 owners. 1 email did not arrive', ''], ['Welcome', '8 Tahsas, Second Shop', '']]),
+      nav: [['Shops', 'M4 10l1.5-6h13L20 10M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 10M5.5 13v7h13v-7', 'AdminShops'], ['Write', 'M4 6h16v12H4zM4 7l8 6 8-6', 'AdminWrite'], ['Plans', 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4', 'AdminShops'], ['History', 'M12 7v5l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', 'AdminShops']].map(([label, d, to]) => ({ label, d, href: to + '.dc.html', color: label === 'Write' ? '#0B6B4A' : '#4A5B53', current: label === 'Write' ? 'page' : undefined })) };
+  }
+}
+</script>
+</body>
+</html>

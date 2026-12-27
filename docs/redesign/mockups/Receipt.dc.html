@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F6F4; color: #10201A; font-family: Figtree, 'Noto Sans Ethiopic', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+  <div style="height: 64px; flex: none; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: #FFFFFF">
+    <a href="PastSales.dc.html" aria-label="Back to past sales" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10201A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 800">Receipt</h1>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <article style="flex: none; background: #FFFFFF; border-radius: 20px; padding: 20px 18px"><div style="text-align: center"><div style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Sample Shop</div><div style="font-size: 16px">Bole, next to the main road</div><div style="font-size: 16px">0900 000 000</div></div>
+      <div style="margin-top: 14px; padding: 10px 0; border-top: 1.5px dashed #83948B; border-bottom: 1.5px dashed #83948B; display: flex; justify-content: space-between; font-size: 15px"><span><span style="display: block">18 Tahsas 2019, 21:14</span><span style="display: block">Sold by Abel</span></span><span style="font-weight: 700">27-0014</span></div>
+      <sc-for list="{{ items }}" as="r" hint-placeholder-count="3"><div style="padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; font-size: 17px"><span>{{ r.name }}</span><span>{{ r.v }}</span></div></sc-for>
+      <div style="margin-top: 14px; padding-top: 10px; border-top: 1.5px dashed #83948B; display: flex; justify-content: space-between; font-size: 24px; font-weight: 800"><span>Total</span><span>525 ETB</span></div>
+      <sc-for list="{{ pay }}" as="r" hint-placeholder-count="3"><div style="padding-top: 6px; display: flex; justify-content: space-between; gap: 12px; font-size: 16px"><span>{{ r.name }}</span><span>{{ r.v }}</span></div></sc-for>
+      <div style="margin-top: 16px; text-align: center; font-size: 16px">Thank you</div><div style="margin-top: 4px; text-align: center; font-size: 15px; color: #33443C">This is not a tax receipt</div></article>
+    <a href="Refund.dc.html" style="text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none; background: #FFFFFF">Give money back</a>
+    <div role="status" style="text-align: center; font-size: 16px; font-weight: 600; color: #07533A">{{ msg }}</div>
+  </div>
+  <div style="flex: none; padding: 12px 16px 18px; border-top: 1px solid #E0E7E3; background: #FFFFFF"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" onClick="{{ print }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; font-family: inherit; min-height: 52px; border: 0; border-radius: 14px; background: #EDF2EF; color: #10201A; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; height: 60px">Print</button><button type="button" onClick="{{ share }}" style="font-family: inherit; width: 100%; border: 0; cursor: pointer; text-decoration: none; height: 60px; border-radius: 16px; background: #0B6B4A; color: #FFFFFF; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">Share</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { msg: '' }; }
+  renderVals() {
+    const line = (i) => i ? '1px solid #E6ECE9' : '0', R = (a) => a.map(([name, info, to], i) => ({ name, info, href: to + '.dc.html', line: line(i) })), L = (a) => a.map(([name, info, v], i) => ({ name, info, v, line: line(i) }));
+    return { msg: this.state.msg, print: () => this.setState({ msg: 'The print window opens here' }), share: () => this.setState({ msg: 'The phone asks where to send it' }),
+      items: L([['Coffee 500 g', '', '420.00'], ['Soap', '', '45.00'], ['Tea', '', '60.00']]), pay: L([['VAT 15%, included', '', '68.48'], ['Cash', '', '600.00'], ['Change', '', '75.00']]) };
+  }
+}
+</script>
+</body>
+</html>
