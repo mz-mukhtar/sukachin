@@ -31,14 +31,16 @@ export default function ReceiptLookup({ endpoint, name, label, value, selected, 
             <input type="search" maxLength={100} name={name + '_query'} onKeyDown={async event => {
                 if (!scanner || event.key !== 'Enter' || !query.trim()) return;
                 event.preventDefault();
-                const input = event.currentTarget, term = query.trim();
+                const term = query.trim();
+                // Empty the box at once, so the next scan is not typed onto the end of this code.
+                setQuery('');
                 try {
                     const url = new URL(endpoint); url.search = new URLSearchParams({q: term, exact: '1'});
                     const response = await fetch(url,{headers:{Accept:'application/json'}});
                     if (!response.ok) throw new Error();
                     const data = await response.json();
-                    if (input.value.trim() !== term) return;
-                    if (data.items.length === 1) { onSelect(data.items[0]); setQuery(''); }
+                    if (data.items.length === 1) onSelect(data.items[0]);
+                    else setQuery(current => current || term);
                 } catch { setResult({items:[],failed:true}); }
             }} className={inputClass} value={query} onChange={e => { setPage(1); setQuery(e.target.value); }} /></label>
         <label className="block text-sm font-medium">{t(label)}

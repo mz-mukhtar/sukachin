@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+
+const endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:19224';
+const url = process.env.ETHIONEXT_BROWSER_URL || 'http://127.0.0.1:18093';
+const root = process.env.ETHIONEXT_BROWSER_RUNTIME;
+assert.match(root || '', /^\/tmp\/ethionext-phase3-[a-zA-Z0-9_]+$/);
+for (const address of [endpoint, url]) assert.equal(new URL(address).hostname, '127.0.0.1');
+await mkdir(`${root}/screenshots`, { recursive: true });
+const fixture = JSON.parse(await readFile(`${root}/browser-info.json`, 'utf8'));
+const target = await (await fetch(`${endpoint}/json/new?about:blank`, { method: 'PUT' })).json();
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+const pending = new Map(), exceptions = [], screens = [];
+let sequence = 0, loads = 0;
+socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Page.loadEventFired') loads++;
+    if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') exceptions.push('console.error');
+    if (pending.has(message.id)) {
+        const task = pending.get(message.id); pending.delete(message.id);
+        message.error ? task.reject(new Error(message.error.message)) : task.resolve(message.result);
+    }
+};
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, 15000);
+    pending.set(id, { resolve: result => { clearTimeout(timer); resolve(result); }, reject: error => { clearTimeout(timer); reject(error); } });
+    socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async expression => {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    assert.ok(!result.exceptionDetails, result.exceptionDetails?.text);
+    return result.result.value;
+};
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitFor(expression) {
+    for (let i = 0; i < 120; i++) { if (await evaluate(`!!(document.body && (${expression}))`)) return; await pause(100); }
+    throw new Error(`Browser condition timed out: ${expression}`);
+}
+async function navigate(path, selector) {
+    const before = loads;
+    await send('Page.navigate', { url: path.startsWith('http') ? path : url + path });
+    for (let i = 0; i < 100 && loads === before; i++) await pause(100);
+    assert.ok(loads > before, `Navigation failed: ${path}`);
+    await waitFor(`document.querySelector(${JSON.stringify(selector)})`);
+}
+const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const fill = (selector, value) => evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+const submit = selector => evaluate(`document.querySelector(${JSON.stringify(selector || 'main form')}).requestSubmit()`);
+async function attach(selector, path) {
+    const document = await send('DOM.getDocument');
+    const node = await send('DOM.querySelector', { nodeId: document.root.nodeId, selector });
+    await send('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [path] });
+}
+async function screen(name) {
+    for (const width of [320, 360, 390, 768, 1440]) {
+        await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false }); await pause(80);
+        assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true, `${name}: overflow at ${width}`);
+        if (['Receipt preview', 'Posted receipt', 'Stock overview', 'Cash checkout','Sales receipt','Return approval','Owner reports'].includes(name) && [360, 1440].includes(width)) {
+            const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+            await writeFile(`${root}/screenshots/${name.toLowerCase().replaceAll(' ', '-')}-${width}.png`, Buffer.from(screenshot.data, 'base64'));
+        }
+    }
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+    for (const locale of ['am', 'om', 'en']) {
+        await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await waitFor(`document.documentElement.lang==='${locale}'`);
+        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\./.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
+    }
+    screens.push(name);
+}
+async function api(path) { return evaluate(`fetch(${JSON.stringify(path)},{headers:{Accept:'application/json'}}).then(r=>r.status)`); }
+async function jsonPost(path, payload) {
+    return evaluate(`fetch(${JSON.stringify(path)}, {method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN=')).slice(11))},body:JSON.stringify(${JSON.stringify(payload)})}).then(r=>r.status)`);
+}
+async function login(email, password) {
+    await navigate('/login', '[name=password]'); await fill('[name=email]', email); await fill('[name=password]', password); await submit('form'); await waitFor('location.pathname==="/shop"');
+}
+const info = JSON.parse(await readFile(`${root}/phase2-info.json`, 'utf8'));
+const passed = [];
+const text = () => evaluate('document.body.innerText');
+const clickText = label => evaluate(`[...document.querySelectorAll('button,a')].find(element=>element.textContent.trim()===${JSON.stringify(label)}).click()`);
+const scan = async code => {
+    await fill('[name=product_id_query]', code);
+    await evaluate(`document.querySelector('[name=product_id_query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+};
+try {
+    await send('Page.enable'); await send('Runtime.enable'); await send('Network.clearBrowserCookies');
+    await login('phase2-owner@example.test', 'Phase2-Owner-123');
+
+    // Open a cash box, then scan the same item twice without waiting in between.
+    await navigate('/shop/sales', 'main');
+    await evaluate(`document.querySelector('main details').open = true`);
+    await fill('main details [name=name]', 'Front'); await submit('main details form');
+    await waitFor(`document.querySelector('[name=till]')`);
+    await fill('main [name=amount]', '100'); await evaluate(`document.querySelector('[name=till]').form.requestSubmit()`);
+    await waitFor(`document.querySelector('[name=product_id_query]')`);
+    await scan('P2-SUGAR-CODE'); await scan('P2-SUGAR-CODE');
+    const quantity = `document.querySelector('article input[inputmode=decimal]')`;
+    await waitFor(`${quantity}?.value === '2'`);
+    await scan('P2-SUGAR-CODE'); await waitFor(`${quantity}.value === '3'`);
+    assert.equal(await evaluate(`document.querySelectorAll('article').length`), 1);
+    passed.push('same item counts 3 after three scans');
+
+    // Below cost: both numbers, then Sell anyway.
+    await clickText('Review total');
+    await waitFor(`document.body.innerText.includes('Sell anyway')`);
+    let body = await text();
+    assert.ok(body.includes('90.00 ETB') && body.includes('120.00 ETB'), 'price and cost are shown');
+    await screen('Below cost warning');
+    await clickText('Sell anyway');
+    await waitFor(`document.querySelector('#cash-tender')`);
+    passed.push('owner sees both numbers and sells anyway');
+
+    assert.deepEqual(exceptions, []);
+    console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));
+} finally {
+    socket.close();
+    await (await fetch(`${endpoint}/json/close/${target.id}`)).text();
+}

@@ -6,6 +6,16 @@ import ReceiptLookup from '../../../Components/ReceiptLookup';
 import { ActionForm, Field, Pager, send, money, buttonClass, quietClass, inputClass } from '../../../Components/Retail';
 import { useTranslation } from '../../../hooks/useTranslation';
 
+/** Adds 1 to a typed quantity using whole thousandths, so kilograms stay exact. */
+function addOne(quantity) {
+    const match = /^(\d*)(?:\.(\d{0,3}))?$/.exec(quantity.trim());
+    if (!match) return quantity;
+    const milli = Number(match[1] || 0) * 1000 + Number((match[2] || '').padEnd(3, '0')) + 1000;
+    const fraction = String(milli % 1000).padStart(3, '0').replace(/0+$/, '');
+
+    return Math.floor(milli / 1000) + (fraction && '.' + fraction);
+}
+
 function Checkout({ session, scopeKey, canOverride, canCustomers }) {
     const { t } = useTranslation();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
@@ -21,7 +31,12 @@ function Checkout({ session, scopeKey, canOverride, canCustomers }) {
     function change(rows) { setDraft({ ...draft, rows }); setQuote(null); setBelowCost(null); setError(''); }
     function update(id, changes) { change(draft.rows.map(row => row.id === id ? {...row,...changes,below:false} : row)); }
     function select(item) {
-        if (item && !draft.rows.some(row => row.id === item.id)) change([...draft.rows,{...item, quantity:'1'}]);
+        if (!item) return;
+        // Built from the latest draft: a second scan can arrive before the first one has been drawn.
+        setDraft(previous => ({ ...previous, rows: previous.rows.some(row => row.id === item.id)
+            ? previous.rows.map(row => row.id === item.id ? { ...row, quantity: addOne(row.quantity), below: false } : row)
+            : [...previous.rows, { ...item, quantity: '1' }] }));
+        setQuote(null); setBelowCost(null); setError('');
     }
     async function act(post, rows = draft.rows) {
         if (running.current) return;
