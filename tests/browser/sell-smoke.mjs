@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QRCodeSVG } from 'qrcode.react';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 
 const endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:19224';
 const url = process.env.ETHIONEXT_BROWSER_URL || 'http://127.0.0.1:18093';
@@ -258,6 +261,76 @@ try {
         }
     }
     passed.push('tab labels stay on one line at 320 and 360');
+
+    // Scanning. The pictures are real QR codes of the label address, played to the browser as a camera.
+    const info = JSON.parse(await readFile(`${root}/sell-info.json`, 'utf8'));
+    const label = (shop, product) => `https://shop.example.test/shops/${shop}/products/${product}`;
+    const picture = async code => {
+        const svg = renderToStaticMarkup(createElement(QRCodeSVG, { value: code, size: 400, marginSize: 4, xmlns: 'http://www.w3.org/2000/svg' }));
+        const data = await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => { const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480; const context = canvas.getContext('2d');
+            context.fillStyle = 'white'; context.fillRect(0, 0, 640, 480); context.drawImage(image, 120, 40, 400, 400); const pixels = context.getImageData(0, 0, 640, 480).data; let text = '';
+            for (let i = 0; i < pixels.length; i += 4) text += String.fromCharCode(pixels[i]); resolve(btoa(text)); }; image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(${JSON.stringify(svg)}); })`);
+        return Buffer.from(data, 'base64');
+    };
+    // Frames at 10 a second, looping: the label for some frames, then an empty table.
+    const camera = async (code, shown, away = 0) => {
+        const colour = Buffer.alloc(640 * 480 / 2, 128), empty = Buffer.alloc(640 * 480, 255), seen = await picture(code);
+        const frame = luma => Buffer.concat([Buffer.from('FRAME\n'), luma, colour]);
+        await writeFile(`${root}/camera.y4m`, Buffer.concat([Buffer.from('YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n'), ...Array(shown).fill(frame(seen)), ...Array(away).fill(frame(empty))]));
+    };
+    const scanTotal = () => evaluate(`document.querySelector('[data-scan-total]').textContent`);
+    const result = () => evaluate(`document.querySelector('[data-scan-result]')?.textContent || ''`);
+    const openScan = async () => { await click('[data-open-scan]'); await waitFor(`document.querySelector('[data-scan]')`); };
+    const closeScan = async () => { await click('[data-scan-close]'); await waitFor(`document.querySelector('[data-product]')`); await pause(300); };
+
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+    await evaluate('sessionStorage.clear()');
+    await navigate('/shop/sales', '[data-product]');
+    await rm(`${root}/camera.y4m`, { force: true });
+    await openScan();
+    await waitFor(`document.querySelector('[data-scan="missing"]')`);
+    assert.ok((await text()).includes('The camera cannot be opened'));
+    await screen('No camera');
+    await click('[data-type-instead]');
+    await waitFor(`document.activeElement?.name === 'product_id_query'`);
+    await fill('[name=product_id_query]', 'Sell tea');
+    await waitFor(`document.querySelectorAll('[data-product]').length === 1`);
+    await fill('[name=product_id_query]', '');
+    passed.push('missing camera is explained and typed search works');
+
+    await evaluate(`(()=>{window.realCamera=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'));})()`);
+    await openScan();
+    await waitFor(`document.querySelector('[data-scan="refused"]')`);
+    assert.ok((await text()).includes('The camera is not allowed'));
+    await screen('Camera refused');
+    await closeScan();
+    await evaluate('navigator.mediaDevices.getUserMedia = window.realCamera');
+    passed.push('refused camera is explained');
+
+    await camera(label(info.tenant, info.products['Sell coffee']), 45, 35);
+    await openScan();
+    await waitFor(`document.querySelector('[data-scan-total]')?.textContent === '420.00 ETB'`);
+    assert.ok((await result()).includes('Sell coffee added'));
+    await pause(2500);
+    assert.equal(await scanTotal(), '420.00 ETB', 'a label held in view adds one item');
+    await waitFor(`document.querySelector('[data-scan-total]').textContent === '840.00 ETB'`);
+    passed.push('held label adds once, and again after it has been taken away');
+    await screen('Scan QR');
+    await closeScan();
+
+    for (const [code, message, name] of [[label(999999, 1), 'This code is from another shop', 'Another shop'], ['https://example.test/menu', 'This code is not one of your products', 'Unknown code']]) {
+        await evaluate('sessionStorage.clear()'); await navigate('/shop/sales', '[data-product]');
+        await camera(code, 30);
+        await openScan();
+        await waitFor(`document.querySelector('[data-scan-result]')`);
+        assert.ok((await result()).includes(message) && (await result()).includes('Nothing was added'), name);
+        await pause(500);
+        assert.equal(await scanTotal(), '0.00 ETB');
+        await screen(name);
+        await closeScan();
+        assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0, `${name}: nothing in the cart`);
+    }
+    passed.push('another shop and unknown codes add nothing and say why');
 
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));

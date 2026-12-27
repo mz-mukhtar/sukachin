@@ -205,9 +205,11 @@ class PublicDirectoryTest extends TestCase
         $this->get($label)->assertInertia(fn (Assert $page) => $page->where('url', $canonical)->where('name', 'Renamed'));
         $this->get(parse_url($canonical, PHP_URL_PATH))->assertInertia(fn (Assert $page) => $page->where('product.price', '77.25'));
         $shop->update(['is_public_in_directory' => false]);
-        $this->get($label)->assertNotFound();
+        // Staff can still print the label to sell by scanning; a buyer who scans it sees no product.
+        $this->get($label)->assertOk()->assertInertia(fn (Assert $page) => $page->where('url', $canonical)->where('visible', false));
+        $this->get(parse_url($canonical, PHP_URL_PATH))->assertNotFound();
         $this->get($details.'/preview')->assertOk();
-        $this->get($details)->assertInertia(fn (Assert $page) => $page->where('listing.labelUrl', null));
+        $this->get($details)->assertInertia(fn (Assert $page) => $page->where('listing.publicUrl', null)->where('listing.labelUrl', fn ($url) => str_ends_with($url, $label)));
         $shop->update(['is_public_in_directory' => true]);
         $cashier = User::factory()->create(['tenant_id' => $shop->id, 'role' => 'cashier']);
         $this->withSession(['auth_version' => $cashier->session_version])->actingAs($cashier)->get($label)->assertForbidden();

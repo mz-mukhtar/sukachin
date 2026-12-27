@@ -85,6 +85,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::prefix('sales')->name('sales.')->controller(SalesController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('/lookup', 'lookup')->name('lookup');
+        Route::get('/scan', 'scan')->name('scan');
         Route::get('/cash', 'cash')->name('cash');
         Route::get('/history', 'history')->name('history');
         Route::post('/quote', 'quote')->name('quote');

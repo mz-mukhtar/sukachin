@@ -153,6 +153,8 @@ def main():
                             + json.dumps(str(router)) + ";")
             router = shim
         start(["php", "-d", "variables_order=EGPCS", "-S", f"127.0.0.1:{http}", "-t", str(document_root), str(router)], "server.log", cwd=document_root, env=http_env)
+        # A camera that plays whatever picture a suite writes to this file; without the file there is no camera.
+        chrome_flags += ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", f"--use-file-for-fake-video-capture={root}/camera.y4m"]
         start([chromium, *chrome_flags, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", f"--remote-debugging-port={cdp}", f"--user-data-dir={root}/chromium", "about:blank"], "chromium.log")
         for _ in range(100):
             try:

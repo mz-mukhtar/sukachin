@@ -23,7 +23,8 @@ if (config('database.default') !== 'sqlite' || config('database.connections.sqli
 $shop = Tenant::factory()->create(['name' => 'Z Sell screen counter', 'slug' => 'sell-screen-fixture', 'is_public_in_directory' => false]);
 $owner = User::factory()->owner()->create(['tenant_id' => $shop->id, 'email' => 'sell-owner@example.test', 'password' => 'Sell-Owner-123']);
 $cashier = User::factory()->create(['tenant_id' => $shop->id, 'role' => 'cashier', 'email' => 'sell-cashier@example.test', 'password' => 'Sell-Cashier-123']);
-$app->make(TenantContext::class)->runForUser($owner, function () use ($owner, $app): void {
+$info = $app->make(TenantContext::class)->runForUser($owner, function () use ($owner, $app, $shop): array {
+    $ids = [];
     $inventory = $app->make(InventoryService::class);
     $supplier = Supplier::factory()->create()->id;
     foreach ([['Sell coffee', '420', '300', '40'], ['Sell soap', '45', '30', '40'], ['Sell tea', '60', '40', '40'], ['Sell pasta', '78', '60', '2'], ['Sell candle', '15', '40', '20'], ['Sell sugar', '95', '70', '40'], ['Sell generator', '1250000', '1000000', '2']] as $index => [$name, $price, $cost, $quantity]) {
@@ -31,6 +32,10 @@ $app->make(TenantContext::class)->runForUser($owner, function () use ($owner, $a
         $draft = $inventory->draft($owner, ['operation_key' => (string) Str::uuid(), 'supplier_id' => $supplier, 'received_date' => '2026-12-01', 'transport_total' => '0', 'labor_total' => '0',
             'lines' => [['product_id' => $product->id, 'unit' => $product->unit, 'quantity' => $quantity, 'unit_purchase_cost' => $cost, 'stock_status' => 'saleable']]]);
         $inventory->post($owner, $draft->id, 1, (string) Str::uuid());
+        $ids[$name] = $product->id;
     }
+
+    return ['tenant' => $shop->id, 'products' => $ids];
 });
+file_put_contents(dirname($database).'/sell-info.json', json_encode($info, JSON_THROW_ON_ERROR));
 echo "Sell screen browser fixture ready.\n";

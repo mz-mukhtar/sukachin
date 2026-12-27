@@ -55,11 +55,11 @@ export default function Show({ product, listing, permissions, mediaAvailable, in
                 <ListingStatus listing={listing} />
                 {listing.preview && <Link href={listing.preview} className={buttonClass}>{t('owner.preview')}</Link>}
                 {listing.publicUrl && <div className="space-y-2">
-                    <div className="flex flex-wrap gap-2"><button className={quietClass} onClick={copy}>{t('directory.copy')}</button>
-                    <Link className={quietClass} href={listing.labelUrl}>{t('directory.print')}</Link></div>
+                    <button className={quietClass} onClick={copy}>{t('directory.copy')}</button>
                     {copyState && <p role="status">{t(copyState)}</p>}
                     {copyState === 'directory.copyManual' && <input aria-label={t('directory.copy')} className={inputClass} readOnly value={listing.publicUrl} onFocus={e => e.target.select()} />}
                 </div>}
+                {listing.labelUrl && <Link className={quietClass} href={listing.labelUrl}>{t('directory.print')}</Link>}
                 {listing.preview && !listing.archived && !listing.publicUrl && !listing.needsOrigin && <p>{t('work.label_block')}</p>}
                 {listing.needsOrigin && <p>{t('directory.origin')}</p>}
                 {product.image_url && <div className="flex h-40 items-center justify-center overflow-hidden rounded-xl bg-stone-50">

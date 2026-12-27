@@ -80,11 +80,13 @@ class CatalogController extends Controller
         Gate::authorize('view', $product);
         Gate::authorize('update', $product);
         Gate::authorize('catalog.publish', $product);
-        abort_unless($directory->visibleProduct($product->id)->where('tenant_id', $product->tenant_id)->exists(), 404);
+        abort_if($product->archived_at, 404);
         $url = $directory->canonicalUrl($product);
         abort_unless($url, 409, 'directory.origin');
+        // Staff scan these to sell, so a product buyers cannot see has a label too. Its address shows buyers nothing.
+        $visible = $directory->visibleProduct($product->id)->where('tenant_id', $product->tenant_id)->exists();
 
-        return Inertia::render('Shop/Products/Label', ['name' => $product->name, 'shop' => $product->tenant->name, 'url' => $url, 'back' => route('shop.products.show', $product)]);
+        return Inertia::render('Shop/Products/Label', ['name' => $product->name, 'shop' => $product->tenant->name, 'url' => $url, 'visible' => $visible, 'back' => route('shop.products.show', $product)]);
     }
 
     public function preview(Product $product, CatalogPayload $payload): Response
@@ -108,13 +110,14 @@ class CatalogController extends Controller
         $blocker = app(PublicDirectoryQuery::class)->shopBlocker($product->tenant);
         $canPreview = Gate::allows('update', $product) && Gate::allows('view', $product);
 
-        $shareable = $canPreview && Gate::allows('catalog.publish', $product) && ! $product->archived_at && $product->is_published_publicly && ! $blocker;
-        $url = $shareable ? app(PublicDirectoryQuery::class)->canonicalUrl($product) : null;
+        $labelable = $canPreview && Gate::allows('catalog.publish', $product) && ! $product->archived_at;
+        $canonical = $labelable ? app(PublicDirectoryQuery::class)->canonicalUrl($product) : null;
+        $url = $product->is_published_publicly && ! $blocker ? $canonical : null;
 
         return [
             'publicUrl' => $url,
-            'labelUrl' => $url ? route('shop.products.label', $product) : null,
-            'needsOrigin' => $shareable && ! $url,
+            'labelUrl' => $canonical ? route('shop.products.label', $product) : null,
+            'needsOrigin' => $labelable && ! $canonical,
             'published' => (bool) $product->is_published_publicly,
             'archived' => $product->archived_at !== null,
             'blocker' => $blocker,

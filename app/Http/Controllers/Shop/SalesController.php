@@ -82,6 +82,27 @@ class SalesController extends Controller
         return response()->json(['items' => $items->items(), 'more' => $items->hasMorePages()]);
     }
 
+    /**
+     * Which item a scanned code is, or why it adds nothing. A shelf label holds the public product address;
+     * an item code or barcode is accepted too. Only this shop's products are ever looked up.
+     */
+    public function scan(Request $request, RetailLedger $ledger): JsonResponse
+    {
+        abort_unless($ledger->access->allows($request->user(), 'sales.create'), 403);
+        $code = trim($request->validate(['code' => 'required|string|max:300'])['code']);
+        if (preg_match('~\Ahttps?://[^/?#]+(?:/[^?#]*)?/shops/(\d{1,18})/products/(\d{1,18})/?\z~i', $code, $label)) {
+            abort_unless((int) $label[1] === $request->user()->tenant_id, 422, 'sell.scan_other_shop');
+            $product = Product::query()->find((int) $label[2]);
+        } else {
+            $term = mb_strtoupper($code);
+            $product = Product::query()->where(fn ($query) => $query->whereRaw('UPPER(TRIM(sku)) = ?', [$term])->orWhereRaw('UPPER(TRIM(barcode)) = ?', [$term]))->first();
+        }
+        abort_unless($product, 422, 'sell.scan_unknown');
+        abort_unless(! $product->archived_at && $product->selling_price_minor !== null && in_array($product->unit, ['pcs', 'kg'], true), 422, 'sell.scan_not_for_sale');
+
+        return response()->json(['item' => ['id' => $product->id, 'name' => $product->name, 'unit' => $product->unit, 'selling_price_minor' => (int) $product->selling_price_minor]]);
+    }
+
     public function quote(Request $request, CashCheckout $checkout): JsonResponse
     {
         return response()->json($checkout->quote($request->user(), $request->all()));

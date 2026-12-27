@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-export default function Label({ name, shop, url, back }) {
+export default function Label({ name, shop, url, visible, back }) {
     const { t } = useTranslation();
     return <main className="label-preview"><Head title={t('directory.print')}/>
         <style>{`
@@ -19,8 +19,8 @@ export default function Label({ name, shop, url, back }) {
             }
         `}</style>
         <header className="label-controls mb-4 space-y-2"><nav className="flex flex-wrap gap-3"><Link className="market-action border" href={back}>{t('catalogui.product_details')}</Link>
-            <button className="market-action bg-emerald-950 text-white" onClick={()=>window.print()}>{t('directory.print')}</button></nav><p>{t('work.actual')}</p></header>
+            <button className="market-action bg-emerald-950 text-white" onClick={()=>window.print()}>{t('directory.print')}</button></nav><p>{t('work.actual')}</p>{!visible && <p role="status">{t('sell.label_hidden')}</p>}</header>
         <article className="shelf-label"><p>{shop}</p><h1>{name}</h1><QRCodeSVG value={url} size={160} level="M" marginSize={4}/>
-            <p>{t('work.scan')}</p><p className="mt-1 break-all">{url}</p></article>
+            {visible && <><p>{t('work.scan')}</p><p className="mt-1 break-all">{url}</p></>}</article>
     </main>;
 }

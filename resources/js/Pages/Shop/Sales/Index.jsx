@@ -6,6 +6,7 @@ import { ActionForm, Field, send, buttonClass, inputClass } from '../../../Compo
 import SellCart from '../../../Components/SellCart';
 import SellPay, { SellDone } from '../../../Components/SellPay';
 import StartDay from '../../../Components/StartDay';
+import Scan from '../../../Components/Scan';
 import SellTile from '../../../Components/SellTile';
 import { Chip, quietClass, sellClass } from '../../../Components/ui';
 import useCart from '../../../hooks/useCart';
@@ -37,7 +38,9 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     const [view, setView] = useState(() => draft.done ? 'done' : draft.pending ? 'pay' : 'sell');
     const [search, setSearch] = useState(''), [category, setCategory] = useState(null), [shown, setShown] = useState(PAGE);
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
-    const running = useRef(false), alert = useRef(null);
+    const running = useRef(false), alert = useRef(null), searchBox = useRef(null), typing = useRef(false);
+    // Coming back from a camera that would not open, the person lands in the search box.
+    useEffect(() => { if (view === 'sell' && typing.current) { typing.current = false; searchBox.current?.focus(); } }, [view]);
     // The finished screen survives a reload, but not leaving for another page.
     useEffect(() => () => {
         const kept = JSON.parse(sessionStorage.getItem(storage) || 'null');
@@ -114,6 +117,12 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
             {problemMessage}
         </SellPay>;
     }
+    if (view === 'scan') {
+        return <Scan onItem={add} total={quote.total} updating={quote.updating} flags={flags} onClose={() => setView('sell')}
+            onType={() => { typing.current = true; setView('sell'); }} onDone={() => setView(draft.rows.length ? 'cart' : 'sell')}>
+            {askPanel}{problemMessage}
+        </Scan>;
+    }
     if (view === 'cart' && draft.rows.length) {
         return <SellCart products={products} cart={cart} quote={quote} flags={flags} canOverride={canOverride} canCustomers={canCustomers} ready={ready && !quote.belowCost.length} onBack={() => setView('sell')} onSell={goToPayment}>
             {askPanel}{quote.belowCost.length > 0 && <BelowCost quote={quote} cart={cart} />}{problemMessage}
@@ -135,7 +144,10 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
                     <Link href="/shop/sales/cash" className="inline-flex min-h-6 items-center gap-1.5 text-sm text-muted underline"><span aria-hidden="true" className="size-2 rounded-full bg-emerald-700" />{t('sell.box_open')}</Link></div>
                 <Link href="/shop/sales/history" className={quietClass}>{t('sell.past')}</Link>
             </div>
-            <input type="search" name="product_id_query" maxLength={100} aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass + ' bg-soft'} value={search} onKeyDown={enter} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
+            <div className="flex gap-2">
+                <input ref={searchBox} type="search" name="product_id_query" maxLength={100} aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass + ' bg-soft'} value={search} onKeyDown={enter} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
+                <button type="button" data-open-scan className="min-h-12 shrink-0 rounded-[14px] bg-ink px-3 text-sm font-bold text-white" onClick={() => { setView('scan'); window.scrollTo(0, 0); }}>{t('sell.scan')}</button>
+            </div>
             {!!catalog.categories.length && <div className="flex gap-2 overflow-x-auto pb-1">
                 <Chip pressed={category === null} onClick={() => setCategory(null)}>{t('sell.all')}</Chip>
                 {catalog.categories.map(item => <Chip key={item.id} pressed={category === item.id} onClick={() => setCategory(item.id)}>{item.name}</Chip>)}
