@@ -86,7 +86,17 @@
         "retailPrice": "Gatii Gurgurtaa",
         "noProducts": "Daldalanni kun meeshaalee maxxanfaman hin qabu.",
         "shopPhone": "Daldalaa Bilbili",
-        "shopHours": "Yeroo Hojii"
+        "shopHours": "Yeroo Hojii",
+        "all_types": "Gosa hunda",
+        "type_grocery": "Nyaataa fi meeshaa nyaataa",
+        "type_clothing": "Uffataa fi kophee",
+        "type_electronics": "Bilbilaa fi elektirooniksii",
+        "type_hardware": "Meeshaalee ijaarsaa",
+        "type_pharmacy": "Mana qorichaa",
+        "type_cosmetics": "Koosmeetiksii fi bareedina",
+        "type_stationery": "Meeshaa barreeffamaa fi kitaaba",
+        "type_household": "Meeshaalee manaa",
+        "type_other": "Kan biraa"
     },
     "stock": {
         "inStock": "Kuusaa Keessa",
@@ -318,7 +328,16 @@
         "verified": "Imeeliin mirkanaa’eera",
         "by_account": "Herrega #{{id}} irraa",
         "subject_account": "Hojjetaa #{{id}}",
-        "plan_change": "Karoora: {{before}} → {{after}}"
+        "plan_change": "Karoora: {{before}} → {{after}}",
+        "tax_which": "Gibira kam kaffalchiista?",
+        "tax_none": "Gibirri hin jiru",
+        "tax_vat_15": "VAT 15%",
+        "tax_tot_2": "TOT 2%",
+        "tax_tot_10": "TOT 10%",
+        "tax_custom": "Reetii kee: {{rate}}%",
+        "tax_included": "Gatiin koo gibira of keessaa qaba",
+        "tax_example": "Gatii ETB 100 irratti, maamilli ETB {{pays}} kaffala.",
+        "tax_help": "Mirkanaa hin taane? Herregduu kee gaafadhu."
     },
     "catalogui": {
         "products": "Oomishaalee",

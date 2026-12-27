@@ -178,6 +178,9 @@ def main():
         for name in selected:
             if name == "phase2":
                 # Created only now, so the extra shop cannot change what the earlier suites count.
+                # All suites share one address, so start this one with empty request-limit counters.
+                shutil.rmtree(root / "storage/framework/cache/data")
+                (root / "storage/framework/cache/data").mkdir()
                 subprocess.run(["php", str(base / "tests/fixtures/phase2-browser.php")], cwd=base, env=env, check=True)
             result = subprocess.run(["node", f"tests/browser/{name}-smoke.mjs"], cwd=base, env=browser_env, capture_output=True, text=True)
             output = result.stdout + result.stderr

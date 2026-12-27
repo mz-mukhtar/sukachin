@@ -175,6 +175,20 @@ try {
     await waitFor(`location.pathname === '/shop/inventory/${info.product}'`);
     passed.push('correction refused after a sale, then saved after counting again');
 
+    // Settings: turn tax on, choose a shop type, and see both kept after a reload.
+    const choose = (name, value) => evaluate(`(()=>{const input=document.querySelector('[name=${name}]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(input,'${value}');input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await navigate('/shop/settings', '[name=tax_mode]');
+    await choose('tax_mode', 'vat_15');
+    await choose('category', 'grocery');
+    await waitFor(`document.body.innerText.includes('the customer pays 115 ETB')`);
+    await screen('Shop settings');
+    await submit('form:has([name=tax_mode])');
+    await waitFor(`document.querySelector('[role=status]')?.textContent.length > 0 && !document.querySelector('form:has([name=tax_mode]) button[disabled]')`);
+    await pause(500);
+    await navigate('/shop/settings', '[name=tax_mode]');
+    assert.deepEqual(await evaluate(`[document.querySelector('[name=tax_mode]').value, document.querySelector('[name=category]').value]`), ['vat_15', 'grocery']);
+    passed.push('tax and shop type saved from the settings screen');
+
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));
 } finally {

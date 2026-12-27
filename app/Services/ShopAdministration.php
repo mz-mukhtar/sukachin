@@ -18,6 +18,16 @@ class ShopAdministration
 {
     public const STAFF_ROLES = ['manager', 'cashier', 'storekeeper', 'accountant'];
 
+    public const SHOP_TYPES = ['grocery', 'clothing', 'electronics', 'hardware', 'pharmacy', 'cosmetics', 'stationery', 'household', 'other'];
+
+    /** A custom rate can be kept, but not created, from the settings screen. @return list<string> */
+    public static function taxModes(Tenant $tenant): array
+    {
+        $hasCustomRate = $tenant->tax_mode === 'custom' || ! in_array((int) $tenant->tax_rate_percent4, [0, 20000, 100000, 150000], true);
+
+        return ['none', 'vat_15', 'tot_2', 'tot_10', ...($hasCustomRate ? ['custom'] : [])];
+    }
+
     public function __construct(private Capabilities $access, private PlanEligibility $plans, private TenantContext $context, private AccountLinks $links, private ActivityLog $activity) {}
 
     /** @param array<string, mixed> $data */
@@ -214,8 +224,13 @@ class ShopAdministration
             if (array_key_exists('is_public_in_directory', $data) || array_key_exists('publish_working_hours', $data) || array_key_exists('confirm_public_contact', $data)) {
                 abort_unless($this->access->allows($actor, 'shop.publish', $tenant), 403);
             }
-            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'working_hours', 'publish_working_hours', 'is_public_in_directory']));
+            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'working_hours', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']));
+            $tax = fn (): array => ['mode' => (string) $tenant->tax_mode, 'included' => (bool) $tenant->tax_inclusive];
+            $oldTax = $tax();
             $tenant->fill($safe);
+            if ($tax() !== $oldTax) {
+                $this->activity->record($actor, (int) $tenant->id, 'shop.tax_changed', ['old' => $oldTax, 'new' => $tax()], 'tenant', $tenant->id);
+            }
             if (array_key_exists('confirm_public_contact', $data) || $tenant->isDirty(['phone', 'email'])) {
                 $confirmed = (bool) ($data['confirm_public_contact'] ?? false);
                 $safe['confirm_public_contact'] = $confirmed;

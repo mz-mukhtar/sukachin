@@ -86,7 +86,17 @@
         "retailPrice": "የችርቻሮ ዋጋ",
         "noProducts": "ይህ ሱቅ ገና የታተሙ ምርቶች የሉትም።",
         "shopPhone": "ሱቁን ደውል",
-        "shopHours": "የስራ ሰዓት"
+        "shopHours": "የስራ ሰዓት",
+        "all_types": "ሁሉም ዓይነቶች",
+        "type_grocery": "ግሮሰሪና ምግብ",
+        "type_clothing": "ልብስና ጫማ",
+        "type_electronics": "ስልክና ኤሌክትሮኒክስ",
+        "type_hardware": "የሕንፃ መሣሪያዎች",
+        "type_pharmacy": "መድኃኒት ቤት",
+        "type_cosmetics": "ኮስሜቲክስና ውበት",
+        "type_stationery": "የጽሕፈት መሣሪያና መጻሕፍት",
+        "type_household": "የቤት ዕቃዎች",
+        "type_other": "ሌላ"
     },
     "stock": {
         "inStock": "በክምችት ውስጥ",
@@ -318,7 +328,16 @@
         "verified": "ኢሜይል ተረጋግጧል",
         "by_account": "በመለያ #{{id}}",
         "subject_account": "ሠራተኛ #{{id}}",
-        "plan_change": "ዕቅድ፦ {{before}} → {{after}}"
+        "plan_change": "ዕቅድ፦ {{before}} → {{after}}",
+        "tax_which": "የትኛውን ግብር ያስከፍላሉ?",
+        "tax_none": "ግብር የለም",
+        "tax_vat_15": "ቫት 15%",
+        "tax_tot_2": "ቲኦቲ 2%",
+        "tax_tot_10": "ቲኦቲ 10%",
+        "tax_custom": "የራስዎ ተመን፦ {{rate}}%",
+        "tax_included": "ዋጋዎቼ ግብሩን ያካትታሉ",
+        "tax_example": "በ100 ብር ዋጋ ደንበኛው {{pays}} ብር ይከፍላል።",
+        "tax_help": "እርግጠኛ አይደሉም? የሒሳብ ባለሙያዎን ይጠይቁ።"
     },
     "catalogui": {
         "products": "ምርቶች",

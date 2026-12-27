@@ -86,7 +86,17 @@
         "retailPrice": "Retail Price",
         "noProducts": "This shop has no published products yet.",
         "shopPhone": "Call Shop",
-        "shopHours": "Working Hours"
+        "shopHours": "Working Hours",
+        "all_types": "All types",
+        "type_grocery": "Grocery and food",
+        "type_clothing": "Clothes and shoes",
+        "type_electronics": "Phones and electronics",
+        "type_hardware": "Hardware and building",
+        "type_pharmacy": "Pharmacy",
+        "type_cosmetics": "Cosmetics and beauty",
+        "type_stationery": "Stationery and books",
+        "type_household": "Household goods",
+        "type_other": "Other"
     },
     "stock": {
         "inStock": "In Stock",
@@ -318,7 +328,16 @@
         "verified": "Email verified",
         "by_account": "By account #{{id}}",
         "subject_account": "Employee #{{id}}",
-        "plan_change": "Plan: {{before}} → {{after}}"
+        "plan_change": "Plan: {{before}} → {{after}}",
+        "tax_which": "Which tax do you charge?",
+        "tax_none": "No tax",
+        "tax_vat_15": "VAT 15%",
+        "tax_tot_2": "TOT 2%",
+        "tax_tot_10": "TOT 10%",
+        "tax_custom": "Your own rate: {{rate}}%",
+        "tax_included": "My prices already include the tax",
+        "tax_example": "On a price of 100 ETB, the customer pays {{pays}} ETB.",
+        "tax_help": "Not sure? Ask your accountant."
     },
     "catalogui": {
         "products": "Products",

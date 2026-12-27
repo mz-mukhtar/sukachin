@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PublicDirectoryQuery;
+use App\Services\ShopAdministration;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,7 +18,7 @@ class HomeController extends Controller
     {
         $request->validate(['q' => ['nullable', 'string', 'max:100'], 'category' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'between:1,10000']]);
 
-        return Inertia::render('Welcome', $directory->home(trim($request->string('q')), trim($request->string('category'))));
+        return Inertia::render('Welcome', $directory->home(trim($request->string('q')), trim($request->string('category'))) + ['shopTypes' => ShopAdministration::SHOP_TYPES]);
     }
 
     public function profile(Request $request, PublicDirectoryQuery $directory, int $shop, ?int $item = null): Response|HttpResponse

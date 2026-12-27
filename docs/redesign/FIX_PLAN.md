@@ -37,7 +37,7 @@ No dates are set yet. Add them when you know who will work on it.
 - [x] A normal phone photo is accepted
 - [x] The owner can add the first stock and correct a wrong number, with a reason. The loss is what the shop paid for the item
 - [x] The running-low number can be set for each product
-- [ ] Tax and shop type can be set on a screen
+- [x] Tax and shop type can be set on a screen
 - [x] Start recording who did what, with the old and new price. What is not recorded now can never be shown later
 
 ## Phase 3: New sales screen

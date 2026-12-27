@@ -16,10 +16,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BuildsCashSales;
 use Tests\TestCase;
 
 class ShopAdministrationTest extends TestCase
 {
+    use BuildsCashSales;
     use LazilyRefreshDatabase;
 
     private function platform(): User
@@ -235,5 +237,47 @@ class ShopAdministrationTest extends TestCase
         }
         $this->postJson('/shop/staff', ['current_password' => 'password'])->assertTooManyRequests();
         $this->assertDatabaseCount('staff_invitations', 0);
+    }
+
+    public function test_owner_sets_tax_and_the_next_sale_uses_it(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $product = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        $cart = ['session' => $session, 'lines' => [['product_id' => $product->id, 'quantity' => '1', 'unit' => 'pcs']]];
+        $stale = $this->postJson('/shop/sales/quote', $cart)->assertOk()->json('token');
+
+        $this->patch('/shop/settings', ['name' => 'Taxed shop', 'tax_mode' => 'vat_15', 'tax_inclusive' => false])->assertSessionHasNoErrors();
+
+        $this->postJson('/shop/sales/checkout', $cart + ['token' => $stale, 'tender' => '200', 'operation_key' => (string) Str::uuid()])->assertConflict();
+        $this->postJson('/shop/sales/quote', $cart)->assertOk()->assertJsonPath('tax', '15.00')->assertJsonPath('total', '115.00');
+        $event = DB::table('shop_activity')->where('event', 'shop.tax_changed')->first();
+        $this->assertSame($owner->id, (int) $event->actor_id);
+        $this->assertEquals(['old' => ['mode' => 'none', 'included' => false], 'new' => ['mode' => 'vat_15', 'included' => false]], json_decode($event->details, true));
+    }
+
+    public function test_shop_type_is_saved_and_filters_the_public_list(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->actingAs($owner)->withSession(['auth_version' => $owner->session_version]);
+
+        $this->patch('/shop/settings', ['name' => 'Corner', 'category' => 'pharmacy'])->assertSessionHasNoErrors();
+
+        $this->assertSame('pharmacy', $owner->tenant->fresh()->category);
+        $this->get('/?category=pharmacy')->assertInertia(fn ($page) => $page->where('stats.shops', 1));
+        $this->get('/?category=grocery')->assertInertia(fn ($page) => $page->where('stats.shops', 0));
+    }
+
+    public function test_custom_rate_cannot_be_invented_and_old_values_are_kept(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $owner->tenant->forceFill(['category' => 'Machinery & Pumps'])->save();
+        $this->actingAs($owner)->withSession(['auth_version' => $owner->session_version]);
+
+        $this->patchJson('/shop/settings', ['name' => 'Corner', 'tax_mode' => 'custom'])->assertUnprocessable();
+        $this->patchJson('/shop/settings', ['name' => 'Corner', 'category' => 'Invented'])->assertUnprocessable();
+        $this->patch('/shop/settings', ['name' => 'Corner', 'category' => 'Machinery & Pumps'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Machinery & Pumps', $owner->tenant->fresh()->category);
     }
 }

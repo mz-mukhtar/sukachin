@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\SubscriptionPlan;
+use App\Models\Tenant;
 use App\Services\ShopAdministration;
 use App\Support\Capabilities;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,11 +41,11 @@ class AdministrationRequest extends FormRequest
             'platform.shops.invitation', 'shop.staff.invitation' => ['action' => ['required', Rule::in(['resend', 'cancel'])], ...$password],
             'shop.staff.store' => ['name' => $name, 'email' => $email, 'role' => ['required', Rule::in(ShopAdministration::STAFF_ROLES)], ...$password],
             'shop.staff.update' => ['name' => $name, 'phone' => ['nullable', 'string', 'max:40'], 'role' => ['required', Rule::in(['owner', ...ShopAdministration::STAFF_ROLES])], 'is_active' => ['required', 'boolean'], 'denied' => ['sometimes', 'array', 'list', 'max:60'], 'denied.*' => ['string', Rule::in(array_filter(array_keys(Capabilities::ROLES), fn (string $key): bool => ! str_starts_with($key, 'platform.')))], ...$password],
-            'shop.settings.update' => ['name' => $name, 'description' => ['nullable', 'string', 'max:2000'], 'email' => ['nullable', 'email:filter', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:500'], 'working_hours' => ['nullable', 'array', 'max:7'], 'working_hours.*' => ['nullable', 'string', 'max:100'], 'confirm_public_contact' => ['sometimes', 'boolean'], 'publish_working_hours' => ['sometimes', 'boolean'], 'is_public_in_directory' => ['sometimes', 'boolean']],
+            'shop.settings.update' => ['name' => $name, 'description' => ['nullable', 'string', 'max:2000'], 'email' => ['nullable', 'email:filter', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:500'], 'working_hours' => ['nullable', 'array', 'max:7'], 'working_hours.*' => ['nullable', 'string', 'max:100'], 'confirm_public_contact' => ['sometimes', 'boolean'], 'publish_working_hours' => ['sometimes', 'boolean'], 'is_public_in_directory' => ['sometimes', 'boolean'], ...$this->shopTypeAndTaxRules()],
             default => [],
         };
         foreach (['tenant_id', 'is_platform_admin', 'permissions_json', 'tax_mode', 'tax_rate', 'password', 'session_version'] as $key) {
-            $rules[$key] = ['prohibited'];
+            $rules[$key] ??= ['prohibited'];
         }
         if ($this->routeIs('shop.*')) {
             foreach (['plan_id', 'status', 'assignment_ends_at'] as $key) {
@@ -52,6 +54,18 @@ class AdministrationRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /** @return array<string, mixed> */
+    private function shopTypeAndTaxRules(): array
+    {
+        if (! $this->routeIs('shop.settings.update')) {
+            return [];
+        }
+        $tenant = Tenant::query()->findOrFail(app(TenantContext::class)->requireId());
+
+        return ['category' => ['sometimes', 'nullable', 'string', Rule::in([...ShopAdministration::SHOP_TYPES, $tenant->category])],
+            'tax_mode' => ['sometimes', 'required', Rule::in(ShopAdministration::taxModes($tenant))], 'tax_inclusive' => ['sometimes', 'required', 'boolean']];
     }
 
     /** @return array<string, string> */

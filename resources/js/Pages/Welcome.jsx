@@ -4,8 +4,9 @@ import { Link } from '@inertiajs/react';
 import ListingCard from '../Components/ListingCard';
 import { Storefront, MarketPager, primary, secondary } from '../Components/Storefront';
 import { useTranslation } from '../hooks/useTranslation';
+import shopTypeLabel from '../shopTypes';
 
-export default function Welcome({ shops, plans, stats, filters }) {
+export default function Welcome({ shops, plans, stats, filters, shopTypes }) {
     const { t } = useTranslation();
     useEffect(()=>{sessionStorage.setItem('directory-search',location.pathname+location.search);},[filters.q,filters.category,shops.current_page]);
     const filtered = Boolean(filters.q || filters.category);
@@ -18,8 +19,11 @@ export default function Welcome({ shops, plans, stats, filters }) {
                     <button className={primary}>{t('directory.find')}</button>
                     <details className="basis-full text-sm" open={filters.category ? true : undefined}>
                         <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold underline underline-offset-4">{t('directory.category')}</summary>
-                        <label className="block max-w-sm">{t('directory.category')}<input className="market-input" name="category" defaultValue={filters.category} list="categories" maxLength={100}/></label>
-                        <datalist id="categories">{[...new Set(shops.data.map(s=>s.category).filter(Boolean))].map(c=><option key={c} value={c}/>)}</datalist>
+                        <label className="block max-w-sm">{t('directory.category')}
+                            <select className="market-input" name="category" defaultValue={filters.category} key={filters.category}>
+                                <option value="">{t('directory.all_types')}</option>
+                                {[...new Set([...shopTypes, ...shops.data.map(s=>s.category).filter(Boolean), filters.category].filter(Boolean))].map(c=><option key={c} value={c}>{shopTypeLabel(t, c)}</option>)}
+                            </select></label>
                     </details>
                 </form>
                 {filtered && <Link className={secondary} href="/">{t('directory.clear')}</Link>}
