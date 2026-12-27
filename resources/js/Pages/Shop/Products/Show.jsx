@@ -6,7 +6,7 @@ import { Lifecycle, ProductPicture, buttonClass, quietClass, inputClass } from '
 import { useTranslation } from '../../../hooks/useTranslation';
 import shrinkImage from '../../../shrinkImage';
 
-export default function Show({ product, listing, permissions, mediaAvailable, indexUrl }) {
+export default function Show({ product, listing, permissions, mediaAvailable, indexUrl, correctUrl }) {
     const { t } = useTranslation();
     const image = useForm({ image: null });
     const [copyState, setCopyState] = useState(null);
@@ -88,6 +88,7 @@ export default function Show({ product, listing, permissions, mediaAvailable, in
                 {product.description && <p className="whitespace-pre-wrap break-words">{product.description}</p>}
                 {product.specifications.length > 0 && <dl>{product.specifications.map(spec =>
                     <div className="flex flex-wrap gap-2 break-all" key={spec.key}><dt>{spec.key}</dt><dd>{spec.value}</dd></div>)}</dl>}
+                {correctUrl && <Link href={correctUrl} className={buttonClass}>{t('retail.correct_stock')}</Link>}
                 <div className="flex flex-wrap gap-2">{permissions.manage && <>
                     {!product.archived && <Link className={quietClass} href={product.edit_url}>{t('catalogui.edit')}</Link>}<Lifecycle record={product} /></>}
                     <Link href={indexUrl} className={quietClass}>{t('catalogui.products')}</Link>

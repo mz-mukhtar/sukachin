@@ -28,6 +28,7 @@ class Capabilities
         'inventory.receive' => ['owner', 'manager', 'storekeeper'],
         'inventory.adjust.propose' => ['owner', 'manager', 'storekeeper'],
         'inventory.adjust.approve' => ['owner', 'manager'],
+        'inventory.correct' => ['owner'],
         'costs.correct' => ['owner'],
         'sales.create' => ['owner', 'manager', 'cashier'],
         'sales.view' => ['owner', 'manager', 'cashier', 'accountant'],

@@ -118,6 +118,9 @@ class OwnerReports
                 ->unionAll((clone $returned)->selectRaw("id, NULL AS label, posted_at AS moment, -refund_minor AS amount, 'refund' AS kind"))
                 ->unionAll($closed->selectRaw("id, NULL AS label, closed_at AS moment, variance_minor AS amount, 'close' AS kind"));
         }
+        if ($cost && ($inventory || $finance)) {
+            $totals['stock_loss'] = (int) $this->during('stock_corrections', 'created_at', $period)->whereIn('id', $this->results($period, 'stock.correct'))->sum('loss_minor');
+        }
         if ($finance) {
             $expenses = $this->ledger->table('expenses')->whereBetween('expense_date', [$period['from'], $period['to']]);
             $legacy = $legacy || (clone $expenses)->whereNull('policy_version')->exists();
@@ -125,7 +128,7 @@ class OwnerReports
             $netExpenses = (int) (clone $expenses)->whereNull('reversal_of')->sum('amount_minor') - (int) (clone $expenses)->whereNotNull('reversal_of')->sum('amount_minor');
             $totals['expenses'] = $netExpenses;
             if (isset($totals['gross_profit'])) {
-                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses;
+                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses - ($totals['stock_loss'] ?? 0);
             }
             $expenseRows = (clone $expenses)->selectRaw("id,title AS label,posted_at AS moment,CASE WHEN reversal_of IS NULL THEN amount_minor ELSE -amount_minor END AS amount,'expense' AS kind");
             $records = $records ? $records->unionAll($expenseRows) : $expenseRows;

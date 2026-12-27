@@ -14,6 +14,7 @@ export async function send(path, data, method = 'POST') {
         const first = Object.values(body.errors || {}).flat()[0] || body.message;
         const error = new Error(first && /^(retail|inventory|adminui|catalogui)\./.test(first) ? first : response.status === 403 ? 'retail.denied' : 'retail.invalid');
         error.status = response.status;
+        error.body = body;
         throw error;
     }
     return body;

@@ -508,7 +508,9 @@
         "lookup_error": "Barbaaduun hin milkoofne. Irra deebi’aa.",
         "choose_item": "Sarara hundaaf oomisha adda ta’e filadhaa.",
         "date_help": "Guyyaa hojii sirrii filadhaa.",
-        "review": "Baasii ilaali"
+        "review": "Baasii ilaali",
+        "stock_correction": "Sirreeffama kuusaa",
+        "opening_stock": "Kuusaa jalqabaa"
     },
     "owner": {
         "counter": "Bakka gurgurtaa",
@@ -662,8 +664,8 @@
         "net_cogs": "Baasii meeshaa gurguramee deebii booda",
         "gross_profit": "Bu’aa waliigalaa",
         "bridge_cost4": "Garaagarummaa marsaa baasii meeshaa",
-        "after_expenses": "Bu’aa baasii hojii booda, sirreeffama kuusaa dura",
-        "adjustments_pending": "Dabalata, hir’ina kuusaa fi bu’aan sirreeffamaa hayyama tilmaamaa eeggatu.",
+        "after_expenses": "Bu’aa baasii fi meeshaa bade booda",
+        "adjustments_pending": "Meeshaan bade yookiin cabe gatii ati kaffalteen bu’aa irraa hir’ifama. Meeshaan argame akka bu’aatti hin lakkaa’amu.",
         "legacy_excluded": "Galmeen durii gatiin isaa hin mirkanoofne hin dabalamu.",
         "stock_now": "Kuusaa ammaa safartuun",
         "on_hand": "Kan jiru",
@@ -682,6 +684,25 @@
         "below_sell": "Ittiin gurgurtu",
         "below_sell_before_tax": "Ittiin gurgurtu, gibira dura",
         "below_paid": "Kan ati kaffalte",
-        "sell_anyway": "Haata’u gurguri"
+        "sell_anyway": "Haata’u gurguri",
+        "correct_stock": "Kuusaa sirreessi",
+        "first_stock": "Kuusaa jalqabaa",
+        "app_says": "Appiin kan jedhu",
+        "how_many_have": "Amma meeqa qabda?",
+        "how_many_see": "Meeqa argita?",
+        "one_less": "Tokko hir’isi",
+        "one_more": "Tokko dabali",
+        "why_different": "Maaliif garaagarate?",
+        "reason_broken": "Cabeera",
+        "reason_lost": "Badeera",
+        "reason_used": "Suuqii keessatti itti fayyadamneerra",
+        "reason_miscounted": "Dogoggoraan lakkaa’ame",
+        "paid_each": "Tokkoon tokkoon isaaf kan kaffalte (ETB)",
+        "stock_from_to": "Kuusaan {{from}} irraa gara {{to}} tti jijjiirama",
+        "save_count": "Lakkoofsa haaraa kuusi",
+        "stock_changed": "Fuulli kun banaa osoo jiruu kuusaan jijjiirameera. Irra deebi’ii lakkaa’i.",
+        "same_count": "Lakkoofsi kun duraanuu sirriidha.",
+        "cost_needed": "Tokkoon tokkoon isaaf kan kaffalte galchi.",
+        "stock_loss": "Meeshaa bade yookiin cabe"
     }
 }

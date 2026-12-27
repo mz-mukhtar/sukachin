@@ -508,7 +508,9 @@
         "lookup_error": "Search failed. Try searching again.",
         "choose_item": "Choose a different active product for each line.",
         "date_help": "Choose a valid business date.",
-        "review": "Review costs"
+        "review": "Review costs",
+        "stock_correction": "Stock correction",
+        "opening_stock": "First stock"
     },
     "owner": {
         "counter": "Counter",
@@ -662,8 +664,8 @@
         "net_cogs": "Cost of goods sold after returns",
         "gross_profit": "Gross profit",
         "bridge_cost4": "COGS rounding difference",
-        "after_expenses": "Profit after operating expenses, before stock corrections",
-        "adjustments_pending": "Stock gains, losses and profit after adjustments are unavailable pending valuation approval.",
+        "after_expenses": "Profit after expenses and lost stock",
+        "adjustments_pending": "Lost or broken stock is taken off profit at what you paid. Found stock is not counted as profit.",
         "legacy_excluded": "Historical records with unverified values are excluded.",
         "stock_now": "Current stock by unit",
         "on_hand": "On hand",
@@ -682,6 +684,25 @@
         "below_sell": "You sell it for",
         "below_sell_before_tax": "You sell it for, before tax",
         "below_paid": "You paid",
-        "sell_anyway": "Sell anyway"
+        "sell_anyway": "Sell anyway",
+        "correct_stock": "Correct stock",
+        "first_stock": "First stock",
+        "app_says": "The app says",
+        "how_many_have": "How many do you have now?",
+        "how_many_see": "How many do you see?",
+        "one_less": "One less",
+        "one_more": "One more",
+        "why_different": "Why is it different?",
+        "reason_broken": "Broken",
+        "reason_lost": "Lost",
+        "reason_used": "Used in shop",
+        "reason_miscounted": "Counted wrong",
+        "paid_each": "You paid for each one (ETB)",
+        "stock_from_to": "Stock changes from {{from}} to {{to}}",
+        "save_count": "Save new number",
+        "stock_changed": "Stock changed while this page was open. Count again.",
+        "same_count": "The number is already right.",
+        "cost_needed": "Enter what you paid for each one.",
+        "stock_loss": "Lost or broken stock"
     }
 }

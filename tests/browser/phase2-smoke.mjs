@@ -151,6 +151,30 @@ try {
     await screen('Unreadable photo');
     passed.push('unreadable file shows a clear message');
 
+    // Stock correction: a sale made while the page is open refuses the save and shows the new number.
+    await navigate('/shop/sales', 'main');
+    const session = await evaluate(`JSON.parse(document.querySelector('script[data-page]').textContent).props.session`);
+    await navigate(`/shop/products/${info.product}`, 'main h2');
+    await clickText('Correct stock');
+    await waitFor(`document.querySelector('[name=count]')`);
+    await evaluate(`(async()=>{const post=async(path,body)=>{const response=await fetch(path,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN=')).slice(11))},body:JSON.stringify(body)});if(!response.ok)throw new Error(path+' '+response.status);return response.json();};const cart={session:${session},lines:[{product_id:${info.product},quantity:'1',unit:'pcs',below_cost:true}]};const quote=await post('/shop/sales/quote',cart);await post('/shop/sales/checkout',{...cart,token:quote.token,tender:'100',operation_key:crypto.randomUUID()});})()`);
+    const answer = async count => {
+        await fill('[name=count]', count);
+        await click('[data-reason=broken]');
+        await clickText('Save new number');
+    };
+    await answer('7');
+    await waitFor(`document.querySelector('[role=alert]')?.textContent.includes('Count again. The app says 9')`);
+    assert.equal(await evaluate(`document.querySelector('[name=count]').value`), '', 'must count again');
+    await screen('Stock changed');
+    await click('[aria-label="One less"]');
+    assert.equal(await evaluate(`document.querySelector('[name=count]').value`), '8');
+    await click('[data-reason=broken]');
+    assert.ok((await text()).includes('Stock changes from 9 to 8'));
+    await clickText('Save new number');
+    await waitFor(`location.pathname === '/shop/inventory/${info.product}'`);
+    passed.push('correction refused after a sale, then saved after counting again');
+
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));
 } finally {

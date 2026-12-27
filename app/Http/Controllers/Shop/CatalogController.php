@@ -71,7 +71,8 @@ class CatalogController extends Controller
         Gate::authorize('view', $product);
         $product->load('category:id,name');
 
-        return Inertia::render('Shop/Products/Show', ['product' => $payload->product($product, true), 'listing' => $this->listing($product), 'permissions' => $this->permissions(), 'mediaAvailable' => $media->available(), 'indexUrl' => route('shop.products.index')]);
+        return Inertia::render('Shop/Products/Show', ['product' => $payload->product($product, true), 'listing' => $this->listing($product), 'correctUrl' => Gate::allows('inventory.correct', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null,
+            'permissions' => $this->permissions(), 'mediaAvailable' => $media->available(), 'indexUrl' => route('shop.products.index')]);
     }
 
     public function label(Product $product, PublicDirectoryQuery $directory): Response

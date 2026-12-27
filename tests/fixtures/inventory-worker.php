@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
@@ -8,9 +9,11 @@ use App\Services\CustomerReturns;
 use App\Services\InventoryService;
 use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
+use App\Services\StockCorrectionService;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -35,6 +38,8 @@ try {
         $app->make(TenantContext::class)->runForUser($actor, function () use ($app, $data, $actor): void {
             if ($data['action'] === 'sale') {
                 $app->make(CashCheckout::class)->post($actor, $data['payload']);
+            } elseif ($data['action'] === 'correct') {
+                $app->make(StockCorrectionService::class)->correct($actor, Product::query()->findOrFail($data['target']), $data['payload']);
             } elseif ($data['action'] === 'refund') {
                 $app->make(CustomerReturns::class)->act($actor, 'post', $data['target'], $data['payload']);
             } elseif ($data['action'] === 'revoke') {
@@ -60,6 +65,8 @@ try {
     echo json_encode(['ok' => true, 'context' => $app->make(TenantContext::class)->get()]);
 } catch (HttpException|ValidationException|ModelNotFoundException $exception) {
     echo json_encode(['ok' => false, 'status' => $exception instanceof HttpException ? $exception->getStatusCode() : ($exception instanceof ValidationException ? 422 : 404), 'context' => $app->make(TenantContext::class)->get()]);
+} catch (HttpResponseException $exception) {
+    echo json_encode(['ok' => false, 'status' => $exception->getResponse()->getStatusCode(), 'context' => $app->make(TenantContext::class)->get()]);
 } catch (RuntimeException $exception) {
     if ($exception->getMessage() !== 'Synthetic inventory failure') {
         throw $exception;

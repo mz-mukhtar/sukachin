@@ -9,6 +9,7 @@ use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryService;
 use App\Services\RetailLedger;
+use App\Services\StockCorrectionService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
@@ -236,6 +237,30 @@ class InventoryConcurrencyTest extends TestCase
     public static function retailRaces(): array
     {
         return array_map(fn ($case) => [$case], ['last', 'retry', 'changed', 'close', 'disable']);
+    }
+
+    public function test_sale_and_stock_correction_of_the_same_product_cannot_both_save(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $product = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        [$sale, $correction] = $this->withinTenant($owner->tenant, function () use ($owner, $product, $session): array {
+            $checkout = app(CashCheckout::class);
+            $cart = ['session' => $session, 'lines' => [['unit' => 'pcs', 'quantity' => '3', 'product_id' => $product->id]]];
+            $seen = app(StockCorrectionService::class)->state($product)['seen'];
+
+            return [
+                ['action' => 'sale', 'actor' => $owner->id, 'payload' => $cart + ['operation_key' => (string) Str::uuid(), 'token' => $checkout->quote($owner, $cart)['token'], 'tender' => '350']],
+                ['action' => 'correct', 'actor' => $owner->id, 'target' => $product->id, 'payload' => ['operation_key' => (string) Str::uuid(), 'count' => '4', 'reason' => 'lost', 'seen' => $seen]],
+            ];
+        });
+
+        $results = $this->race([$sale, $correction]);
+
+        $this->assertCount(1, array_filter($results, fn ($result) => $result['ok']));
+        $this->assertCount(1, array_filter($results, fn ($result) => ($result['status'] ?? null) === 409));
+        $this->assertSame($results[0]['ok'] ? 2000 : 4000, (int) DB::table('inventory_batch_items')->sum('qty_remaining_milli'));
+        $this->assertSame((int) $results[1]['ok'], DB::table('stock_corrections')->count());
     }
 
     public function test_duplicate_receipt_and_operation_key_commit_once(): void

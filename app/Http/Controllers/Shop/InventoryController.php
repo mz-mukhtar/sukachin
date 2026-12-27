@@ -7,8 +7,10 @@ use App\Models\InventoryBatchItem;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\InventoryQuery;
+use App\Services\StockCorrectionService;
 use App\Support\Exact;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -69,7 +71,28 @@ class InventoryController extends Controller
 
         return Inertia::render('Shop/Inventory/StockShow', ['product' => ['name' => $product->name, 'sku' => $product->sku, 'unit' => $product->unit],
             'balance' => ['on_hand' => Exact::quantityText($balance['quantity_milli'], $product->unit), 'available' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'quarantined' => Exact::quantityText($balance['quarantined_milli'], $product->unit), 'legacy_pending' => $balance['legacy_pending']],
-            'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'movementUrl' => route('shop.movements.index', ['product' => $product->id])]);
+            'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'correctUrl' => $this->correctUrl($product), 'movementUrl' => route('shop.movements.index', ['product' => $product->id])]);
+    }
+
+    public function correct(Product $product, StockCorrectionService $corrections): Response
+    {
+        Gate::authorize('inventory.correct', $product);
+        abort_unless(! $product->archived_at && in_array($product->unit, ['pcs', 'kg'], true), 409, 'inventory.invalid_product');
+
+        return Inertia::render('Shop/Inventory/Correct', ['product' => ['name' => $product->name, 'unit' => $product->unit], 'stock' => $corrections->state($product),
+            'action' => route('shop.inventory.correct', $product), 'backUrl' => route('shop.inventory.show', $product)]);
+    }
+
+    public function saveCorrection(Request $request, Product $product, StockCorrectionService $corrections): JsonResponse
+    {
+        Gate::authorize('inventory.correct', $product);
+
+        return response()->json($corrections->correct($request->user(), $product, $request->all()));
+    }
+
+    private function correctUrl(Product $product): ?string
+    {
+        return Gate::allows('inventory.correct', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null;
     }
 
     public function movements(Request $request): Response

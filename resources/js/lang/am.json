@@ -508,7 +508,9 @@
         "lookup_error": "ፍለጋው አልተሳካም። ዳግም ይሞክሩ።",
         "choose_item": "በእያንዳንዱ መስመር የተለየ ንቁ ምርት ይምረጡ።",
         "date_help": "የሚሰራ ቀን ይምረጡ።",
-        "review": "ወጪዎችን ይመልከቱ"
+        "review": "ወጪዎችን ይመልከቱ",
+        "stock_correction": "የክምችት ማስተካከያ",
+        "opening_stock": "የመጀመሪያ ክምችት"
     },
     "owner": {
         "counter": "የሽያጭ ቦታ",
@@ -662,8 +664,8 @@
         "net_cogs": "ከተመላሽ በኋላ የተሸጡ ዕቃዎች ዋጋ",
         "gross_profit": "ጠቅላላ ትርፍ",
         "bridge_cost4": "የወጪ ማጠጋጋት ልዩነት",
-        "after_expenses": "ከሥራ ወጪ በኋላ ከክምችት ማስተካከያ በፊት ትርፍ",
-        "adjustments_pending": "የክምችት ጭማሪ፣ ኪሳራ እና የማስተካከያ ትርፍ የዋጋ ፈቃድ ይጠብቃሉ።",
+        "after_expenses": "ከወጪዎችና ከጠፋ ዕቃ በኋላ ትርፍ",
+        "adjustments_pending": "የጠፋ ወይም የተሰበረ ዕቃ በከፈሉት ዋጋ ከትርፍ ይቀነሳል። የተገኘ ዕቃ እንደ ትርፍ አይቆጠርም።",
         "legacy_excluded": "ያልተረጋገጡ ታሪካዊ መዝገቦች አልተካተቱም።",
         "stock_now": "የአሁኑ ክምችት በመለኪያ",
         "on_hand": "ያለ ብዛት",
@@ -682,6 +684,25 @@
         "below_sell": "የሚሸጡበት",
         "below_sell_before_tax": "የሚሸጡበት፣ ከግብር በፊት",
         "below_paid": "የከፈሉት",
-        "sell_anyway": "ቢሆንም ሽጥ"
+        "sell_anyway": "ቢሆንም ሽጥ",
+        "correct_stock": "ክምችት ያስተካክሉ",
+        "first_stock": "የመጀመሪያ ክምችት",
+        "app_says": "መተግበሪያው የሚለው",
+        "how_many_have": "አሁን ስንት አለዎት?",
+        "how_many_see": "ስንት ይታይዎታል?",
+        "one_less": "አንድ ቀንስ",
+        "one_more": "አንድ ጨምር",
+        "why_different": "ለምን ተለየ?",
+        "reason_broken": "ተሰብሯል",
+        "reason_lost": "ጠፍቷል",
+        "reason_used": "ሱቁ ውስጥ ጥቅም ላይ ውሏል",
+        "reason_miscounted": "በስህተት ተቆጥሯል",
+        "paid_each": "ለእያንዳንዱ የከፈሉት (ብር)",
+        "stock_from_to": "ክምችቱ ከ{{from}} ወደ {{to}} ይቀየራል",
+        "save_count": "አዲሱን ቁጥር አስቀምጥ",
+        "stock_changed": "ይህ ገጽ ክፍት እያለ ክምችቱ ተቀይሯል። እንደገና ይቁጠሩ።",
+        "same_count": "ቁጥሩ አስቀድሞ ትክክል ነው።",
+        "cost_needed": "ለእያንዳንዱ የከፈሉትን ያስገቡ።",
+        "stock_loss": "የጠፋ ወይም የተሰበረ ዕቃ"
     }
 }

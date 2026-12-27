@@ -93,6 +93,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     });
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/inventory/{product}', [InventoryController::class, 'show'])->name('inventory.show');
+    Route::get('/inventory/{product}/correct', [InventoryController::class, 'correct'])->name('inventory.correct');
+    Route::post('/inventory/{product}/correct', [InventoryController::class, 'saveCorrection'])->middleware('throttle:administration.write');
     Route::get('/stock-movements', [InventoryController::class, 'movements'])->name('movements.index');
     Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts.index');
     Route::get('/receipts/create', [ReceiptController::class, 'create'])->name('receipts.create');
