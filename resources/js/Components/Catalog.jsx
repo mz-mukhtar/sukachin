@@ -1,10 +1,9 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
+import { inputClass, buttonClass, quietClass } from './ui';
 
-export const inputClass = 'w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700';
-export const buttonClass = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700 disabled:opacity-50';
-export const quietClass = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-medium text-emerald-950 hover:bg-stone-100 focus:outline-2 focus:outline-emerald-700 disabled:opacity-50';
+export { inputClass, buttonClass, quietClass };
 
 export function Errors({ errors = {} }) {
     const { t } = useTranslation();
@@ -37,7 +36,7 @@ export function Search({ url, filters, children, compact = false }) {
 }
 export function Empty() {
     const { t } = useTranslation();
-    return <p className="my-8 rounded-xl border border-dashed border-stone-300 p-8 text-center text-stone-500">{t('catalogui.empty')}</p>;
+    return <p className="my-8 rounded-2xl border border-dashed border-line p-8 text-center text-stone-500">{t('catalogui.empty')}</p>;
 }
 export function Lifecycle({ record }) {
     const { t } = useTranslation();

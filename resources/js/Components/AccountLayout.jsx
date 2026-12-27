@@ -46,7 +46,7 @@ export default function AccountLayout({ title, children, wide = false }) {
                 {t(taskLabels[link.label] || link.label)}</Link>;
         }
         const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
-        return <div className="workspace min-h-screen bg-[#f4f5ee] text-[#172e26]">
+        return <div className="workspace min-h-screen bg-page text-ink">
             <Head title={t(title)} />
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
             <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-stone-200 bg-white px-4 py-4 lg:flex">
@@ -90,7 +90,7 @@ export default function AccountLayout({ title, children, wide = false }) {
         const path = page.url.split('?')[0];
         const tabs = <nav aria-label={t('adminui.navigation')} className="flex flex-wrap gap-1">{sections.map(([url,label])=>
             <Link key={url} href={url} aria-current={path===url || (url==='/platform/shops' && path.startsWith(url+'/'))?'page':undefined} className="workspace-tab">{t(label)}</Link>)}</nav>;
-        return <div className="workspace min-h-screen bg-[#f4f5ee] text-[#172e26]">
+        return <div className="workspace min-h-screen bg-page text-ink">
             <Head title={t(title)}/>
             <a href="#main-content" className="sr-only focus:not-sr-only">{t('catalogui.skip')}</a>
             <header className="border-b border-stone-300 bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:px-8">
