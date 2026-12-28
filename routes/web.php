@@ -12,6 +12,8 @@ use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CatalogImportController;
 use App\Http\Controllers\Shop\DirectoryResourceController;
 use App\Http\Controllers\Shop\InventoryController;
+use App\Http\Controllers\Shop\MoneyController;
+use App\Http\Controllers\Shop\PaymentController;
 use App\Http\Controllers\Shop\PortalController;
 use App\Http\Controllers\Shop\ReceiptController;
 use App\Http\Controllers\Shop\ReturnsController;
@@ -82,6 +84,17 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::get('/reports', 'reports')->name('reports.index');
         Route::get('/reports/export', 'reports')->name('reports.export');
     });
+    Route::prefix('payments')->name('payments.')->controller(PaymentController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/checkers', 'checkers')->name('checkers');
+        Route::get('/{sale}', 'show')->whereNumber('sale')->name('show');
+        Route::get('/{sale}/photo', 'photo')->whereNumber('sale')->name('photo');
+        Route::post('/{sale}/photo', 'upload')->whereNumber('sale')->name('upload');
+        Route::post('/{sale}/check', 'check')->whereNumber('sale')->name('check');
+        Route::post('/{sale}/resolve', 'resolve')->whereNumber('sale')->name('resolve');
+    });
+    Route::get('/money', [MoneyController::class, 'index'])->name('money.index');
+    Route::post('/money/owner/{id?}', [MoneyController::class, 'owner'])->whereNumber('id')->name('money.owner');
     Route::prefix('sales')->name('sales.')->controller(SalesController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('/lookup', 'lookup')->name('lookup');

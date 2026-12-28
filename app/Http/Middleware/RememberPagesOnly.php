@@ -19,7 +19,7 @@ class RememberPagesOnly extends StartSession
     protected function storeCurrentUrl(Request $request, $session): void
     {
         if (! $request->isMethod('GET') || ! $request->route() instanceof Route || $request->prefetch() || $request->isPrecognitive()
-            || $request->routeIs('shop.products.thumb', 'shop.products.image', 'public.product-image', '*.export', '*.template')
+            || $request->routeIs('shop.products.thumb', 'shop.products.image', 'public.product-image', 'shop.payments.photo', '*.export', '*.template')
             || (! $request->header('X-Inertia') && ($request->ajax() || $request->expectsJson()))) {
             return;
         }

@@ -49,21 +49,21 @@ No dates are set yet. Add them when you know who will work on it.
 - [x] One question to start the day
 - [x] A receipt with the shop name, phone, seller, local time, a short number and “This is not a tax receipt”
 - [x] Share or print the receipt
-- [ ] Search past sales by date, amount and payment type
+- [x] Search past sales by date, amount and payment type
 - [x] Make the price check faster. Eight items needed 69 database questions
 - [ ] Watch one or two real sellers use it before you build the rest
 
 ## Phase 4: Payments and cash
 
-- [ ] Cash, telebirr or bank on every sale
-- [ ] A photo of the customer’s payment screen, and their phone number if they give it
-- [ ] A sale without a photo stays on the check list
-- [ ] Check the money: arrived, or a problem
-- [ ] When money did not arrive: it came late, they paid again, the goods came back, or the money is lost
-- [ ] Refunds that match how the customer paid
-- [ ] Money out in one step, for expenses and for what the owner takes
-- [ ] The closing sum shows sales, refunds and money taken out
-- [ ] Payment photos are private. Only the owner and allowed staff can open them
+- [x] Cash, telebirr or bank on every sale
+- [x] A photo of the customer’s payment screen, and their phone number if they give it
+- [x] A sale without a photo stays on the check list
+- [x] Check the money: arrived, or a problem
+- [x] When money did not arrive: it came late, they paid again, the goods came back, or the money is lost
+- [x] Refunds that match how the customer paid
+- [x] Money out in one step, for expenses and for what the owner takes
+- [x] The closing sum shows sales, refunds and money taken out
+- [x] Payment photos are private. Only the owner and allowed staff can open them
 
 ## Phase 5: Work without internet
 

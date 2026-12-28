@@ -99,7 +99,10 @@ class OwnerReports
             $all = $this->during('sales', 'sold_at', $period);
             $legacy = (clone $all)->whereNull('policy_version')->exists();
             $sold = $all->where('policy_version', Exact::POLICY)->whereIn('id', $this->results($period, 'sale.post'));
-            $returned = $this->during('customer_returns', 'posted_at', $period)->where('status', 'posted')->whereIn('id', $this->results($period, 'returns.post'));
+            // Refunds, and sales undone because the goods came back instead of the money.
+            $takenBack = $this->ledger->table('payment_events')->whereNotNull('return_id')->where('operation_id', '<=', $period['last'])->select('return_id');
+            $returned = $this->during('customer_returns', 'posted_at', $period)->where('status', 'posted')
+                ->where(fn (Builder $query) => $query->whereIn('id', $this->results($period, 'returns.post'))->orWhereIn('id', $takenBack));
             $gross = (int) (clone $sold)->sum('total_minor');
             $refund = (int) (clone $returned)->sum('refund_minor');
             $tax = (int) (clone $sold)->sum('tax_amount_minor') - (int) (clone $returned)->sum('tax_minor');
@@ -108,6 +111,10 @@ class OwnerReports
             $closed = $this->during('cash_sessions', 'closed_at', $period)->whereIn('id', $this->results($period, 'cash.close'));
             $totals = ['gross' => $gross, 'refunds' => $refund, 'after_refunds' => $gross - $refund, 'net_tax' => $tax, 'net_sales' => $net, 'retained' => (int) (clone $cash)->where('kind', 'sale')->sum('amount_minor'),
                 'cash_after_refunds' => (int) (clone $cash)->whereIn('kind', ['sale', 'refund'])->sum('amount_minor'), 'variance' => (int) (clone $closed)->sum('variance_minor')];
+            foreach (['telebirr', 'bank'] as $method) {
+                $totals['sales_'.$method] = (int) (clone $sold)->whereIn('id', $this->ledger->table('sale_payments')->where('method', $method)->select('sale_id'))->sum('total_minor');
+            }
+            $totals['sales_cash'] = $gross - $totals['sales_telebirr'] - $totals['sales_bank'];
             if ($cost) {
                 $cogs = (int) (clone $sold)->sum('total_cogs_minor') - (int) (clone $returned)->sum('reversed_cogs_minor');
                 $totals += ['net_cogs' => $cogs, 'gross_profit' => $net - $cogs];
@@ -121,14 +128,19 @@ class OwnerReports
         if ($cost && ($inventory || $finance)) {
             $totals['stock_loss'] = (int) $this->during('stock_corrections', 'created_at', $period)->whereIn('id', $this->results($period, 'stock.correct'))->sum('loss_minor');
         }
+        if ($cost || $finance) {
+            $totals['money_lost'] = (int) $this->during('payment_events', 'created_at', $period)->where('event', 'lost')->where('operation_id', '<=', $period['last'])->sum('amount_minor');
+        }
         if ($finance) {
+            $draws = $this->during('owner_draws', 'posted_at', $period)->whereIn('id', $this->results($period, 'money.owner', 'money.owner_reverse'));
+            $totals['owner_took'] = (int) (clone $draws)->whereNull('reversal_of')->sum('amount_minor') - (int) (clone $draws)->whereNotNull('reversal_of')->sum('amount_minor');
             $expenses = $this->ledger->table('expenses')->whereBetween('expense_date', [$period['from'], $period['to']]);
             $legacy = $legacy || (clone $expenses)->whereNull('policy_version')->exists();
             $expenses->whereNotNull('policy_version')->whereIn('id', $this->results($period, 'expense.record', 'expense.reverse'));
             $netExpenses = (int) (clone $expenses)->whereNull('reversal_of')->sum('amount_minor') - (int) (clone $expenses)->whereNotNull('reversal_of')->sum('amount_minor');
             $totals['expenses'] = $netExpenses;
             if (isset($totals['gross_profit'])) {
-                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses - ($totals['stock_loss'] ?? 0);
+                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses - ($totals['stock_loss'] ?? 0) - ($totals['money_lost'] ?? 0);
             }
             $expenseRows = (clone $expenses)->selectRaw("id,title AS label,posted_at AS moment,CASE WHEN reversal_of IS NULL THEN amount_minor ELSE -amount_minor END AS amount,'expense' AS kind");
             $records = $records ? $records->unionAll($expenseRows) : $expenseRows;

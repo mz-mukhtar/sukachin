@@ -19,7 +19,6 @@ class ReturnValuation
     public function quote(int $saleId, array $data): array
     {
         $sale = $this->ledger->table('sales')->where('policy_version', Exact::POLICY)->where('currency', 'ETB')->find($saleId) ?? abort(404);
-        $payment = $this->ledger->table('cash_payments')->where('sale_id', $saleId)->firstOrFail();
         $lines = $this->ledger->table('sale_lines')->where('sale_id', $saleId)->get()->keyBy('id');
         $allocated = $used = $slices = [];
         $refund = $tax = $cogs = $restored = 0;
@@ -85,7 +84,7 @@ class ReturnValuation
             abort_if($remaining, 409, 'retail.return_limit');
         }
         $priorRefund = (int) $this->ledger->table('customer_returns')->where('sale_id', $sale->id)->where('status', 'posted')->sum('refund_minor');
-        abort_if($priorRefund + $refund > $payment->retained_minor, 409, 'retail.return_limit');
+        abort_if($priorRefund + $refund > $sale->total_minor, 409, 'retail.return_limit');
 
         return compact('slices', 'refund', 'tax', 'cogs') + ['bridge' => $cogs * 100 - $restored];
     }

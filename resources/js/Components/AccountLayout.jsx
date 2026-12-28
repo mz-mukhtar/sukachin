@@ -39,7 +39,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
             ['owner.counter', ['retail.sales','retail.returns']],
             ['owner.stock', ['inventory.title','catalogui.products','catalogui.categories','catalogui.suppliers']],
             ['owner.people', ['retail.customers','adminui.staff']],
-            ['owner.money', ['retail.reports','retail.expenses']],
+            ['owner.money', ['pay.check_title','pay.money_out','retail.reports','retail.expenses']],
             ['adminui.settings', ['adminui.settings']],
         ];
         const has = label => navigation.some(link => link.label === label);

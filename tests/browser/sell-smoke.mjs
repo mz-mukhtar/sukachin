@@ -72,7 +72,7 @@ async function screen(name) {
     for (const locale of ['am', 'om', 'en']) {
         await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
-        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
+        assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]|pay\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }
     screens.push(name);
 }
@@ -126,7 +126,7 @@ try {
     // The reply to a checkout is lost: the same sale is recovered, not sold again.
     await click('[data-new-sale]'); await waitFor(`document.querySelector('[data-product]')`);
     await add('Sell soap'); await settled('45.00'); await click('[data-sell]'); await waitFor(`document.querySelector('[data-complete]')`);
-    await click('[aria-pressed="false"]');
+    await click('fieldset [aria-pressed="false"]');
     await evaluate(`(()=>{const real=window.fetch;window.fetch=async(path,options)=>{const response=await real(path,options);if(String(path).includes('/shop/sales/checkout')){window.fetch=real;throw new TypeError('lost');}return response;};})()`);
     await click('[data-complete]');
     await waitFor(`document.body.innerText.includes('Check if the sale was saved')`);
@@ -409,6 +409,96 @@ try {
         await screen('Receipt with tax added');
     });
     assert.deepEqual(failed, []);
+
+    // telebirr and bank: a photo of the customer's screen, and every way of not getting one.
+    await evaluate('sessionStorage.clear()');
+    await locale('en');
+    const picturePath = `${root}/payment.jpg`, brokenPath = `${root}/broken-payment.jpg`;
+    execFileSync('magick', ['-size', '900x1600', 'xc:#2e7d46', picturePath]);
+    await writeFile(brokenPath, 'not a picture');
+    const startSale = async (name, method) => {
+        await navigate('/shop/sales', '[data-product]'); await add(name);
+        await waitFor(`document.querySelector('[data-sell]:not([disabled])')`); await click('[data-sell]');
+        await waitFor(`document.querySelector('[data-method="cash"][aria-pressed="true"]')`);
+        await click(`[data-method="${method}"]`); await waitFor(`document.querySelector('[name=payment_photo]')`);
+        assert.equal(await evaluate(`!!document.querySelector('[data-change]')`), false, 'no change for telebirr or bank');
+    };
+    const completeText = () => evaluate(`document.querySelector('[data-complete]').textContent`);
+    const finish = async () => { await click('[data-complete]'); await waitFor(`document.querySelector('[data-done]')`); };
+    const doneText = () => evaluate(`document.querySelector('[data-done]').innerText`);
+    const next = async () => { await click('[data-new-sale]'); await waitFor(`document.querySelector('[data-product]')`); };
+
+    await startSale('Sell soap', 'telebirr');
+    assert.equal(await completeText(), 'Save without photo');
+    await attach('[name=payment_photo]', picturePath);
+    await waitFor(`document.querySelector('[data-preview]')?.naturalWidth > 0`);
+    assert.equal(await completeText(), 'Complete sale');
+    assert.ok((await text()).includes('Take again'));
+    await screen('Pay by telebirr');
+    await fill('[name=phone]', '0911000000');
+    await finish();
+    assert.ok((await doneText()).includes('telebirr') && (await doneText()).includes('Saved'));
+    await screen('telebirr finished');
+    await next();
+    passed.push('telebirr sale with a previewed photo');
+
+    await startSale('Sell tea', 'bank');
+    await attach('[name=payment_photo]', brokenPath);
+    await waitFor(`document.body.innerText.includes('could not be read')`);
+    assert.equal(await completeText(), 'Save without photo');
+    await screen('Photo unreadable');
+    await finish();
+    assert.ok((await doneText()).includes('No photo'));
+    await attach('[name=payment_photo]', picturePath);
+    await waitFor(`document.querySelector('[data-done]').innerText.includes('Saved')`);
+    await next();
+    passed.push('unreadable photo: saved as No photo, added afterwards');
+
+    await startSale('Sell tea', 'telebirr');
+    await attach('[name=payment_photo]', picturePath);
+    await waitFor(`document.querySelector('[data-preview]')`);
+    await evaluate(`(()=>{const real=window.fetch;window.fetch=(path,options)=>String(path).endsWith('/photo')?Promise.reject(new TypeError('offline')):real(path,options);})()`);
+    await finish();
+    assert.ok((await doneText()).includes('but the photo was not') && (await doneText()).includes('No photo'));
+    await screen('Photo not sent');
+    passed.push('photo that will not send never loses the sale');
+
+    // Check the money.
+    await navigate('/shop/payments', '[data-payment]');
+    await screen('Check the money');
+    const rows = () => evaluate(`[...document.querySelectorAll('[data-payment]')].map(row => row.innerText)`);
+    assert.equal((await rows()).filter(row => row.includes('No photo')).length, 1);
+    const openRow = async words => { await navigate('/shop/payments', '[data-payment]'); await evaluate(`[...document.querySelectorAll('[data-payment]')].find(row => row.innerText.includes(${JSON.stringify(words)})).querySelector('a').click()`); await waitFor(`location.pathname.startsWith('/shop/payments/')`); };
+    const press = label => evaluate(`[...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${JSON.stringify(label)}).click()`);
+    await openRow('Sell soap');
+    await waitFor(`document.querySelector('[data-payment-photo]')?.naturalWidth > 0`);
+    await screen('Payment photo');
+    await press('Yes, it arrived');
+    await waitFor(`document.querySelector('main').innerText.includes('Arrived') && !document.body.innerText.includes('Yes, it arrived')`);
+    await openRow('No photo');
+    await press('No, a problem');
+    await waitFor(`document.querySelector('[data-outcome="paid"]')`);
+    await screen('Money did not arrive');
+    await click('[data-outcome="paid"]'); await click('[data-method="cash"]');
+    await evaluate(`(()=>{const select=document.querySelector('main select'); if (select) select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await press('Done');
+    await waitFor(`document.querySelector('main').innerText.includes('Arrived')`);
+    passed.push('money checked: arrived, and a problem paid again in cash');
+
+    await navigate('/shop/sales/history', '[data-sale]');
+    await click('[data-filter="telebirr"]');
+    await waitFor(`location.search.includes('method=telebirr') && [...document.querySelectorAll('[data-sale]')].every(row => row.innerText.includes('telebirr'))`);
+    await screen('Past sales by payment');
+    await navigate('/shop/sales/cash', 'main details');
+    await evaluate(`[...document.querySelectorAll('main details')].forEach(box => box.open = true)`);
+    const expected = await evaluate(`document.querySelector('[data-sum="expected"]').lastElementChild.textContent.replace(' ETB', '')`);
+    await evaluate(`(()=>{const form=[...document.querySelectorAll('main form')].find(item => item.querySelector('button').textContent === 'Close cash box'); form.querySelector('[name=amount]').id='counted';})()`);
+    await fill('#counted', expected.replaceAll(',', ''));
+    await waitFor(`document.querySelector('[data-difference]')?.textContent === 'It matches'`);
+    await screen('Close cash box');
+    await navigate('/shop/money', 'main [name=amount]');
+    await screen('Money out form');
+    passed.push('payment filter, closing sum and money out fit at 360');
 
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));

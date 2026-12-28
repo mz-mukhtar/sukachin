@@ -2,7 +2,7 @@ import { group, unitName } from '../../../format';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { ActionForm, Field, send, buttonClass, inputClass } from '../../../Components/Retail';
+import { ActionForm, Field, send, uploadPhoto, buttonClass, inputClass } from '../../../Components/Retail';
 import SellCart from '../../../Components/SellCart';
 import SellPay, { SellDone } from '../../../Components/SellPay';
 import StartDay from '../../../Components/StartDay';
@@ -38,6 +38,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     const [view, setView] = useState(() => draft.done ? 'done' : draft.pending ? 'pay' : 'sell');
     const [search, setSearch] = useState(''), [category, setCategory] = useState(null), [shown, setShown] = useState(PAGE);
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
+    const [photo, setPhoto] = useState(null);
     const running = useRef(false), alert = useRef(null), searchBox = useRef(null), typing = useRef(false);
     // Coming back from a camera that would not open, the person lands in the search box.
     useEffect(() => { if (view === 'sell' && typing.current) { typing.current = false; searchBox.current?.focus(); } }, [view]);
@@ -63,7 +64,8 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
 
     function goToPayment() {
         if (!ready) return;
-        if (!quote.belowCost.length) setDraft(previous => ({ ...previous, tender: '' }));
+        // Cash is chosen already, so a cash sale takes the same taps as before there was a choice.
+        if (!quote.belowCost.length) { setDraft(previous => ({ ...previous, tender: '', method: 'cash', phone: '' })); setPhoto(null); }
         setView(quote.belowCost.length ? 'cart' : 'pay');
         window.scrollTo(0, 0);
     }
@@ -83,11 +85,19 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
         if (running.current || (!draft.pending && !quote.token)) return;
         running.current = true; setBusy(true); setError('');
         try {
-            const payload = draft.pending || { ...cartPayload(session, draft), tender: draft.tender.replace(/,/g, '').trim() || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
+            const method = draft.method || 'cash';
+            const payload = draft.pending || { ...cartPayload(session, draft), method, phone: method === 'cash' ? null : draft.phone || null,
+                tender: (method === 'cash' && draft.tender.replace(/,/g, '').trim()) || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
             const pending = { ...draft, pending: payload, reviewedTotal: quote.total || draft.reviewedTotal };
             sessionStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
             const result = await send('/shop/sales/checkout', payload);
-            const done = { rows: [], tender: '', done: { number: result.number, total: result.total, change: result.change, receipt: result.receipt, replay: result.replay } };
+            // The sale is saved first; a photo that will not send never loses it.
+            let picture = 'none';
+            if (result.method !== 'cash' && photo) {
+                try { await uploadPhoto(result.id, photo, crypto.randomUUID()); picture = 'saved'; }
+                catch { picture = 'failed'; }
+            }
+            const done = { rows: [], tender: '', done: { id: result.id, method: result.method, photo: picture, number: result.number, total: result.total, change: result.change, receipt: result.receipt, replay: result.replay } };
             sessionStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); window.scrollTo(0, 0);
         } catch (caught) {
             if (caught.status && caught.status < 500 && caught.message !== 'inventory.key_conflict') {
@@ -109,10 +119,19 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     </div>;
 
     if (view === 'done' && draft.done) {
-        return <SellDone sale={draft.done} onNew={() => { cart.clear(); setView('sell'); setSearch(''); setCategory(null); router.reload({ only: ['catalog'] }); }} />;
+        const keep = picture => setDraft(previous => ({ ...previous, done: { ...previous.done, photo: picture } }));
+        const addLater = async file => {
+            if (!file) return;
+            try { await uploadPhoto(draft.done.id, file, crypto.randomUUID()); keep('saved'); }
+            catch { keep('failed'); }
+        };
+
+        return <SellDone sale={draft.done} onPhoto={addLater} onNew={() => { cart.clear(); setPhoto(null); setView('sell'); setSearch(''); setCategory(null); router.reload({ only: ['catalog'] }); }} />;
     }
     if (view === 'pay' && (draft.rows.length || draft.pending)) {
         return <SellPay total={draft.pending ? draft.reviewedTotal : quote.total} count={draft.pending ? 0 : count} tax={quote.tax} tender={draft.pending ? draft.pending.tender : draft.tender}
+            method={(draft.pending ? draft.pending.method : draft.method) || 'cash'} onMethod={method => setDraft(previous => ({ ...previous, method }))}
+            photo={photo} onPhoto={setPhoto} phone={draft.phone || ''} onPhone={phone => setDraft(previous => ({ ...previous, phone }))}
             onTender={tender => setDraft(previous => ({ ...previous, tender }))} pending={!!draft.pending} busy={busy} ready={ready} onBack={() => setView('sell')} onComplete={complete}>
             {problemMessage}
         </SellPay>;

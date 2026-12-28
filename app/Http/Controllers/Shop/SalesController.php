@@ -11,6 +11,7 @@ use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryQuery;
 use App\Services\OwnerReports;
+use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\SellScreenQuery;
 use App\Support\Exact;
@@ -50,15 +51,33 @@ class SalesController extends Controller
         ['can' => $can, 'history' => $history, 'cash' => $cash, 'own' => $own, 'sessions' => $sessions] = $this->counter($actor, $ledger);
         $drawers = $cash ? $sessions->select(['id', 'till_id', 'user_id', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])
             ->selectSub($ledger->table('cash_tills')->select('name')->whereColumn('id', 'cash_sessions.till_id'), 'till_name')
-            ->latest('id')->simplePaginate(15, ['*'], 'sessions')->through(fn ($s) => [...(array) $s, 'balance' => Exact::format($s->closed_at ? $s->expected_minor : $ledger->expected($s->id), 2)]) : null;
+            ->latest('id')->simplePaginate(15, ['*'], 'sessions')->through(fn ($s) => [...(array) $s, 'balance' => Exact::format($s->closed_at ? $s->expected_minor : $ledger->expected($s->id), 2), 'sum' => $this->sums($ledger, (int) $s->id)]) : null;
 
         return Inertia::render('Shop/Sales/CashBox', [
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant),
             'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
-            'canMove' => $can('cash.move'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
+            'canMove' => $can('cash.move'), 'canMoneyOut' => $can('expenses.record') || $can('money.owner_take'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
             'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString()->through(fn (Sale $sale): array => ['id' => $sale->id,
                 'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no, 'total_minor' => $sale->getAttribute('total_minor')]) : null,
         ]);
+    }
+
+    /**
+     * The closing sum of one box, and apart from it what was paid into telebirr or the bank while it was open.
+     *
+     * @return array<string, int>
+     */
+    private function sums(RetailLedger $ledger, int $session): array
+    {
+        $kinds = $ledger->table('cash_entries')->where('session_id', $session)->groupBy('kind')->selectRaw('kind, SUM(amount_minor) AS total')->pluck('total', 'kind');
+        $of = fn (string ...$names): int => array_sum(array_map(fn (string $name): int => (int) ($kinds[$name] ?? 0), $names));
+        $sales = $ledger->table('sales')->where('session_id', $session)->select('id');
+        $sent = fn (string $method): int => (int) $ledger->table('sale_payments')->where('method', $method)->whereIn('sale_id', clone $sales)
+            ->where(fn ($query) => $query->whereNull('outcome')->orWhereNotIn('outcome', ['lost', 'returned']))->sum('amount_minor')
+            - (int) $ledger->table('customer_returns')->where('paid_by', $method)->where('money_returned', true)->where('status', 'posted')->whereIn('sale_id', clone $sales)->sum('refund_minor');
+
+        return ['opening' => $of('opening'), 'sales' => $of('sale'), 'added' => $of('cash.in'), 'refunds' => -$of('refund'), 'expenses' => -$of('expense', 'expense.reversal'),
+            'owner' => -$of('owner', 'owner.reversal'), 'paid_out' => -$of('cash.out'), 'expected' => (int) $kinds->sum(), 'telebirr' => $sent('telebirr'), 'bank' => $sent('bank')];
     }
 
     /** @return array{can: Closure, history: bool, cash: bool, own: ?object, sessions: Builder} */
@@ -119,10 +138,11 @@ class SalesController extends Controller
         $result = $checkout->post($request->user(), $request->all());
         $sale = Sale::query()->findOrFail($result['id']);
         $change = DB::table('cash_payments')->where('tenant_id', $sale->tenant_id)->where('sale_id', $sale->id)->value('change_minor');
+        $method = app(PaymentService::class)->methodOf($sale->id);
 
         return response()->json($result + ['receipt' => route('shop.sales.receipt', $sale->id),
             'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no,
-            'total' => Exact::format((int) $sale->getAttribute('total_minor'), 2), 'change' => Exact::format((int) $change, 2)]);
+            'total' => Exact::format((int) $sale->getAttribute('total_minor'), 2), 'change' => Exact::format((int) $change, 2), 'method' => $method]);
     }
 
     public function drawer(Request $request, string $action, RetailLedger $ledger): JsonResponse
@@ -175,7 +195,7 @@ class SalesController extends Controller
         if (is_string($amount = $request->query('amount'))) {
             $request->merge(['amount' => str_replace(',', '', $amount) ?: null]);
         }
-        $rules = Validator::make($request->all(), ['date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
+        $rules = Validator::make($request->all(), ['method' => 'nullable|string|in:'.implode(',', PaymentService::METHODS), 'date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
         if ($rules->fails()) {
             // Said outright, so a wrong search typed into the address bar cannot bounce between pages.
             throw (new ValidationException($rules))->redirectTo(route('shop.sales.history'));
@@ -187,20 +207,38 @@ class SalesController extends Controller
             ->when($actor->role === 'cashier', fn ($query) => $query->where('user_id', $actor->id))
             ->when($day, fn ($query) => $query->where('sold_at', '>=', $day->utc()->toDateTimeString())->where('sold_at', '<', $day->addDay()->utc()->toDateTimeString()))
             ->when($filters['amount'] ?? null, fn ($query, string $amount) => $query->where('total_minor', $ledger->money($amount)))
+            // Sales from before there was a choice have no payment row and are cash.
+            ->when($filters['method'] ?? null, fn ($query, string $method) => $method === 'cash'
+                ? $query->whereNotIn('id', $ledger->table('sale_payments')->where('method', '!=', 'cash')->select('sale_id'))
+                : $query->whereIn('id', $ledger->table('sale_payments')->where('method', $method)->select('sale_id')))
             ->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString();
         $lines = $ledger->table('sale_lines')->whereIn('sale_id', $sales->getCollection()->modelKeys())->orderBy('id')->get(['sale_id', 'description'])->groupBy('sale_id');
         $refunds = $this->refunded($ledger, $sales->getCollection()->modelKeys());
+        $payments = $ledger->table('sale_payments')->whereIn('sale_id', $sales->getCollection()->modelKeys())->get(['sale_id', 'method', 'outcome'])->keyBy('sale_id');
 
         return Inertia::render('Shop/Sales/History', [
-            'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? ''],
-            'sales' => $sales->through(function (Sale $sale) use ($lines, $refunds): array {
+            'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? '', 'method' => $filters['method'] ?? ''],
+            'sales' => $sales->through(function (Sale $sale) use ($lines, $refunds, $payments): array {
                 $names = $lines->get($sale->id)?->pluck('description') ?? collect();
                 [$date, $time] = explode(' ', Sale::localTime($sale->getRawOriginal('sold_at')));
 
                 return ['id' => $sale->id, 'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no,
-                    'day' => $date, 'time' => $time, 'items' => $names->take(3)->implode(', '), 'more' => max(0, $names->count() - 3), 'total_minor' => (int) $sale->getAttribute('total_minor'), 'refunded_minor' => $refunds[$sale->id] ?? 0];
+                    'day' => $date, 'time' => $time, 'items' => $names->take(3)->implode(', '), 'more' => max(0, $names->count() - 3), 'total_minor' => (int) $sale->getAttribute('total_minor'), 'refunded_minor' => $refunds[$sale->id] ?? 0,
+                    'method' => $payments->get($sale->id)?->method ?? 'cash', 'outcome' => $payments->get($sale->id)?->outcome];
             }),
         ]);
+    }
+
+    /** @return array{method: string, status: ?string, outcome: ?string, tender_minor: int, change_minor: int} */
+    private function paymentOf(RetailLedger $ledger, Sale $sale): array
+    {
+        $payment = $ledger->table('sale_payments')->where('sale_id', $sale->id)->first(['method', 'status', 'outcome']);
+        $cash = $ledger->table('cash_payments')->where('sale_id', $sale->id)->first(['tender_minor', 'change_minor']);
+        // An old sale has no payment row and must still have its cash record.
+        abort_unless($payment || $cash, 404);
+
+        return ['method' => $payment->method ?? 'cash', 'status' => $payment?->status, 'outcome' => $payment?->outcome,
+            'tender_minor' => (int) ($cash->tender_minor ?? $sale->getAttribute('total_minor')), 'change_minor' => (int) ($cash->change_minor ?? 0)];
     }
 
     /**
@@ -211,7 +249,8 @@ class SalesController extends Controller
      */
     private function refunded(RetailLedger $ledger, array $sales): array
     {
-        return $ledger->table('customer_returns')->whereIn('sale_id', $sales)->where('status', 'posted')->groupBy('sale_id')
+        return $ledger->table('customer_returns')->whereIn('sale_id', $sales)->where('status', 'posted')
+            ->where(fn ($query) => $query->whereNull('money_returned')->orWhere('money_returned', true))->groupBy('sale_id')
             ->selectRaw('sale_id, SUM(refund_minor) AS refunded')->pluck('refunded', 'sale_id')->map(fn (mixed $minor): int => (int) $minor)->all();
     }
 
@@ -236,7 +275,9 @@ class SalesController extends Controller
                 'refunded_minor' => $this->refunded($ledger, [$sale->id])[$sale->id] ?? 0, 'tax_amount_minor' => (int) $sale->getAttribute('tax_amount_minor'),
                 'tax_rate' => (int) $sale->getAttribute('tax_rate_percent4') / 10000, 'tax_inclusive' => (bool) $sale->tax_inclusive],
             'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'net_minor', 'line_total_minor']),
-            'payment' => $ledger->table('cash_payments')->where('sale_id', $id)->firstOrFail(['tender_minor', 'change_minor']),
+            'payment' => $this->paymentOf($ledger, $sale),
+            'canAddPhoto' => app(PaymentService::class)->canAddPhoto($request->user(), $sale),
+            'hasPhoto' => app(PaymentService::class)->photoPath($sale->id) !== null,
         ]);
     }
 }

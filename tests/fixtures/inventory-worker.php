@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\Product;
+use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryService;
+use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
 use App\Services\StockCorrectionService;
@@ -38,6 +40,8 @@ try {
         $app->make(TenantContext::class)->runForUser($actor, function () use ($app, $data, $actor): void {
             if ($data['action'] === 'sale') {
                 $app->make(CashCheckout::class)->post($actor, $data['payload']);
+            } elseif ($data['action'] === 'check') {
+                $app->make(PaymentService::class)->mark($actor, Sale::query()->findOrFail($data['target']), $data['key'], $data['answer']);
             } elseif ($data['action'] === 'correct') {
                 $app->make(StockCorrectionService::class)->correct($actor, Product::query()->findOrFail($data['target']), $data['payload']);
             } elseif ($data['action'] === 'refund') {

@@ -197,22 +197,30 @@ class CashCheckout
 
     public function post(User $actor, array $input): array
     {
-        $data = Validator::make($input, ['token' => 'required|string|size:64', 'operation_key' => 'required|uuid', 'tender' => 'required|string|max:22'])->validate();
+        $data = Validator::make($input, ['token' => 'required|string|size:64', 'operation_key' => 'required|uuid', 'tender' => 'required|string|max:22',
+            'method' => 'nullable|string|in:'.implode(',', PaymentService::METHODS), 'phone' => 'nullable|string|max:20'])->validate();
+        $method = $data['method'] ?? 'cash';
+        $phone = $method === 'cash' ? null : ($data['phone'] ?? null);
         $cart = $this->cart($input);
         $tender = $this->ledger->money($data['tender']);
 
-        return $this->ledger->run($actor, 'sale.post', $data['operation_key'], [$cart, $tender, $data['token']], function (User $user, Tenant $tenant, bool $replay): void {
+        // A cash sale keeps the same meaning as before, so a checkout waiting from before an update still matches.
+        $meaning = [$cart, $tender, $data['token'], ...($method === 'cash' ? [] : [$method, $phone])];
+
+        return $this->ledger->run($actor, 'sale.post', $data['operation_key'], $meaning, function (User $user, Tenant $tenant, bool $replay): void {
             abort_unless($this->ledger->access->allows($user, $replay ? 'sales.view' : 'sales.create', $this->ledger->scope($user)), 403);
             abort_unless($this->ledger->access->allows($user, 'sales.view', $this->ledger->scope($user)), 403);
-        }, function (User $user, Tenant $tenant, int $operation) use ($cart, $data, $tender): int {
+        }, function (User $user, Tenant $tenant, int $operation) use ($cart, $data, $tender, $method, $phone): int {
             $quote = $this->calculate($user, $tenant, $cart, true);
             abort_if($quote['unconfirmed'] !== [], 409, 'retail.reprice');
             abort_unless(hash_equals($this->signature($user, $quote), $data['token']), 409, 'retail.reprice');
             abort_if($tender < $quote['total'], 422, 'retail.tender_short');
+            // telebirr and bank money is sent for the exact sum; there is no change to give.
+            abort_if($method !== 'cash' && $tender !== $quote['total'], 422, 'retail.exact_total');
             $common = ['tenant_id' => $tenant->id, 'policy_version' => Exact::POLICY];
             // The tenant lock held by the ledger makes the next number safe to read.
             $number = 1 + (int) $this->ledger->table('sales')->lockForUpdate()->max('receipt_no');
-            $sale = DB::table('sales')->insertGetId($common + ['receipt_no' => $number, 'customer_id' => $cart['customer_id'], 'customer_type' => $cart['customer_id'] ? 'registered' : 'walk_in', 'user_id' => $user->id, 'session_id' => $cart['session'], 'currency' => 'ETB', 'sold_at' => now('UTC'), 'reference_no' => 'S-'.Str::ulid(),
+            $sale = DB::table('sales')->insertGetId($common + ['receipt_no' => $number, 'payment_method' => $method === 'cash' ? 'cash' : 'mobile_money', 'customer_id' => $cart['customer_id'], 'customer_type' => $cart['customer_id'] ? 'registered' : 'walk_in', 'user_id' => $user->id, 'session_id' => $cart['session'], 'currency' => 'ETB', 'sold_at' => now('UTC'), 'reference_no' => 'S-'.Str::ulid(),
                 'tax_mode' => $quote['tax_label'], 'tax_rate_percent4' => $quote['rate'], 'tax_inclusive' => $quote['mode'] === 'included', 'subtotal_minor' => $quote['net'],
                 'tax_amount_minor' => $quote['tax'], 'discount_amount_minor' => $quote['discount'], 'total_minor' => $quote['total'], 'total_cogs_minor' => $quote['cogs'], 'gross_profit_minor' => $quote['net'] - $quote['cogs']]);
             foreach ($quote['lines'] as $line) {
@@ -240,8 +248,12 @@ class CashCheckout
                 $this->activity->record($user, (int) $tenant->id, 'sale.below_cost', ['lines' => array_map(fn (array $line): array => ['product_id' => $line['product_id'], 'name' => $line['name'],
                     'quantity_milli' => $line['qty'], 'price_minor' => $line['price'], 'net_minor' => $line['net'], 'cost_minor' => $line['cogs_minor']], $belowCost)], 'sale', $sale);
             }
-            $entry = $this->ledger->entry($user, $cart['session'], $operation, 'sale', $quote['total']);
-            DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'cash_entry_id' => $entry, 'tender_minor' => $tender, 'change_minor' => $tender - $quote['total'], 'retained_minor' => $quote['total']]);
+            // Only cash goes into the box. Every sale records how it was paid, in this same transaction.
+            if ($method === 'cash') {
+                $entry = $this->ledger->entry($user, $cart['session'], $operation, 'sale', $quote['total']);
+                DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'cash_entry_id' => $entry, 'tender_minor' => $tender, 'change_minor' => $tender - $quote['total'], 'retained_minor' => $quote['total']]);
+            }
+            DB::table('sale_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'method' => $method, 'amount_minor' => $quote['total'], 'phone' => $phone, 'status' => $method === 'cash' ? null : 'unchecked']);
 
             return $sale;
         });

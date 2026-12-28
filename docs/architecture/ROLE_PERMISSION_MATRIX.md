@@ -45,6 +45,8 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `cash.tills.manage` | — | Y | — | — | — | — |
 | `cash.move` paid-in/out | — | Y | Y | — | — | — |
 | `cash.review` closed session | — | Y | — | — | — | Y |
+| `payments.check` telebirr and bank money | — | Y | Named | Named | Named | Named |
+| `money.owner_take` owner takes money | — | Y | — | — | — | — |
 | `customers.view` offline contacts | — | Y | Y | Y | — | Y |
 | `customers.manage` offline contacts | — | Y | Y | Y | — | Y |
 | `customers.export` bulk personal data | — | Y | — | — | — | Y |
@@ -60,6 +62,8 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `platform.plans.manage` assignment/limits | P | — | — | — | — | — |
 | `platform.config.manage` global mail/operations | P | — | — | — | — | — |
 | `platform.audit.view` authorized oversight | P | — | — | — | — | — |
+
+`Named` means denied unless the owner names that person in the shop (approved 2026-12-28). A named person never checks the money for a sale they made.
 
 Storekeepers need cost visibility to enter supplier receipts; that is an explicit business permission, not an assumption that stock access always implies cost access. P-02 approves these role ceilings, including manager refunds and accountant reversals. Implemented retail workflows also require P-04/P-05 rules and their own acceptance; this role matrix alone approves no stock or accounting policy.
 

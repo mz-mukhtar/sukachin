@@ -16,12 +16,14 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
         {record?.status==='posted' && new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.refund_replayed')}</p>}
         {!sale && <form action="/shop/returns"><Field label="retail.reference" name="reference" defaultValue={reference || ''} required/><button className={quietClass}>{t('retail.find_sale')}</button></form>}
         {reference && !sale && <p role="status">{t('retail.no_sale')}</p>}
-        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p data-sale-summary className="text-lg font-semibold">{sale.sold_at} · {money(sale.total_minor)} ETB</p><p>{t('retail.mode_'+mode)}</p>
+        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p data-sale-summary className="text-lg font-semibold">{sale.sold_at} · {money(sale.total_minor)} ETB</p>
+            <p data-paid-by={sale.paid_by}>{t('sell.paid_with')}: {t('pay.'+sale.paid_by)}. {sale.paid_by!=='cash' && t('pay.refund_same_way')}</p>
+            {sale.waiting && <p role="alert" className="rounded-xl bg-amber-100 p-3 font-bold">{t('retail.not_arrived')}</p>}<p>{t('retail.mode_'+mode)}</p>
             {record && <><div className="space-y-1 rounded-xl bg-[#e9f0e4] p-4"><h3 className="font-semibold">{t('retail.return_'+record.status)} · {money(record.refund)} ETB</h3>
-                <p>{t('retail.requester')} · {record.requester}</p>{record.approver && <p>{t('retail.approver')} · {record.approver}</p>}</div><p>{t('retail.tax')} · {money(record.tax)} ETB</p><p>{t('retail.funding_drawer')} · {record.refund===0?t('retail.zero_drawer'):record.funding ? record.funding.name+(record.funding.closed_at?' · '+t('retail.closed'):''):t('retail.funding')}</p><p>{record.data.reason} · {record.data.evidence}</p>
+                <p>{t('retail.requester')} · {record.requester}</p>{record.approver && <p>{t('retail.approver')} · {record.approver}</p>}</div><p>{t('retail.tax')} · {money(record.tax)} ETB</p>{sale.paid_by==='cash' && <p>{t('retail.funding_drawer')} · {record.refund===0?t('retail.zero_drawer'):record.funding ? record.funding.name+(record.funding.closed_at?' · '+t('retail.closed'):''):t('retail.funding')}</p>}<p>{record.data.reason} · {record.data.evidence}</p>
             {record.data.items.map((row,i)=><p key={i}>{sale.lines.find(l=>l.id==row.line)?.description} · {row.quantity} · {t('retail.'+row.disposition)}</p>)}
             {['approve','post'].map(action=>record[action] && <ActionForm key={action} path={'/shop/returns/'+action+'/'+record.id} fixed={{version:record.version}} label={'retail.'+action+'_return'} after={open}/>)}</>}
-            {(!record || record.edit) && <Editor {...(record?{open:record.status==='inspection'}:{})}>{record && <summary className="min-h-11 py-2 underline">{t('retail.edit_request')}</summary>}<ActionForm path={'/shop/returns/'+(record?'edit/'+record.id:'request/'+sale.id)} fixed={{items,version:record?.version}} label="retail.save_request" after={open}>
+            {!sale.waiting && (!record || record.edit) && <Editor {...(record?{open:record.status==='inspection'}:{})}>{record && <summary className="min-h-11 py-2 underline">{t('retail.edit_request')}</summary>}<ActionForm path={'/shop/returns/'+(record?'edit/'+record.id:'request/'+sale.id)} fixed={{items,version:record?.version}} label="retail.save_request" after={open}>
                 {items.map((row,i)=>{const line=sale.lines.find(l=>l.id==row.line);return <fieldset key={i} className="space-y-2 border-b pb-3">
                     <label>{t('catalogui.products')}<select className={inputClass} value={row.line} onChange={e=>update(i,'line',e.target.value)}>{sale.lines.map(l=><option key={l.id} value={l.id}>{l.description}</option>)}</select></label>
                     <p>{t('retail.returnable')} · {group((line?.remaining_milli || 0)/1000)} {unitName(t, line?.unit_snapshot)}</p>
@@ -34,7 +36,7 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
                 <button className={quietClass} type="button" onClick={()=>setItems([...items,blank()])}>{t('retail.add_line')}</button>
                 <Field label="retail.reason" name="reason" defaultValue={record?.data.reason} required maxLength={300}/>
                 <Field label="retail.evidence" name="evidence" defaultValue={record?.data.evidence} required maxLength={400}/>
-                <label>{t('retail.funding_drawer')}<select name="session" className={inputClass} defaultValue={record?.data.session || ''}><option value="">{t('retail.zero_drawer')}</option>{drawers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+                {sale.paid_by==='cash' && <label>{t('retail.funding_drawer')}<select name="session" className={inputClass} defaultValue={record?.data.session || ''}><option value="">{t('retail.zero_drawer')}</option>{drawers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
             </ActionForm></Editor>}
         </section>}
         {sale && <Link className={quietClass} href="/shop/returns">{t('retail.find_sale')}</Link>}

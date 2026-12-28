@@ -41,6 +41,8 @@ class Capabilities
         'cash.tills.manage' => ['owner'],
         'cash.move' => ['owner', 'manager'],
         'cash.review' => ['owner', 'accountant'],
+        'payments.check' => ['owner', 'manager', 'cashier', 'storekeeper', 'accountant'],
+        'money.owner_take' => ['owner'],
         'customers.view' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.manage' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.export' => ['owner', 'accountant'],
@@ -121,11 +123,17 @@ class Capabilities
                 return false;
             }
         }
+        if ($capability === 'payments.check' && $user->role !== 'owner') {
+            $named = DB::table('payment_checkers')->where('tenant_id', $tenant->id)->latest('id')->value('staff');
+            if (! $named || ! in_array($user->id, json_decode($named, true, flags: JSON_THROW_ON_ERROR), true)) {
+                return false;
+            }
+        }
         if ($this->plans->expired($tenant)) {
             if ($reconcileCash && in_array($capability, ['sales.refund', 'sales.delegated_refund'], true)) {
                 return ($tenant->plan_snapshot_json['features']['walk_in_pos'] ?? false) === true;
             }
-            if ($reconcileCash && in_array($capability, ['cash.session.open_close', 'cash.entries.view', 'cash.review'], true)) {
+            if ($reconcileCash && in_array($capability, ['cash.session.open_close', 'cash.entries.view', 'cash.review', 'payments.check'], true)) {
                 return true;
             }
 
@@ -135,7 +143,7 @@ class Capabilities
         }
         $feature = match (true) {
             $capability === 'shop.publish' || $capability === 'catalog.publish' => 'live_showcase',
-            str_starts_with($capability, 'sales.') || str_starts_with($capability, 'cash.') || $capability === 'reports.sales' => 'walk_in_pos',
+            str_starts_with($capability, 'sales.') || str_starts_with($capability, 'cash.') || str_starts_with($capability, 'payments.') || str_starts_with($capability, 'money.') || $capability === 'reports.sales' => 'walk_in_pos',
             str_starts_with($capability, 'inventory.') && $capability !== 'inventory.view', $capability === 'reports.inventory' => 'inventory_batches',
             str_starts_with($capability, 'expenses.') || $capability === 'reports.financial' => 'expenses',
             default => null,

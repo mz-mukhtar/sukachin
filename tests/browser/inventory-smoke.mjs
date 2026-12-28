@@ -247,13 +247,19 @@ try {
         assert.ok(reference && !postingReferences.has(reference), 'Each recovered movement must show its own posting reference.');
         postingReferences.add(reference);
     }
-    for (const [kind, label] of [['cash.in','Paid in'], ['cash.out','Paid out']]) {
+    for (const [kind, label] of [['cash.in','Paid in']]) {
         await navigate('/shop/sales/cash','main details');
         await evaluate(`var movement=[...document.querySelectorAll('main form')].find(f=>f.querySelector('button')?.textContent===${JSON.stringify(label)});movement.closest('details').open=true;movement.id='test-movement'`);
         await fill('#test-movement [name=amount]', '10'); await fill('#test-movement [name=reason]', 'Float exchange');
         await loseConfirmation('/shop/sales/drawer/'+kind); await submit('#test-movement');
         await recoverMoney('/shop/sales/cash','main details');
     }
+    // Money out in one step: the expense and the cash leaving the box are one posting, also when the reply is lost.
+    await navigate('/shop/money','main [name=amount]');
+    await fill('main [name=amount]', '10'); await click('[data-what="transport"]'); await click('[data-source="box"]');
+    await screen('Money out');
+    await loseConfirmation('/shop/expenses'); await submit('main form');
+    await recoverMoney('/shop/money','main [name=amount]');
     await navigate('/shop/sales','[name=product_id_query]');
     await fill('[name=product_id_query]','POS-12345');
     await evaluate("document.querySelector('[name=product_id_query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdministrationRequest;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\PaymentService;
 use App\Services\ShopAdministration;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
@@ -31,7 +32,10 @@ class StaffController extends Controller
             return $user->only(['id', 'name', 'email', 'phone', 'role', 'is_active']) + ($canViewRestrictions ? ['denied' => is_array($user->permissions_json['denied'] ?? null) ? $user->permissions_json['denied'] : []] : []) + ['verified' => $user->hasVerifiedEmail(), 'invitation' => $invitation?->status, 'invitation_expired' => $invitation && now()->greaterThanOrEqualTo($invitation->expires_at), 'delivery' => $deliveries->get($user->id), 'updateUrl' => route('shop.staff.update', $user), 'invitationUrl' => route('shop.staff.invitation', $user)];
         });
 
-        return Inertia::render('Shop/Staff', ['staff' => $staff, 'roles' => ShopAdministration::STAFF_ROLES, 'capacity' => Gate::allows('plans.view_assignment') ? ['used' => $plans->staffCount($tenant), 'limit' => $tenant->plan_snapshot_json['max_users']] : null, 'canManage' => Gate::allows('staff.manage'), 'canRestrict' => $canViewRestrictions && $plans->feature($tenant, 'role_permissions'), 'action' => route('shop.staff.store')]);
+        $checkers = Gate::allows('shop.settings.update') ? ['selected' => app(PaymentService::class)->checkers(),
+            'people' => User::query()->where('tenant_id', $tenant->id)->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', PaymentService::CHECKER_ROLES)->orderBy('name')->get(['id', 'name', 'role'])] : null;
+
+        return Inertia::render('Shop/Staff', ['checkers' => $checkers, 'staff' => $staff, 'roles' => ShopAdministration::STAFF_ROLES, 'capacity' => Gate::allows('plans.view_assignment') ? ['used' => $plans->staffCount($tenant), 'limit' => $tenant->plan_snapshot_json['max_users']] : null, 'canManage' => Gate::allows('staff.manage'), 'canRestrict' => $canViewRestrictions && $plans->feature($tenant, 'role_permissions'), 'action' => route('shop.staff.store')]);
     }
 
     public function store(AdministrationRequest $request, TenantContext $context, ShopAdministration $admin): RedirectResponse

@@ -64,6 +64,44 @@ class CustomerReturns
         return in_array($actor->id, $this->settings()['staff'], true);
     }
 
+    /** How the customer paid, which is also how any refund is given. Older sales have no row and were cash. */
+    public function paidBy(int $saleId): string
+    {
+        return $this->ledger->table('sale_payments')->where('sale_id', $saleId)->value('method') ?? 'cash';
+    }
+
+    /** telebirr and bank money can only be given back once it is known to have arrived. */
+    private function requireMoney(int $saleId): void
+    {
+        $payment = $this->ledger->table('sale_payments')->where('sale_id', $saleId)->lockForUpdate()->first(['method', 'status']);
+        abort_if($payment && $payment->method !== 'cash' && $payment->status !== 'arrived', 409, 'retail.not_arrived');
+    }
+
+    /**
+     * The goods came back because the money never arrived: the sale is undone and nothing is paid out.
+     * Call inside the posting that records why. Returns the id of the return.
+     */
+    public function takeBack(User $actor, int $saleId, int $operation, bool $damaged): int
+    {
+        $items = $this->ledger->table('sale_lines')->where('sale_id', $saleId)->orderBy('id')->get(['id', 'qty_milli', 'unit_snapshot'])
+            ->map(function (object $line) use ($damaged): ?array {
+                $left = (int) $line->qty_milli - (int) $this->ledger->table('return_allocations')->where('sale_line_id', $line->id)->sum('quantity_milli');
+
+                return $left > 0 ? ['line' => (int) $line->id, 'quantity' => $line->unit_snapshot === 'pcs' ? (string) intdiv($left, 1000) : Exact::format($left, 3), 'disposition' => $damaged ? 'nonresellable' : 'resellable'] : null;
+            })->filter()->values()->all();
+        abort_if($items === [], 409, 'retail.return_limit');
+        $data = ['reason' => 'Payment did not arrive; goods returned', 'evidence' => $damaged ? 'Damaged' : 'Back on the shelf', 'session' => null, 'items' => $items];
+        $quote = $this->valuation->quote($saleId, $data);
+        $now = now('UTC');
+        $id = DB::table('customer_returns')->insertGetId(['tenant_id' => $this->ledger->context->requireId(), 'sale_id' => $saleId, 'mode' => 'one', 'policy_version' => ReturnValuation::POLICY, 'status' => 'posted',
+            'requester_id' => $actor->id, 'approver_id' => $actor->id, 'poster_id' => $actor->id, 'requested_at' => $now, 'approved_at' => $now, 'posted_at' => $now,
+            'request_data' => json_encode($data), 'proposal' => json_encode($quote), 'refund_minor' => $quote['refund'], 'tax_minor' => $quote['tax'], 'reversed_cogs_minor' => $quote['cogs'], 'bridge_cost4' => $quote['bridge'],
+            'paid_by' => $this->paidBy($saleId), 'money_returned' => false]);
+        $this->valuation->settle($id, $actor->id, $operation, $quote);
+
+        return $id;
+    }
+
     public function sale(int $id, User $actor): object
     {
         $sale = $this->ledger->table('sales')->where('policy_version', Exact::POLICY)->find($id) ?? abort(404);
@@ -121,6 +159,7 @@ class CustomerReturns
                 abort_unless((int) $r->version === $version && $r->status !== 'posted', 409, 'retail.state');
             }
             $table = $this->ledger->table('customer_returns')->where('id', $id);
+            $this->requireMoney($saleId);
             if ($edit) {
                 $quote = $this->valuation->quote($saleId, $data);
                 $fields = ['request_data' => json_encode($data), 'proposal' => json_encode($quote), 'status' => in_array('pending', array_column($data['items'], 'disposition'), true) ? 'inspection' : 'requested',
@@ -147,12 +186,14 @@ class CustomerReturns
             }
             abort_unless($r->status === 'approved' && hash_equals($r->approved_hash, $hash), 409, 'retail.return_changed');
             $entry = null;
-            if ($quote['refund'] > 0) {
+            $paidBy = $this->paidBy($saleId);
+            // Only a cash sale is refunded from the box; telebirr and bank money goes back the way it came.
+            if ($paidBy === 'cash' && $quote['refund'] > 0) {
                 $session = $this->ledger->table('cash_sessions')->whereNull('closed_at')->lockForUpdate()->find($data['session'] ?? 0) ?? abort(409, 'retail.funding');
                 $entry = $this->ledger->entry($user, $session->id, $operation, 'refund', -$quote['refund'], 'Return '.$id);
             }
             $this->valuation->settle($id, $user->id, $operation, $quote);
-            $table->update(['poster_id' => $user->id, 'posted_at' => now('UTC'), 'status' => 'posted', 'cash_entry_id' => $entry]);
+            $table->update(['poster_id' => $user->id, 'posted_at' => now('UTC'), 'status' => 'posted', 'cash_entry_id' => $entry, 'paid_by' => $paidBy, 'money_returned' => true]);
 
             return $id;
         });

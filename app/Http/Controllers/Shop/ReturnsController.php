@@ -71,7 +71,8 @@ class ReturnsController extends Controller
 
         return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $service->modeFor($record),
             'sale' => $sale ? ['id' => $sale->id, 'reference' => Sale::shortNumber($sale->receipt_no === null ? null : (int) $sale->receipt_no, $sale->sold_at) ?? $sale->reference_no,
-                'sold_at' => Sale::localTime($sale->sold_at), 'total_minor' => (int) $sale->total_minor, 'lines' => $lines] : null,
+                'sold_at' => Sale::localTime($sale->sold_at), 'total_minor' => (int) $sale->total_minor, 'paid_by' => $service->paidBy((int) $sale->id),
+                'waiting' => $ledger->table('sale_payments')->where('sale_id', $sale->id)->where('method', '!=', 'cash')->where('status', '!=', 'arrived')->exists(), 'lines' => $lines] : null,
             'record' => $record ? ['id' => $record->id, 'status' => $record->status, 'version' => $record->version, 'data' => $requestData, 'funding' => $funding, 'refund' => $record->refund_minor, 'tax' => $record->tax_minor,
                 'requester' => $actors->get($record->requester_id), 'approver' => $actors->get($record->approver_id),
                 'edit' => $user->id === (int) $record->requester_id && $record->status !== 'posted',

@@ -94,14 +94,16 @@ class ShopRecordsController extends Controller
             ->selectSub(DB::table('expenses as reversed')->whereColumn('reversed.tenant_id', 'expenses.tenant_id')->whereColumn('reversed.reversal_of', 'expenses.id')->when($detail, fn ($q) => $q->whereIn('reversed.id', $reports->results($period, 'expense.reverse')))->select('id'), 'reversed_by')
             ->when($request->filled('id'), fn ($q) => $q->where('id', (int) $request->query('id')))->orderByDesc('expense_date')->orderByDesc('id')->simplePaginate(20)->withQueryString();
 
-        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'today' => CarbonImmutable::now(OwnerReports::ZONE)->toDateString(), 'records' => $rows, 'canRecord' => ! $detail && $this->ledger->access->allows($actor, 'expenses.record'), 'canReverse' => ! $detail && $this->ledger->access->allows($actor, 'expenses.reverse')]);
+        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'today' => CarbonImmutable::now(OwnerReports::ZONE)->toDateString(), 'records' => $rows, 'canRecord' => ! $detail && $this->ledger->access->allows($actor, 'expenses.record'), 'canReverse' => ! $detail && $this->ledger->access->allows($actor, 'expenses.reverse'),
+            'canUseBox' => $this->ledger->access->allows($actor, 'cash.move') && $this->ledger->table('cash_sessions')->whereNull('closed_at')->exists()]);
     }
 
     public function expense(Request $request, ?int $id = null): JsonResponse
     {
         $this->ledger->restoreSubmission($request);
         $today = CarbonImmutable::now(OwnerReports::ZONE)->toDateString();
-        $data = $request->validate($id ? ['reason' => 'required|string|max:240'] : ['title' => 'required|string|max:120', 'reason' => 'required|string|max:240', 'amount' => 'required|string|max:22', 'date' => 'required|date_format:Y-m-d|before_or_equal:'.$today]);
+        $data = $request->validate($id ? ['reason' => 'required|string|max:240'] : ['title' => 'required|string|max:120', 'reason' => 'required|string|max:240', 'amount' => 'required|string|max:22', 'date' => 'required|date_format:Y-m-d|before_or_equal:'.$today,
+            'source' => 'nullable|string|in:box,other', 'session' => 'nullable|integer|min:1']);
         $kind = $id ? 'expense.reverse' : 'expense.record';
         if ($request->boolean('prepare')) {
             $this->check($request->user(), $id ? 'expenses.reverse' : 'expenses.record');
@@ -109,13 +111,28 @@ class ShopRecordsController extends Controller
 
             return response()->json(['ticket' => $this->ledger->ticket($request, $data + $key)]);
         }
-        $result = $this->ledger->run($request->user(), $kind, $request->input('operation_key', ''), [$id, $data], fn (User $u) => $this->check($u, $id ? 'expenses.reverse' : 'expenses.record'), function (User $u, Tenant $tenant) use ($id, $today, $data): int {
+        $fromBox = ($data['source'] ?? null) === 'box';
+        $authorize = function (User $u) use ($id, $fromBox): void {
+            $this->check($u, $id ? 'expenses.reverse' : 'expenses.record');
+            if ($fromBox) {
+                $this->check($u, 'cash.move');
+            }
+        };
+        $result = $this->ledger->run($request->user(), $kind, $request->input('operation_key', ''), [$id, $data], $authorize, function (User $u, Tenant $tenant, int $operation) use ($id, $today, $data, $fromBox): int {
             $original = $id ? ($this->ledger->table('expenses')->whereNotNull('policy_version')->lockForUpdate()->find($id) ?? abort(404)) : null;
             abort_if($original && ($original->reversal_of !== null || $this->ledger->table('expenses')->where('reversal_of', $id)->exists()), 409, 'retail.state');
             $amount = $original?->amount_minor ?? $this->ledger->money($data['amount']);
             abort_unless($amount > 0, 422, 'retail.positive');
 
-            return DB::table('expenses')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $u->id, 'reversal_of' => $id, 'policy_version' => Exact::POLICY, 'posted_at' => now('UTC'), 'expense_date' => $original ? $today : $data['date'],
+            // Cash leaves the box, or goes back into one that is open now, in the same posting.
+            $entry = null;
+            if ($original?->cash_entry_id) {
+                $entry = $this->ledger->entry($u, $this->ledger->openBox($u), $operation, 'expense.reversal', (int) $amount, $data['reason']);
+            } elseif ($fromBox) {
+                $entry = $this->ledger->entry($u, $this->ledger->openBox($u, isset($data['session']) ? (int) $data['session'] : null), $operation, 'expense', -(int) $amount, $data['title']);
+            }
+
+            return DB::table('expenses')->insertGetId(['cash_entry_id' => $entry, 'tenant_id' => $tenant->id, 'actor_id' => $u->id, 'reversal_of' => $id, 'policy_version' => Exact::POLICY, 'posted_at' => now('UTC'), 'expense_date' => $original ? $today : $data['date'],
                 'amount_minor' => $amount, 'amount' => Exact::format($amount, 2), 'title' => $original?->title ?? $data['title'], 'category' => 'operating', 'notes' => $data['reason']]);
         });
 

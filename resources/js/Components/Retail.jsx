@@ -19,12 +19,22 @@ export async function send(path, data, method = 'POST') {
     const body = await response.json();
     if (!response.ok) {
         const first = Object.values(body.errors || {}).flat()[0] || body.message;
-        const error = new Error(first && /^(retail|inventory|adminui|catalogui|sell|work)\./.test(first) ? first : response.status === 403 ? 'retail.denied' : 'retail.invalid');
+        const error = new Error(first && /^(retail|inventory|adminui|catalogui|sell|work|pay)\./.test(first) ? first : response.status === 403 ? 'retail.denied' : 'retail.invalid');
         error.status = response.status;
         error.body = body;
         throw error;
     }
     return body;
+}
+const token = () => decodeURIComponent(document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11) || '');
+
+/** Sends a payment photo. The same key sends the same photo once. */
+export async function uploadPhoto(sale, photo, key) {
+    const body = new FormData();
+    body.append('photo', photo);
+    body.append('operation_key', key);
+    const response = await fetch(`/shop/payments/${sale}/photo`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token() }, body });
+    if (!response.ok) throw new Error('pay.photo_not_saved');
 }
 export function Pager({ page }) {
     const { t } = useTranslation();

@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\Shop;
+
+use App\Http\Controllers\Controller;
+use App\Models\Sale;
+use App\Services\PaymentService;
+use App\Services\RetailLedger;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** "Check the money": telebirr and bank payments, their photos, and how problems end. */
+class PaymentController extends Controller
+{
+    public function __construct(private RetailLedger $ledger, private PaymentService $payments) {}
+
+    public function index(Request $request): Response
+    {
+        $actor = $request->user();
+        abort_unless($this->payments->canCheck($actor), 403);
+
+        return Inertia::render('Shop/Payments/Index', [
+            'waiting' => $this->list($actor->id, fn ($query) => $query->whereIn('status', ['unchecked', 'problem'])),
+            'done' => $this->list($actor->id, fn ($query) => $query->whereIn('status', ['arrived', 'closed']), 20),
+        ]);
+    }
+
+    public function show(Request $request, int $sale): Response
+    {
+        $actor = $request->user();
+        abort_unless($this->payments->canCheck($actor), 403);
+        $record = $this->sale($sale);
+        $payment = $this->list($actor->id, fn ($query) => $query->where('sale_id', $record->id))[0] ?? abort(404);
+
+        return Inertia::render('Shop/Payments/Show', [
+            'payment' => $payment, 'canAnswer' => $this->payments->canCheck($actor, $record), 'isOwner' => $actor->role === 'owner',
+            'photo' => $payment['has_photo'] ? route('shop.payments.photo', $record->id) : null,
+            'boxes' => $this->ledger->table('cash_sessions')->whereNull('closed_at')->orderBy('id')->get(['id', 'till_id'])
+                ->map(fn (object $box): array => ['id' => (int) $box->id, 'name' => $this->ledger->table('cash_tills')->where('id', $box->till_id)->value('name')])->all(),
+        ]);
+    }
+
+    public function photo(Request $request, int $sale): StreamedResponse
+    {
+        $record = $this->sale($sale);
+        abort_unless($this->payments->canCheck($request->user()), 403);
+        $path = $this->payments->photoPath($record->id);
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, 'payment.jpg', ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store', 'Content-Security-Policy' => "default-src 'none'"], 'inline');
+    }
+
+    public function upload(Request $request, int $sale): JsonResponse
+    {
+        $data = $request->validate(['photo' => ['required', 'file', 'max:2048'], 'operation_key' => 'required|uuid']);
+
+        return response()->json($this->payments->addPhoto($request->user(), $this->sale($sale), $data['operation_key'], $request->file('photo')));
+    }
+
+    public function check(Request $request, int $sale): JsonResponse
+    {
+        $data = $request->validate(['answer' => 'required|string|in:arrived,problem', 'operation_key' => 'required|uuid']);
+
+        return response()->json($this->payments->mark($request->user(), $this->sale($sale), $data['operation_key'], $data['answer']));
+    }
+
+    public function resolve(Request $request, int $sale): JsonResponse
+    {
+        $data = $request->validate(['outcome' => 'required|string|in:'.implode(',', PaymentService::OUTCOMES), 'method' => 'nullable|string|in:'.implode(',', PaymentService::METHODS),
+            'session' => 'nullable|integer|min:1', 'damaged' => 'sometimes|boolean', 'operation_key' => 'required|uuid']);
+
+        return response()->json($this->payments->resolve($request->user(), $this->sale($sale), $data['operation_key'], $data['outcome'], $data));
+    }
+
+    public function checkers(Request $request): JsonResponse
+    {
+        $data = $request->validate(['staff' => 'present|array|list|max:500', 'staff.*' => 'required|integer|min:1', 'operation_key' => 'required|uuid']);
+
+        return response()->json($this->payments->saveCheckers($request->user(), $data['operation_key'], $data['staff']));
+    }
+
+    /** Tenant-scoped, so another shop's sale is simply not found. */
+    private function sale(int $id): Sale
+    {
+        return Sale::query()->whereNotNull('policy_version')->findOrFail($id);
+    }
+
+    /**
+     * Payments as the check screens show them: what was sold, for how much and by whom. No costs.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function list(int $actorId, callable $filter, int $limit = 100): array
+    {
+        $rows = $filter($this->ledger->table('sale_payments')->where(fn ($query) => $query->where('method', '!=', 'cash')->orWhereNotNull('outcome')))
+            ->latest('sale_id')->limit($limit)->get(['sale_id', 'method', 'amount_minor', 'phone', 'status', 'outcome']);
+        $sales = Sale::query()->whereIn('id', $rows->pluck('sale_id'))->get()->keyBy('id');
+        $names = $this->ledger->table('users')->whereIn('id', $sales->pluck('user_id'))->pluck('name', 'id');
+        $lines = $this->ledger->table('sale_lines')->whereIn('sale_id', $rows->pluck('sale_id'))->orderBy('id')->get(['sale_id', 'description'])->groupBy('sale_id');
+        $photos = $this->ledger->table('payment_photos')->whereIn('sale_id', $rows->pluck('sale_id'))->pluck('sale_id')->flip();
+
+        return $rows->map(function (object $row) use ($sales, $names, $lines, $photos, $actorId): array {
+            $sale = $sales[$row->sale_id];
+            $soldAt = $sale->getRawOriginal('sold_at');
+
+            return ['id' => (int) $row->sale_id, 'number' => Sale::shortNumber($sale->receipt_no, $soldAt) ?? $sale->reference_no, 'method' => $row->method, 'amount_minor' => (int) $row->amount_minor,
+                'phone' => $row->phone, 'status' => $row->status, 'outcome' => $row->outcome, 'time' => Sale::localTime($soldAt), 'seller' => $names[$sale->getAttribute('user_id')] ?? '',
+                'mine' => (int) $sale->getAttribute('user_id') === $actorId, 'items' => ($lines[$row->sale_id] ?? collect())->pluck('description')->take(3)->implode(', '), 'has_photo' => isset($photos[$row->sale_id])];
+        })->values()->all();
+    }
+}

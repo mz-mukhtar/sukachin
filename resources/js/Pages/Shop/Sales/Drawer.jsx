@@ -2,7 +2,7 @@ import AccountLayout from '../../../Components/AccountLayout';
 import { money,Pager } from '../../../Components/Retail';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-const labels={opening:'float',sale:'event_sale',refund:'event_refund','cash.in':'in','cash.out':'out'};
+const labels={opening:'float',sale:'event_sale',refund:'event_refund','cash.in':'in','cash.out':'out',expense:'event_expense','expense.reversal':'reversal',owner:'owner_took','owner.reversal':'owner_back'};
 export default function Drawer({till,expected,counted,variance,entries}) {
     const {t}=useTranslation();
     return <AccountLayout title="retail.drawer_entries"><div className="space-y-3 wrap-anywhere"><h2 className="text-xl font-semibold">{till}</h2>

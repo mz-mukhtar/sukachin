@@ -10,6 +10,7 @@ use App\Models\Sale;
 use App\Models\Tenant;
 use App\Services\InventoryQuery;
 use App\Services\OwnerReports;
+use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
 use App\Support\PlanEligibility;
@@ -37,6 +38,7 @@ class PortalController extends Controller
 
             return Inertia::render('Shop/Shift', [
                 'open' => (bool) $session, 'canOpen' => Gate::allows('cash.session.open_close', $scope),
+                'toCheck' => app(PaymentService::class)->canCheck($actor) ? $ledger->table('sale_payments')->whereIn('status', ['unchecked', 'problem'])->count() : null,
                 'start' => $start = $session ? null : $ledger->startOfDay($actor), 'freeTill' => (bool) ($start['tills'] ?? []), 'name' => $actor->name, 'shop' => $tenant->name,
                 'opening' => $session ? (int) $session->opening_minor : null,
                 'soldToday' => $history ? (int) $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')
@@ -59,6 +61,10 @@ class PortalController extends Controller
         if (Gate::allows('cash.entries.view', $scope)) {
             $metrics['open_drawers'] = $ledger->table('cash_sessions')->whereNull('closed_at')->count();
         }
+        $canCheck = app(PaymentService::class)->canCheck($actor);
+        if ($canCheck) {
+            $metrics['to_check'] = $ledger->table('sale_payments')->whereIn('status', ['unchecked', 'problem'])->count();
+        }
         if (Gate::allows('inventory.view') && Product::whereNull('archived_at')->whereNotNull('low_stock_threshold_milli')->exists()) {
             $metrics['low_stock'] = app(InventoryQuery::class)->lowStockIds()->count();
         }
@@ -71,6 +77,7 @@ class PortalController extends Controller
             'setup' => $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),
             'actions' => [
                 'sell' => Gate::allows('sales.view', $scope) && Gate::allows('sales.create', $scope) ? route('shop.sales.index') : null,
+                'money' => Gate::any(['expenses.record', 'money.owner_take']) ? route('shop.money.index') : null,
                 'today' => Gate::any(['reports.sales', 'reports.inventory', 'reports.financial']) ? route('shop.reports.index') : null,
                 'create' => $canManage && ! $atLimit ? route('shop.products.create') : null,
                 'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,

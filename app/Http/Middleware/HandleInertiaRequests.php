@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\CustomerReturns;
+use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Support\Capabilities;
 use App\Support\TenantContext;
@@ -85,6 +86,13 @@ class HandleInertiaRequests extends Middleware
                         $own = $ledger->scope($user);
                         if ($access->allows($user, 'sales.view', $own) || $access->allows($user, 'cash.session.open_close', $own, true)) {
                             $navigation[] = ['label' => 'retail.sales', 'url' => route('shop.sales.index')];
+                        }
+
+                        if (app(PaymentService::class)->canCheck($user)) {
+                            $navigation[] = ['label' => 'pay.check_title', 'url' => route('shop.payments.index')];
+                        }
+                        if ($access->allows($user, 'expenses.record') || $access->allows($user, 'money.owner_take')) {
+                            $navigation[] = ['label' => 'pay.money_out', 'url' => route('shop.money.index')];
                         }
 
                         $returns = app(CustomerReturns::class);

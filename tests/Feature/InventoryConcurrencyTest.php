@@ -284,6 +284,22 @@ class InventoryConcurrencyTest extends TestCase
         $this->assertSame([1, 2], DB::table('sales')->orderBy('receipt_no')->pluck('receipt_no')->map(fn ($number) => (int) $number)->all());
     }
 
+    public function test_two_answers_about_the_same_money_cannot_both_save(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $product = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        $cart = ['session' => $session, 'lines' => [['unit' => 'pcs', 'quantity' => '1', 'product_id' => $product->id]]];
+        $sale = $this->withinTenant($owner->tenant, fn (): int => app(CashCheckout::class)->post($owner, $cart + ['method' => 'telebirr', 'operation_key' => (string) Str::uuid(),
+            'token' => app(CashCheckout::class)->quote($owner, $cart)['token'], 'tender' => '100.00'])['id']);
+
+        $results = $this->race(array_map(fn (string $answer): array => ['action' => 'check', 'actor' => $owner->id, 'target' => $sale, 'key' => (string) Str::uuid(), 'answer' => $answer], ['arrived', 'problem']));
+
+        $this->assertCount(1, array_filter($results, fn ($result) => $result['ok']));
+        $this->assertCount(1, array_filter($results, fn ($result) => ($result['status'] ?? null) === 409));
+        $this->assertSame(1, DB::table('payment_events')->count());
+    }
+
     public function test_duplicate_receipt_and_operation_key_commit_once(): void
     {
         [, , , $input] = $this->fixture();
