@@ -157,6 +157,40 @@ class PaymentService
         });
     }
 
+    /** Money already handed back to the customer for this sale. */
+    public function givenBack(int $saleId): int
+    {
+        return (int) $this->ledger->table('customer_returns')->where('sale_id', $saleId)->where('status', 'posted')
+            ->where(fn ($query) => $query->whereNull('money_returned')->orWhere('money_returned', true))->sum('refund_minor');
+    }
+
+    /** Whether this answer is one the owner may take back: "Arrived" or "Money lost". */
+    public function answered(?object $payment): bool
+    {
+        return $payment && $payment->method !== 'cash' && ($payment->status === 'arrived' || ($payment->status === 'closed' && $payment->outcome === 'lost'));
+    }
+
+    /**
+     * Only the owner: a wrong "Arrived" or "Money lost" goes back to the check list. The answer and its
+     * undoing both stay in the history. Refused once money was given back, which rested on that answer.
+     */
+    public function undo(User $actor, Sale $sale, string $key): array
+    {
+        $authorize = fn (User $user) => abort_unless($user->role === 'owner' && $this->canCheck($user, $sale), 403);
+
+        return $this->ledger->run($actor, 'payment.undo', $key, [$sale->id], $authorize, function (User $user, Tenant $tenant, int $operation) use ($sale): int {
+            $payment = $this->ledger->table('sale_payments')->where('sale_id', $sale->id)->lockForUpdate()->first();
+            abort_unless($this->answered($payment), 409, 'retail.state');
+            abort_if($this->givenBack((int) $sale->id) > 0, 409, 'pay.undo_given_back');
+            $event = $payment->outcome === 'lost' ? 'undo_lost' : 'undo_arrived';
+            $this->ledger->table('sale_payments')->where('id', $payment->id)->update(['status' => 'unchecked', 'outcome' => null, 'checked_by' => null, 'checked_at' => null, 'resolved_by' => null, 'resolved_at' => null]);
+            $this->event($user, $tenant, $operation, $payment, $event);
+            $this->activity->record($user, (int) $tenant->id, 'payment.answer_undone', ['was' => $payment->outcome ?? 'arrived', 'amount_minor' => (int) $payment->amount_minor], 'sale', (int) $sale->id);
+
+            return (int) $payment->id;
+        });
+    }
+
     /** The payment of a sale, locked, and only in the state the action expects. */
     private function payment(Sale $sale, string $status): object
     {

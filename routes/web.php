@@ -92,6 +92,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::post('/{sale}/photo', 'upload')->whereNumber('sale')->name('upload');
         Route::post('/{sale}/check', 'check')->whereNumber('sale')->name('check');
         Route::post('/{sale}/resolve', 'resolve')->whereNumber('sale')->name('resolve');
+        Route::post('/{sale}/undo', 'undo')->whereNumber('sale')->name('undo');
     });
     Route::get('/money', [MoneyController::class, 'index'])->name('money.index');
     Route::post('/money/owner/{id?}', [MoneyController::class, 'owner'])->whereNumber('id')->name('money.owner');

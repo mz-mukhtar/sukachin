@@ -926,6 +926,19 @@
         "too_much": "{{amount}} ብር ተርፏል",
         "who_checks": "ክፍያዎችን ማን ያረጋግጥ?",
         "who_checks_help": "እርስዎ ሁልጊዜ ማረጋገጥ ይችላሉ። ሠራተኞች የራሳቸውን ሽያጭ አያረጋግጡም።",
-        "no_staff_yet": "መጀመሪያ ሠራተኛ ያክሉ።"
+        "no_staff_yet": "መጀመሪያ ሠራተኛ ያክሉ።",
+        "undo": "ይህን መልስ ሰርዝ",
+        "undo_explain": "ክፍያው ወደ ማረጋገጫ ዝርዝሩ ይመለሳል። ታሪኩ ሁለቱንም ይይዛል።",
+        "undo_yes": "አዎ፣ ለማረጋገጥ መልሰው",
+        "undo_given_back": "ለዚህ ሽያጭ ገንዘብ ስለተመለሰ መሰረዝ አይቻልም።",
+        "history": "ታሪክ",
+        "event_arrived": "ደርሷል ተብሏል",
+        "event_problem": "ችግር አለ ተብሏል",
+        "event_late": "ዘግይቶ ደርሷል",
+        "event_paid": "እንደገና ከፍለዋል",
+        "event_returned": "እቃው ተመልሷል",
+        "event_lost": "ጠፍቷል ተብሏል",
+        "event_undo_arrived": "“ደርሷል” ተሰርዟል",
+        "event_undo_lost": "“ጠፍቷል” ተሰርዟል"
     }
 }

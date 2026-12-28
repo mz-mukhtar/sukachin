@@ -200,4 +200,78 @@ class PaymentsTest extends TestCase
         $this->assertDatabaseHas('customer_returns', ['id' => $id, 'paid_by' => 'telebirr', 'cash_entry_id' => null, 'refund_minor' => 10000]);
         $this->assertSame(10000, (int) DB::table('cash_entries')->sum('amount_minor'));
     }
+
+    public function test_the_owner_can_send_a_wrong_arrived_or_lost_answer_back_to_the_check_list(): void
+    {
+        $this->travelTo('2026-12-28 06:00:00');
+        $owner = User::factory()->owner()->create(['name' => 'Hana']);
+        $item = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        [$arrived, $late, $lost] = array_map(fn () => $this->pay($session, $item, 'telebirr'), range(1, 3));
+        $this->act('payments/'.$arrived.'/check', ['answer' => 'arrived'])->assertOk();
+        foreach ([$late => 'late', $lost => 'lost'] as $sale => $outcome) {
+            $this->act('payments/'.$sale.'/check', ['answer' => 'problem'])->assertOk();
+            $this->act('payments/'.$sale.'/resolve', ['outcome' => $outcome])->assertOk();
+        }
+        $this->get('/shop/reports')->assertInertia(fn (Assert $page) => $page->where('totals.money_lost', 10000));
+
+        $key = ['operation_key' => (string) Str::uuid()];
+        $this->act('payments/'.$arrived.'/undo', $key)->assertOk();
+        $this->act('payments/'.$arrived.'/undo', $key)->assertOk()->assertJsonPath('replay', true);
+        $this->act('payments/'.$late.'/undo')->assertOk();
+        $this->act('payments/'.$lost.'/undo')->assertOk();
+        $this->act('payments/'.$lost.'/undo')->assertConflict();
+
+        foreach ([$arrived, $late, $lost] as $sale) {
+            $this->assertDatabaseHas('sale_payments', ['sale_id' => $sale, 'status' => 'unchecked', 'outcome' => null, 'checked_by' => null, 'resolved_by' => null]);
+        }
+        $this->get('/shop/payments')->assertInertia(fn (Assert $page) => $page->has('waiting', 3)->has('done', 0));
+        $this->get('/shop/reports')->assertInertia(fn (Assert $page) => $page->where('totals.money_lost', 0));
+        // Both the answer and its undoing stay, with who and when.
+        $this->get('/shop/payments/'.$lost)->assertInertia(fn (Assert $page) => $page->where('history.0.event', 'problem')->where('history.1.event', 'lost')
+            ->where('history.2.event', 'undo_lost')->where('history.2.by', 'Hana')->where('history.2.time', '28/12/2026 09:00')->has('history', 3));
+        $this->assertSame(['arrived', 'undo_arrived'], DB::table('payment_events')->where('sale_id', $arrived)->orderBy('id')->pluck('event')->all());
+        $this->act('payments/'.$arrived.'/check', ['answer' => 'problem'])->assertOk();
+    }
+
+    public function test_only_the_owner_can_undo_and_only_an_arrived_or_lost_answer(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $item = $this->stock($owner);
+        $manager = $this->staff($owner, 'manager');
+        $session = $this->open($owner, $owner);
+        [$sale, $waiting, $back, $cash] = [$this->pay($session, $item, 'bank'), $this->pay($session, $item, 'bank'), $this->pay($session, $item, 'bank'), $this->pay($session, $item)];
+        $this->loginAs($owner);
+        $this->act('payments/checkers', ['staff' => [$manager->id]])->assertOk();
+        $this->act('payments/'.$back.'/check', ['answer' => 'problem'])->assertOk();
+        $this->act('payments/'.$back.'/resolve', ['outcome' => 'returned'])->assertOk();
+
+        foreach ([$waiting, $back, $cash] as $other) {
+            $this->act('payments/'.$other.'/undo')->assertConflict();
+        }
+        $this->loginAs($manager->refresh());
+        $this->act('payments/'.$sale.'/check', ['answer' => 'arrived'])->assertOk();
+        $this->act('payments/'.$sale.'/undo')->assertForbidden();
+        $this->loginAs(User::factory()->owner()->create());
+        $this->act('payments/'.$sale.'/undo')->assertNotFound();
+        $this->assertDatabaseHas('sale_payments', ['sale_id' => $sale, 'status' => 'arrived']);
+    }
+
+    public function test_an_answer_cannot_be_undone_once_money_was_given_back(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $item = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        $sale = $this->pay($session, $item, 'telebirr', '2');
+        $this->act('payments/'.$sale.'/check', ['answer' => 'arrived'])->assertOk();
+        $data = ['reason' => 'Back', 'evidence' => 'Seen', 'items' => [['line' => DB::table('sale_lines')->value('id'), 'quantity' => '1', 'disposition' => 'resellable']]];
+        $id = $this->act('returns/request/'.$sale, $data)->assertOk()->json('id');
+        $this->act('returns/approve/'.$id, ['version' => 1])->assertOk();
+        $this->act('returns/post/'.$id, ['version' => 1])->assertOk();
+
+        $this->act('payments/'.$sale.'/undo')->assertConflict()->assertJsonPath('message', 'pay.undo_given_back');
+        $this->assertDatabaseHas('sale_payments', ['sale_id' => $sale, 'status' => 'arrived']);
+        $this->assertSame(1, DB::table('payment_events')->count());
+        $this->get('/shop/payments/'.$sale)->assertInertia(fn (Assert $page) => $page->where('canUndo', false)->where('givenBack', 10000));
+    }
 }

@@ -36,7 +36,14 @@ class PaymentController extends Controller
         $record = $this->sale($sale);
         $payment = $this->list($actor->id, fn ($query) => $query->where('sale_id', $record->id))[0] ?? abort(404);
 
+        $events = $this->ledger->table('payment_events')->where('sale_id', $record->id)->orderBy('id')->get(['event', 'actor_id', 'created_at']);
+        $names = $this->ledger->table('users')->whereIn('id', $events->pluck('actor_id'))->pluck('name', 'id');
+        $answered = $actor->role === 'owner' && $this->payments->answered((object) $payment);
+        $givenBack = $answered ? $this->payments->givenBack($record->id) : 0;
+
         return Inertia::render('Shop/Payments/Show', [
+            'history' => $events->map(fn (object $event): array => ['event' => $event->event, 'by' => $names[$event->actor_id] ?? '', 'time' => Sale::localTime($event->created_at)])->all(),
+            'canUndo' => $answered && $givenBack === 0, 'givenBack' => $givenBack,
             'payment' => $payment, 'canAnswer' => $this->payments->canCheck($actor, $record), 'isOwner' => $actor->role === 'owner',
             'photo' => $payment['has_photo'] ? route('shop.payments.photo', $record->id) : null,
             'boxes' => $this->ledger->table('cash_sessions')->whereNull('closed_at')->orderBy('id')->get(['id', 'till_id'])
@@ -74,6 +81,13 @@ class PaymentController extends Controller
             'session' => 'nullable|integer|min:1', 'damaged' => 'sometimes|boolean', 'operation_key' => 'required|uuid']);
 
         return response()->json($this->payments->resolve($request->user(), $this->sale($sale), $data['operation_key'], $data['outcome'], $data));
+    }
+
+    public function undo(Request $request, int $sale): JsonResponse
+    {
+        $data = $request->validate(['operation_key' => 'required|uuid']);
+
+        return response()->json($this->payments->undo($request->user(), $this->sale($sale), $data['operation_key']));
     }
 
     public function checkers(Request $request): JsonResponse

@@ -926,6 +926,19 @@
         "too_much": "{{amount}} ETB caale",
         "who_checks": "Kaffaltii eenyutu mirkaneessa?",
         "who_checks_help": "Ati yeroo hunda mirkaneessuu dandeessa. Hojjettoonni gurgurtaa ofii hin mirkaneessan.",
-        "no_staff_yet": "Dura hojjetaa dabali."
+        "no_staff_yet": "Dura hojjetaa dabali.",
+        "undo": "Deebii kana haqi",
+        "undo_explain": "Kaffaltiin gara tarree mirkaneessaatti deebi’a. Seenaan lamaan isaanii ni qabata.",
+        "undo_yes": "Eeyyee, mirkaneessaaf deebisi",
+        "undo_given_back": "Gurgurtaa kanaaf maallaqni waan deebi’eef, haqamuu hin danda’u.",
+        "history": "Seenaa",
+        "event_arrived": "Ga’eera jedhameera",
+        "event_problem": "Rakkoo qaba jedhameera",
+        "event_late": "Turee ga’eera",
+        "event_paid": "Irra deebi’anii kaffalaniiru",
+        "event_returned": "Meeshaan deebi’eera",
+        "event_lost": "Badeera jedhameera",
+        "event_undo_arrived": "“Ga’eera” haqameera",
+        "event_undo_lost": "“Badeera” haqameera"
     }
 }

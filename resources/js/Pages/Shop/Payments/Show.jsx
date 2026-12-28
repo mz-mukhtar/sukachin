@@ -9,10 +9,10 @@ import { chip } from './Index';
 
 const choice = on => 'min-h-14 w-full rounded-2xl px-4 py-2 text-left text-lg font-bold ' + (on ? 'bg-ink text-white' : 'bg-soft text-ink');
 
-export default function Show({ payment, canAnswer, isOwner, photo, boxes }) {
+export default function Show({ payment, canAnswer, isOwner, photo, boxes, history, canUndo, givenBack }) {
     const { t } = useTranslation();
     const [outcome, setOutcome] = useState(null), [method, setMethod] = useState('cash'), [box, setBox] = useState(boxes[0]?.id), [damaged, setDamaged] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const [failed, setFailed] = useState(false), [undoing, setUndoing] = useState(false);
     const path = '/shop/payments/' + payment.id;
     const amount = money(payment.amount_minor);
     async function add(file) {
@@ -51,6 +51,13 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes }) {
             {outcome && <><p className="rounded-2xl bg-amber-100 p-3">{t('pay.then_' + outcome, { amount })}</p>
                 <ActionForm key={outcome} path={path + '/resolve'} fixed={fixed} label="pay.done" className="border-0! p-0! [&>button]:min-h-15 [&>button]:w-full [&>button]:text-xl" /></>}
         </div>}
+        {canUndo && !undoing && <button type="button" data-undo className={quietClass + ' w-full'} onClick={() => setUndoing(true)}>{t('pay.undo')}</button>}
+        {canUndo && undoing && <div className="space-y-2 rounded-2xl bg-amber-100 p-3"><p className="font-bold">{t('pay.undo_explain')}</p>
+            <ActionForm path={path + '/undo'} label="pay.undo_yes" after={() => { setUndoing(false); router.reload(); }} className="border-0! p-0! [&>button]:min-h-15 [&>button]:w-full" />
+            <button type="button" className={quietClass + ' w-full bg-white'} onClick={() => setUndoing(false)}>{t('catalogui.cancel')}</button></div>}
+        {givenBack > 0 && <p role="status" data-undo-refused className="rounded-2xl bg-soft p-3">{t('pay.undo_given_back')} ({money(givenBack)} ETB)</p>}
+        {history.length > 0 && <Card><h2 className="font-extrabold">{t('pay.history')}</h2><ol data-history className="divide-y divide-line">{history.map((entry, index) => <li key={index} className="py-2">
+            <p className="font-bold">{t('pay.event_' + entry.event)}</p><p className="text-muted">{entry.by} · <span className="whitespace-nowrap">{entry.time}</span></p></li>)}</ol></Card>}
         <Link className={quietClass + ' w-full'} href="/shop/payments">{t('pay.check_title')}</Link>
     </div></AccountLayout>;
 }

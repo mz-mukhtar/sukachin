@@ -485,6 +485,17 @@ try {
     await waitFor(`document.querySelector('main').innerText.includes('Arrived')`);
     passed.push('money checked: arrived, and a problem paid again in cash');
 
+    await navigate('/shop/payments', '[data-payment]');
+    await evaluate(`[...document.querySelectorAll('[data-payment]')].find(row => row.innerText.includes('Sell soap') && row.innerText.includes('Arrived')).querySelector('a').click()`);
+    await waitFor(`document.querySelector('[data-undo]')`);
+    await click('[data-undo]');
+    await screen('Undo an answer');
+    await press('Yes, send it back to check');
+    await waitFor(`[...document.querySelectorAll('main button')].some(button => button.textContent.trim() === 'Yes, it arrived')`);
+    const history = await evaluate(`document.querySelector('[data-history]').innerText`);
+    assert.ok(history.includes('Marked as arrived') && history.includes('“Arrived” undone'), history);
+    passed.push('owner undoes a wrong Arrived and both stay in the history');
+
     await navigate('/shop/sales/history', '[data-sale]');
     await click('[data-filter="telebirr"]');
     await waitFor(`location.search.includes('method=telebirr') && [...document.querySelectorAll('[data-sale]')].every(row => row.innerText.includes('telebirr'))`);

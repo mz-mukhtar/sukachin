@@ -129,7 +129,9 @@ class OwnerReports
             $totals['stock_loss'] = (int) $this->during('stock_corrections', 'created_at', $period)->whereIn('id', $this->results($period, 'stock.correct'))->sum('loss_minor');
         }
         if ($cost || $finance) {
-            $totals['money_lost'] = (int) $this->during('payment_events', 'created_at', $period)->where('event', 'lost')->where('operation_id', '<=', $period['last'])->sum('amount_minor');
+            // Taking a "lost" answer back cancels it on the day it is taken back; earlier days keep what they showed.
+            $lost = $this->during('payment_events', 'created_at', $period)->where('operation_id', '<=', $period['last']);
+            $totals['money_lost'] = (int) (clone $lost)->where('event', 'lost')->sum('amount_minor') - (int) (clone $lost)->where('event', 'undo_lost')->sum('amount_minor');
         }
         if ($finance) {
             $draws = $this->during('owner_draws', 'posted_at', $period)->whereIn('id', $this->results($period, 'money.owner', 'money.owner_reverse'));

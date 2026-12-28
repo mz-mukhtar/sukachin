@@ -926,6 +926,19 @@
         "too_much": "{{amount}} ETB too much",
         "who_checks": "Who may check payments?",
         "who_checks_help": "You can always check. Staff never check their own sales.",
-        "no_staff_yet": "Add staff first."
+        "no_staff_yet": "Add staff first.",
+        "undo": "Undo this answer",
+        "undo_explain": "The payment goes back to the check list. The history keeps both answers.",
+        "undo_yes": "Yes, send it back to check",
+        "undo_given_back": "This cannot be undone, because money was already given back for this sale.",
+        "history": "History",
+        "event_arrived": "Marked as arrived",
+        "event_problem": "Marked as a problem",
+        "event_late": "It arrived late",
+        "event_paid": "They paid again",
+        "event_returned": "The goods came back",
+        "event_lost": "Marked as lost",
+        "event_undo_arrived": "“Arrived” undone",
+        "event_undo_lost": "“Lost” undone"
     }
 }
