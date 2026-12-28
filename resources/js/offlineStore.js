@@ -42,6 +42,35 @@ export const putPack = pack => {
 };
 export const waiting = async key => ((await run('queue', 'readonly', store => store.getAll())) || []).filter(sale => sale.owner === key).sort((a, b) => a.savedAt.localeCompare(b.savedAt));
 export const putSale = sale => run('queue', 'readwrite', store => store.put(sale));
+/**
+ * Marks a saved sale as accepted by the server and takes its quantities off the kept price list, in one step,
+ * so the shelf on screen never climbs back before a new list arrives.
+ */
+export async function markSent(sale) {
+    const db = await database();
+    try {
+        await new Promise((resolve, reject) => {
+            const transaction = db.transaction(['packs', 'queue'], 'readwrite');
+            const packs = transaction.objectStore('packs');
+            const request = packs.get(sale.owner);
+            request.onsuccess = () => {
+                const pack = request.result;
+                if (pack) {
+                    for (const line of sale.payload.lines) {
+                        const product = pack.products.find(item => item.id === line.product_id);
+                        if (product) product.stock = String(Math.max(0, Math.round(Number(product.stock) * 1000) - Math.round(Number(line.quantity) * 1000)) / 1000);
+                    }
+                    packs.put(pack);
+                }
+                transaction.objectStore('queue').put(sale);
+            };
+            transaction.oncomplete = resolve;
+            transaction.onerror = transaction.onabort = () => reject(transaction.error);
+        });
+    } finally {
+        db.close();
+    }
+}
 export const removeSale = key => run('queue', 'readwrite', store => store.delete(key));
 
 /** The person signed in on this phone. Another person's price list is dropped; their waiting sales are kept. */

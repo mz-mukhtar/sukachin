@@ -736,7 +736,9 @@
         "not_arrived": "ይህ ገንዘብ እንደደረሰ አልተረጋገጠም፤ ስለዚህ ገና መመለስ አይቻልም።",
         "exact_total": "telebirr እና ባንክ ትክክለኛውን ጠቅላላ ይቀበላሉ።",
         "open_box_first": "መጀመሪያ የገንዘብ ሳጥን ይክፈቱ።",
-        "stock_difference": "ሳይመዘገብ ለተሸጠ ክምችት የዋጋ ልዩነት"
+        "stock_difference": "ሳይመዘገብ ለተሸጠ ክምችት የዋጋ ልዩነት",
+        "cancelled": "የተሰረዙ ሽያጮች፦ እቃ ተመልሷል",
+        "event_cancel": "ሽያጭ ተሰርዟል"
     },
     "sell": {
         "title": "ሽያጭ",
@@ -973,7 +975,7 @@
         "who_fixes": "የጎደለ ክምችትን ማን ያስተካክል?",
         "sent_later": "ያለ ኢንተርኔት የተሸጡ",
         "none_sent_later": "እስካሁን የለም።",
-        "accept_cash": "ይህን ገንዘብ ክፍት ሳጥኔ ውስጥ አስገባ",
+        "accept_cash": "ይህን ገንዘብ ወደ ሳጥኑ አስገባ",
         "mark_seen": "አይቻለሁ",
         "seen": "ታይቷል",
         "flag_price_changed": "ስልኩ ካለው ዝርዝር በኋላ ዋጋ ተቀይሯል።",
@@ -982,6 +984,13 @@
         "flag_below_cost": "ሱቁ ከገዛበት በታች ተሽጧል።",
         "flag_box_closed": "የገንዘብ ሳጥኑ ቀድሞ ተቆጥሮ ነበር።",
         "flag_short_stock": "በመዝገብ ካለው በላይ ተሽጧል።",
-        "flag_clock": "የስልኩ ሰዓት ትክክል አይመስልም።"
+        "flag_clock": "የስልኩ ሰዓት ትክክል አይመስልም።",
+        "choose_box": "ገንዘቡ የትኛው ሳጥን እንደሚገባ ይምረጡ።",
+        "money_goes_to": "ገንዘቡ የሚገባው",
+        "your_box": "የእርስዎ ሳጥን፦ {{name}}",
+        "their_box": "የ{{seller}} ሳጥን፦ {{name}}",
+        "late_to_see": "በኋላ የተላኩ ሽያጮች፦ {{n}} መታየት አለባቸው",
+        "event_photo_added": "ፎቶ ተጨምሯል",
+        "event_photo_replaced": "ፎቶ ተቀይሯል"
     }
 }

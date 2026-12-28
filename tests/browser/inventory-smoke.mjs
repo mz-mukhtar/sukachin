@@ -259,7 +259,11 @@ try {
     await fill('main [name=amount]', '10'); await click('[data-what="transport"]'); await click('[data-source="box"]');
     await screen('Money out');
     await loseConfirmation('/shop/expenses'); await submit('main form');
-    await recoverMoney('/shop/money','main [name=amount]');
+    // Money out says it plainly; the recovery after a lost reply is the same as elsewhere.
+    await waitFor('document.body.innerText.includes("Check submission status")');
+    await navigate('/shop/money','main [name=amount]');
+    await evaluate("[...document.querySelectorAll('main button')].find(b=>b.textContent==='Check submission status').click()");
+    await waitFor(`[...document.querySelectorAll('main [role=status]')].some(notice=>notice.textContent==='Saved') && !document.body.innerText.includes("Check submission status")`);
     await navigate('/shop/sales','[name=product_id_query]');
     await fill('[name=product_id_query]','POS-12345');
     await evaluate("document.querySelector('[name=product_id_query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");

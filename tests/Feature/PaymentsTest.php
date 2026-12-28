@@ -159,7 +159,7 @@ class PaymentsTest extends TestCase
         foreach ($expected as $sale => [$method, $status, $outcome]) {
             $this->assertDatabaseHas('sale_payments', ['sale_id' => $sale, 'method' => $method, 'status' => $status, 'outcome' => $outcome]);
         }
-        $this->get('/shop/reports')->assertInertia(fn (Assert $page) => $page->where('totals.gross', 50000)->where('totals.refunds', 10000)->where('totals.money_lost', 10000)
+        $this->get('/shop/reports')->assertInertia(fn (Assert $page) => $page->where('totals.gross', 50000)->where('totals.refunds', 0)->where('totals.cancelled', 10000)->where('totals.money_lost', 10000)
             ->where('totals.sales_cash', 10000)->where('totals.sales_telebirr', 30000)->where('totals.sales_bank', 10000));
         $this->get('/shop/sales/'.$back)->assertInertia(fn (Assert $page) => $page->where('payment.outcome', 'returned')->where('sale.refunded_minor', 0));
     }

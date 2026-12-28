@@ -72,7 +72,11 @@ class PortalController extends Controller
         $canManage = Gate::allows('catalog.manage');
         $atLimit = $count >= $tenant->plan_snapshot_json['max_products'];
 
-        return Inertia::render('Shop/Home', ['shop' => $tenant->only(['name', 'status']), 'expired' => $plans->expired($tenant),
+        // Flagged sales not yet seen, and late cash that is still in no box.
+        $lateToSee = $actor->role === 'owner' ? $ledger->table('offline_sales')->where(fn ($query) => $query->whereNotNull('cash_held_minor')
+            ->orWhere(fn ($flagged) => $flagged->whereNull('reviewed_at')->where('flags', '!=', '[]')))->count() : 0;
+
+        return Inertia::render('Shop/Home', ['lateToSee' => $lateToSee, 'shop' => $tenant->only(['name', 'status']), 'expired' => $plans->expired($tenant),
             'metrics' => $metrics,
             'setup' => $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),
             'actions' => [

@@ -4,13 +4,14 @@ import AccountLayout from '../../Components/AccountLayout';
 import { buttonClass, quietClass } from '../../Components/Catalog';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export default function Home({ expired, catalog, capacity, actions, atProductLimit, metrics, setup }) {
+export default function Home({ lateToSee,  expired, catalog, capacity, actions, atProductLimit, metrics, setup }) {
     const { t } = useTranslation();
     const firstProduct = catalog?.products === 0 && actions.create;
     return <AccountLayout title="owner.home" wide>
         <div className="daily-actions space-y-4">
             {setup && <section><h2 className="text-lg font-semibold">{t('work.first_sale')}</h2>
                 <ol className="mt-2 list-inside list-decimal text-sm">{[[actions.create,'catalogui.create_product'],[actions.receive,'inventory.receive'],[actions.sell,'owner.sell']].filter(([url])=>url).map(([url,key])=><li key={key}>{t(key)}</li>)}</ol></section>}{firstProduct && <p>{t('owner.first_product')}</p>}
+            {lateToSee > 0 && <Link data-late-to-see href="/shop/offline" className="block rounded-2xl bg-amber-100 p-3 text-lg font-extrabold text-ink">{t('pay.late_to_see', { n: lateToSee })}</Link>}
             {expired && <p role="status">{t('owner.read_only')}</p>}
             {atProductLimit && <p role="status">{t('catalogui.capacity')}</p>}
             {!expired && !atProductLimit && !actions.create && <p>{t('owner.catalog_read')}</p>}

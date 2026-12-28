@@ -4,9 +4,9 @@
  */
 import { useEffect, useState } from 'react';
 import { send, uploadPhoto } from './Components/Retail';
-import { getPack, owner, putPack, putSale, removeSale, waiting } from './offlineStore';
+import { getPack, markSent, owner, putPack, putSale, removeSale, waiting } from './offlineStore';
 
-const CHANGED = 'ethionext-queue';
+export const CHANGED = 'ethionext-queue';
 const announce = () => window.dispatchEvent(new CustomEvent(CHANGED));
 let busy = false;
 
@@ -60,7 +60,7 @@ async function deliver(sale) {
         // Kept as sent before the photo goes, so a failure here cannot send the sale again.
         sale.sent = { id: result.id, number: result.number };
         sale.error = null;
-        await putSale(sale);
+        await markSent(sale);
     }
     if (sale.photo) {
         try {
@@ -76,9 +76,11 @@ async function deliver(sale) {
 async function sendAll() {
     const who = owner();
     if (!who) return;
+    let delivered = false;
     for (const sale of await waiting(who)) {
         try {
             await deliver(sale);
+            delivered = true;
         } catch (error) {
             const signIn = error.status === 401 || error.status === 419;
             await putSale({ ...sale, error: signIn ? 'pay.sign_in_to_send' : error.status ? error.message : null });
@@ -87,6 +89,8 @@ async function sendAll() {
         }
         announce();
     }
+    // The true numbers, when the box is still open to ask for them.
+    if (delivered) await refreshPack();
     announce();
 }
 

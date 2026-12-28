@@ -226,6 +226,22 @@ try {
     assert.equal(await salesOnServer(second), 2, 'each sale arrived exactly once');
     passed.push('lost reply and a second tab: each sale arrives once');
 
+    // After sending, the offline screen's stock does not climb back to the old numbers.
+    await ready(second);
+    await second.signal(false); await second.go('/shop/sales', '[data-product]');
+    const shelf = () => second.run(`document.querySelector('[data-product="${info.products['Off soap']}"]').innerText`);
+    const shelved = Number((await shelf()).match(/(\d+) in stock/)[1]);
+    await offlineSale(second, ['Off soap']);
+    await second.click('[data-new-sale]');
+    // Sending works but no new price list can be had.
+    await second.run(`(() => { const real = window.fetch; window.fetch = (path, options) => String(path).includes('/shop/offline/pack') ? Promise.reject(new TypeError('no list')) : real(path, options); })()`);
+    await second.signal(true);
+    await second.run('window.dispatchEvent(new Event("online"))');
+    await drained(second);
+    await pause(500);
+    assert.equal(Number((await shelf()).match(/(\d+) in stock/)[1]), shelved - 1, 'stock stays taken off after the sale is sent');
+    passed.push('offline stock stays right after waiting sales are sent');
+
     await second.go('/shop/payments', '[data-payment]');
     await second.click('[data-payment] a');
     await second.wait(`document.querySelector('[data-payment-photo]')?.naturalWidth > 0`);
@@ -249,6 +265,8 @@ try {
     await second.signal(true); await second.go('/shop/offline', 'main');
     await seller.signal(true); await seller.go('/shop/sales', 'main');
     await drained(seller);
+    await second.go('/shop', '[data-late-to-see]');
+    assert.match(await second.text(), /Sales sent later: \d+ to look at/);
     await second.go('/shop/offline', '[data-shortage]');
     assert.ok((await second.text()).includes('Off last: 1'));
     assert.ok((await second.text()).includes('More was sold than the record showed'));

@@ -104,12 +104,16 @@ class OwnerReports
             $returned = $this->during('customer_returns', 'posted_at', $period)->where('status', 'posted')
                 ->where(fn (Builder $query) => $query->whereIn('id', $this->results($period, 'returns.post'))->orWhereIn('id', $takenBack));
             $gross = (int) (clone $sold)->sum('total_minor');
-            $refund = (int) (clone $returned)->sum('refund_minor');
+            // Goods that came back without money ever arriving cancel the sale: nothing was paid out.
+            $paidBack = (clone $returned)->where(fn (Builder $query) => $query->whereNull('money_returned')->orWhere('money_returned', true));
+            $undone = (clone $returned)->where('money_returned', false);
+            $refund = (int) (clone $paidBack)->sum('refund_minor');
+            $cancelled = (int) (clone $undone)->sum('refund_minor');
             $tax = (int) (clone $sold)->sum('tax_amount_minor') - (int) (clone $returned)->sum('tax_minor');
-            $net = $gross - $refund - $tax;
+            $net = $gross - $refund - $cancelled - $tax;
             $cash = $this->during('cash_entries', 'posted_at', $period)->where('operation_id', '<=', $period['last']);
             $closed = $this->during('cash_sessions', 'closed_at', $period)->whereIn('id', $this->results($period, 'cash.close'));
-            $totals = ['gross' => $gross, 'refunds' => $refund, 'after_refunds' => $gross - $refund, 'net_tax' => $tax, 'net_sales' => $net, 'retained' => (int) (clone $cash)->where('kind', 'sale')->sum('amount_minor'),
+            $totals = ['gross' => $gross, 'refunds' => $refund, 'cancelled' => $cancelled, 'after_refunds' => $gross - $refund - $cancelled, 'net_tax' => $tax, 'net_sales' => $net, 'retained' => (int) (clone $cash)->where('kind', 'sale')->sum('amount_minor'),
                 'cash_after_refunds' => (int) (clone $cash)->whereIn('kind', ['sale', 'refund'])->sum('amount_minor'), 'variance' => (int) (clone $closed)->sum('variance_minor')];
             foreach (['telebirr', 'bank'] as $method) {
                 $totals['sales_'.$method] = (int) (clone $sold)->whereIn('id', $this->ledger->table('sale_payments')->where('method', $method)->select('sale_id'))->sum('total_minor');
@@ -122,7 +126,8 @@ class OwnerReports
                 $totals['bridge_cost4'] = $bridge;
             }
             $records = (clone $sold)->selectRaw("id, reference_no AS label, sold_at AS moment, total_minor AS amount, 'sale' AS kind")
-                ->unionAll((clone $returned)->selectRaw("id, NULL AS label, posted_at AS moment, -refund_minor AS amount, 'refund' AS kind"))
+                ->unionAll($paidBack->selectRaw("id, NULL AS label, posted_at AS moment, -refund_minor AS amount, 'refund' AS kind"))
+                ->unionAll($undone->selectRaw("id, NULL AS label, posted_at AS moment, -refund_minor AS amount, 'cancel' AS kind"))
                 ->unionAll($closed->selectRaw("id, NULL AS label, closed_at AS moment, variance_minor AS amount, 'close' AS kind"));
         }
         if ($cost && ($inventory || $finance)) {

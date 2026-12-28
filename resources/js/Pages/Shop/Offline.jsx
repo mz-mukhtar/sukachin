@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
+import BoxChoice from '../../Components/BoxChoice';
 import { ActionForm, money } from '../../Components/Retail';
 import { Card, quietClass } from '../../Components/ui';
 import { unitName } from '../../format';
@@ -19,7 +20,14 @@ function Fixers({ fixers }) {
 }
 
 /** Sales that were sent after the internet came back, and the stock they sold that was not on record. */
-export default function Offline({ sales, shortages, fixers, isOwner }) {
+function AcceptCash({ sale, boxes }) {
+    const [box, setBox] = useState(boxes[0]?.id);
+
+    return <div className="space-y-2"><BoxChoice boxes={boxes} value={box} onChange={setBox} />
+        {boxes.length > 0 && <ActionForm key={box} path={'/shop/offline/' + sale + '/accept'} fixed={{ session: box }} label="pay.accept_cash" className="border-0! p-0! [&>button]:w-full" />}</div>;
+}
+
+export default function Offline({ sales, shortages, fixers, isOwner, boxes }) {
     const { t } = useTranslation();
 
     return <AccountLayout title="pay.late_sales"><div className="space-y-4">
@@ -33,7 +41,7 @@ export default function Offline({ sales, shortages, fixers, isOwner }) {
             <p>{sale.seller} · {sale.reference}</p>
             <p>{t('pay.sold_and_sent', { sold: sale.sold, sent: sale.sent })}</p>
             {sale.flags.map(flag => <p key={flag} data-flag={flag} className="rounded-xl bg-amber-100 p-2 font-bold">{t('pay.flag_' + flag, { expected: money(sale.expected_minor) })}</p>)}
-            {sale.held_minor !== null && <ActionForm path={'/shop/offline/' + sale.id + '/accept'} label="pay.accept_cash" className="border-0! p-0! [&>button]:w-full" />}
+            {sale.held_minor !== null && <AcceptCash sale={sale.id} boxes={boxes} />}
             {sale.seen ? <p className="text-muted">{t('pay.seen')}</p> : <ActionForm path={'/shop/offline/' + sale.id + '/seen'} label="pay.mark_seen" className="border-0! p-0!" />}
         </Card>)}{!sales.length && <p className="text-muted">{t('pay.none_sent_later')}</p>}</section>}
         {fixers && <Fixers fixers={fixers} />}

@@ -72,7 +72,8 @@ class PaymentService
         if (! $payment || $payment->method === 'cash') {
             return false;
         }
-        if ($this->canCheck($actor)) {
+        // Whoever checks may add a photo, except that staff treat their own sale as any seller does.
+        if ($this->canCheck($actor, $sale)) {
             return true;
         }
 
@@ -141,7 +142,7 @@ class PaymentService
                 $change += ['status' => 'closed', 'outcome' => 'lost'];
             } elseif ($method === 'cash') {
                 // The money is now in a box that is open today; a counted day is never changed.
-                $box = $this->ledger->openBox($user, $session);
+                $box = $this->ledger->openBox($user, $session, true);
                 $entry = $this->ledger->entry($user, $box, $operation, 'sale', (int) $payment->amount_minor);
                 DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale->id, 'cash_entry_id' => $entry, 'tender_minor' => $payment->amount_minor, 'change_minor' => 0, 'retained_minor' => $payment->amount_minor]);
                 $change += ['status' => 'arrived', 'outcome' => 'paid_again', 'method' => 'cash'];

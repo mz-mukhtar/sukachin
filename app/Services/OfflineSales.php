@@ -151,10 +151,12 @@ class OfflineSales
 
         $session = $this->ledger->table('cash_sessions')->lockForUpdate()->find($list->session_id) ?? abort(404);
         $sold = CarbonImmutable::parse($data['sold_at'])->utc();
-        if ($sold->greaterThan(now()->addMinutes(5)) || $sold->lessThan(CarbonImmutable::parse($session->opened_at, 'UTC')->subMinutes(5))) {
+        $opened = CarbonImmutable::parse($session->opened_at, 'UTC');
+        if ($sold->greaterThan(now()->addMinutes(5)) || $sold->lessThan($opened->subMinutes(5))) {
             $flags['clock'] = true;
-            $sold = $sold->min(CarbonImmutable::now('UTC'));
         }
+        // Nothing was sold before its box opened or after now, whatever the phone's clock says.
+        $sold = $sold->max($opened)->min(CarbonImmutable::now('UTC'));
         $closed = $session->closed_at !== null;
         if ($closed) {
             $flags['box_closed'] = true;
@@ -231,12 +233,12 @@ class OfflineSales
     }
 
     /** The owner takes cash that arrived after its box was counted into a box that is open now. */
-    public function acceptCash(User $actor, int $record, string $key): array
+    public function acceptCash(User $actor, int $record, string $key, ?int $session = null): array
     {
-        return $this->ledger->run($actor, 'offline.accept', $key, [$record], fn (User $user) => abort_unless($user->role === 'owner' && $this->ledger->access->allows($user, 'cash.move'), 403), function (User $user, Tenant $tenant, int $operation) use ($record): int {
+        return $this->ledger->run($actor, 'offline.accept', $key, [$record, $session], fn (User $user) => abort_unless($user->role === 'owner' && $this->ledger->access->allows($user, 'cash.move'), 403), function (User $user, Tenant $tenant, int $operation) use ($record, $session): int {
             $late = $this->ledger->table('offline_sales')->lockForUpdate()->find($record) ?? abort(404);
             abort_unless($late->cash_held_minor !== null, 409, 'retail.state');
-            $entry = $this->ledger->entry($user, $this->ledger->openBox($user), $operation, 'sale', (int) $late->cash_held_minor);
+            $entry = $this->ledger->entry($user, $this->ledger->openBox($user, $session, true), $operation, 'sale', (int) $late->cash_held_minor);
             DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $late->sale_id, 'cash_entry_id' => $entry, 'tender_minor' => $late->tender_minor,
                 'change_minor' => $late->tender_minor - $late->cash_held_minor, 'retained_minor' => $late->cash_held_minor]);
             $this->ledger->table('offline_sales')->where('id', $late->id)->update(['cash_held_minor' => null, 'cash_entry_id' => $entry]);

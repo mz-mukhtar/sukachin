@@ -7,7 +7,8 @@ import { send } from './Retail';
 const Recovery = createContext(null);
 export const useMoneyRecovery = () => useContext(Recovery);
 
-export default function MoneyRecovery({ scope, area, children }) {
+/** `done` replaces the success message where a short one is enough. */
+export default function MoneyRecovery({ scope, area, done, children }) {
     const { t } = useTranslation();
     const prefix = 'shop-money:' + scope + ':' + area + ':';
     const [pending, setPending] = useState(() => Object.keys(sessionStorage)
@@ -24,7 +25,7 @@ export default function MoneyRecovery({ scope, area, children }) {
         try {
             const result = await send(attempt.path, { ticket: attempt.ticket });
             forget(attempt);
-            setNotice(t(attempt.label) + ' · ' + t('retail.money_recorded') + ' #' + result.operation_id);
+            setNotice(done ? t(done) : t(attempt.label) + ' · ' + t('retail.money_recorded') + ' #' + result.operation_id);
             router.reload();
             return true;
         } catch (error) {

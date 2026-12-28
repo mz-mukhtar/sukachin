@@ -736,7 +736,9 @@
         "not_arrived": "Maallaqni kun akka ga’etti hin mirkanoofne, kanaaf amma deebisuun hin danda’amu.",
         "exact_total": "telebirr fi baankiin waliigala sirrii fudhatu.",
         "open_box_first": "Dura saanduqa maallaqaa bani.",
-        "stock_difference": "Garaagarummaa gatii kuusaa galmaa’uu dura gurgurame"
+        "stock_difference": "Garaagarummaa gatii kuusaa galmaa’uu dura gurgurame",
+        "cancelled": "Gurgurtaa haqame: meeshaan deebi’e",
+        "event_cancel": "Gurgurtaan haqameera"
     },
     "sell": {
         "title": "Gurgurtaa",
@@ -973,7 +975,7 @@
         "who_fixes": "Kuusaa hir’ate eenyutu sirreessa?",
         "sent_later": "Interneetii malee kan gurguraman",
         "none_sent_later": "Hanga ammaatti hin jiru.",
-        "accept_cash": "Maallaqa kana saanduqa koo banaatti galchi",
+        "accept_cash": "Maallaqa kana saanduqatti galchi",
         "mark_seen": "Argeera",
         "seen": "Ilaalameera",
         "flag_price_changed": "Gatiin tarree bilbilaa booda jijjiirameera.",
@@ -982,6 +984,13 @@
         "flag_below_cost": "Gatii bitameen gadi gurgurameera.",
         "flag_box_closed": "Saanduqni maallaqaa duraan lakkaa’amee ture.",
         "flag_short_stock": "Galmee irra kan jiru caalaa gurgurameera.",
-        "flag_clock": "Sa’aatiin bilbilaa dogoggora fakkaata."
+        "flag_clock": "Sa’aatiin bilbilaa dogoggora fakkaata.",
+        "choose_box": "Maallaqni saanduqa kam akka galu filadhu.",
+        "money_goes_to": "Maallaqni kan galu",
+        "your_box": "Saanduqa kee: {{name}}",
+        "their_box": "Saanduqa {{seller}}: {{name}}",
+        "late_to_see": "Gurgurtaa booda ergame: {{n}} ilaalamuu qabu",
+        "event_photo_added": "Suuraan dabalameera",
+        "event_photo_replaced": "Suuraan jijjiirameera"
     }
 }

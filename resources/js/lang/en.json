@@ -736,7 +736,9 @@
         "not_arrived": "This money has not been marked as arrived, so it cannot be given back yet.",
         "exact_total": "telebirr and bank take the exact total.",
         "open_box_first": "Open a cash box first.",
-        "stock_difference": "Cost difference for stock sold unrecorded"
+        "stock_difference": "Cost difference for stock sold unrecorded",
+        "cancelled": "Sales cancelled: goods came back",
+        "event_cancel": "Sale cancelled"
     },
     "sell": {
         "title": "Sell",
@@ -973,7 +975,7 @@
         "who_fixes": "Who may fix missing stock?",
         "sent_later": "Sales made without internet",
         "none_sent_later": "None yet.",
-        "accept_cash": "Put this cash in my open cash box",
+        "accept_cash": "Put this cash in the box",
         "mark_seen": "I have seen this",
         "seen": "Seen",
         "flag_price_changed": "The price had changed since the phone’s list.",
@@ -982,6 +984,13 @@
         "flag_below_cost": "Sold below what the shop paid.",
         "flag_box_closed": "The cash box had already been counted.",
         "flag_short_stock": "More was sold than the record showed.",
-        "flag_clock": "The phone’s clock looks wrong."
+        "flag_clock": "The phone’s clock looks wrong.",
+        "choose_box": "Choose which cash box gets the money.",
+        "money_goes_to": "The money goes into",
+        "your_box": "Your cash box: {{name}}",
+        "their_box": "{{seller}}’s cash box: {{name}}",
+        "late_to_see": "Sales sent later: {{n}} to look at",
+        "event_photo_added": "Photo added",
+        "event_photo_replaced": "Photo replaced"
     }
 }

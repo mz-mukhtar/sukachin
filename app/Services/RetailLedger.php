@@ -152,14 +152,31 @@ class RetailLedger
      * The open cash box that money goes into or comes out of: the one asked for, else the person's own,
      * else the only one open. Call inside a locked posting.
      */
-    public function openBox(User $actor, ?int $session = null): int
+    public function openBox(User $actor, ?int $session = null, bool $ownUnlessChosen = false): int
     {
         $open = $this->table('cash_sessions')->whereNull('closed_at')->lockForUpdate()->get(['id', 'user_id']);
-        $box = $session !== null ? $open->firstWhere('id', $session)
-            : ($open->firstWhere('user_id', $actor->id) ?? ($open->count() === 1 ? $open->first() : null));
+        $own = $open->firstWhere('user_id', $actor->id);
+        // Money is never put in someone else's box without that box being named.
+        abort_if($ownUnlessChosen && $session === null && ! $own && $open->isNotEmpty(), 409, 'pay.choose_box');
+        $box = $session !== null ? $open->firstWhere('id', $session) : ($own ?? ($open->count() === 1 ? $open->first() : null));
         abort_unless($box, 409, 'retail.open_box_first');
 
         return (int) $box->id;
+    }
+
+    /**
+     * The open boxes and whose they are, the person's own first, for choosing where money goes.
+     *
+     * @return list<array{id: int, name: string, seller: string, mine: bool}>
+     */
+    public function openBoxes(User $actor): array
+    {
+        $open = $this->table('cash_sessions')->whereNull('closed_at')->orderBy('id')->get(['id', 'till_id', 'user_id']);
+        $tills = $this->table('cash_tills')->whereIn('id', $open->pluck('till_id'))->pluck('name', 'id');
+        $sellers = $this->table('users')->whereIn('id', $open->pluck('user_id'))->pluck('name', 'id');
+
+        return $open->sortByDesc(fn (object $box): bool => (int) $box->user_id === $actor->id)->values()
+            ->map(fn (object $box): array => ['id' => (int) $box->id, 'name' => $tills[$box->till_id], 'seller' => $sellers[$box->user_id], 'mine' => (int) $box->user_id === $actor->id])->all();
     }
 
     public function drawer(User $user, string $action, array $data): array

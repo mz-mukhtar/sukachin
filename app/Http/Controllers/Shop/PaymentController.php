@@ -36,18 +36,16 @@ class PaymentController extends Controller
         $record = $this->sale($sale);
         $payment = $this->list($actor->id, fn ($query) => $query->where('sale_id', $record->id))[0] ?? abort(404);
 
-        $events = $this->ledger->table('payment_events')->where('sale_id', $record->id)->orderBy('id')->get(['event', 'actor_id', 'created_at']);
-        $names = $this->ledger->table('users')->whereIn('id', $events->pluck('actor_id'))->pluck('name', 'id');
+        $history = $this->history($record->id);
         $answered = $actor->role === 'owner' && $this->payments->answered((object) $payment);
         $givenBack = $answered ? $this->payments->givenBack($record->id) : 0;
 
         return Inertia::render('Shop/Payments/Show', [
-            'history' => $events->map(fn (object $event): array => ['event' => $event->event, 'by' => $names[$event->actor_id] ?? '', 'time' => Sale::localTime($event->created_at)])->all(),
+            'history' => $history, 'canAddPhoto' => $this->payments->canAddPhoto($actor, $record),
             'canUndo' => $answered && $givenBack === 0, 'givenBack' => $givenBack,
             'payment' => $payment, 'canAnswer' => $this->payments->canCheck($actor, $record), 'isOwner' => $actor->role === 'owner',
             'photo' => $payment['has_photo'] ? route('shop.payments.photo', $record->id) : null,
-            'boxes' => $this->ledger->table('cash_sessions')->whereNull('closed_at')->orderBy('id')->get(['id', 'till_id'])
-                ->map(fn (object $box): array => ['id' => (int) $box->id, 'name' => $this->ledger->table('cash_tills')->where('id', $box->till_id)->value('name')])->all(),
+            'boxes' => $this->ledger->openBoxes($actor),
         ]);
     }
 
@@ -95,6 +93,24 @@ class PaymentController extends Controller
         $data = $request->validate(['staff' => 'present|array|list|max:500', 'staff.*' => 'required|integer|min:1', 'operation_key' => 'required|uuid']);
 
         return response()->json($this->payments->saveCheckers($request->user(), $data['operation_key'], $data['staff']));
+    }
+
+    /**
+     * Every answer and every photo of a payment, in the order they happened, with who and when.
+     *
+     * @return list<array{event: string, by: string, time: string}>
+     */
+    private function history(int $sale): array
+    {
+        $events = $this->ledger->table('payment_events')->where('sale_id', $sale)->get(['event', 'actor_id', 'created_at', 'operation_id']);
+        $photos = $this->ledger->table('payment_photos')->where('sale_id', $sale)->orderBy('id')->get(['id', 'actor_id', 'created_at']);
+        $uploads = $this->ledger->table('tenant_operations')->where('kind', 'payment.photo')->whereIn('result_id', $photos->pluck('id'))->pluck('id', 'result_id');
+        $all = $events->map(fn (object $event): array => ['order' => (int) $event->operation_id, 'event' => $event->event, 'actor' => $event->actor_id, 'at' => $event->created_at])
+            ->concat($photos->values()->map(fn (object $photo, int $index): array => ['order' => (int) ($uploads[$photo->id] ?? 0), 'event' => $index ? 'photo_replaced' : 'photo_added', 'actor' => $photo->actor_id, 'at' => $photo->created_at]))
+            ->sortBy('order')->values();
+        $names = $this->ledger->table('users')->whereIn('id', $all->pluck('actor'))->pluck('name', 'id');
+
+        return $all->map(fn (array $entry): array => ['event' => $entry['event'], 'by' => $names[$entry['actor']] ?? '', 'time' => Sale::localTime($entry['at'])])->all();
     }
 
     /** Tenant-scoped, so another shop's sale is simply not found. */

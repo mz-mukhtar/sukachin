@@ -1,15 +1,16 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
+import BoxChoice from '../../../Components/BoxChoice';
 import PaymentPhoto from '../../../Components/PaymentPhoto';
 import { ActionForm, money, uploadPhoto } from '../../../Components/Retail';
-import { Card, inputClass, quietClass } from '../../../Components/ui';
+import { Card, quietClass } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { chip } from './Index';
 
 const choice = on => 'min-h-14 w-full rounded-2xl px-4 py-2 text-left text-lg font-bold ' + (on ? 'bg-ink text-white' : 'bg-soft text-ink');
 
-export default function Show({ payment, canAnswer, isOwner, photo, boxes, history, canUndo, givenBack }) {
+export default function Show({ payment, canAnswer, isOwner, photo, boxes, history, canUndo, canAddPhoto, givenBack }) {
     const { t } = useTranslation();
     const [outcome, setOutcome] = useState(null), [method, setMethod] = useState('cash'), [box, setBox] = useState(boxes[0]?.id), [damaged, setDamaged] = useState(false);
     const [failed, setFailed] = useState(false), [undoing, setUndoing] = useState(false);
@@ -29,7 +30,7 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes, histor
             <span className={'mt-2 inline-block rounded-full px-3 py-1 font-bold ' + chip(payment)[1]}>{t(chip(payment)[0])}</span></div>
         {photo ? <img src={photo + '?at=' + payment.id} alt={t('pay.photo_of_payment')} data-payment-photo className="max-h-[60dvh] w-full rounded-2xl bg-ink object-contain" />
             : <Card><p className="font-bold">{t('pay.no_photo')}</p></Card>}
-        {!photo && ['unchecked', 'problem'].includes(payment.status) && <PaymentPhoto photo={null} onPick={add} />}
+        {canAddPhoto && !photo && ['unchecked', 'problem'].includes(payment.status) && <PaymentPhoto photo={null} onPick={add} />}
         {failed && <p role="alert" className="font-bold text-red-800">{t('pay.photo_not_saved')}</p>}
         {!canAnswer && <p role="status" className="rounded-2xl bg-amber-100 p-3 font-bold">{t('pay.own_sale')}</p>}
         {canAnswer && payment.status === 'unchecked' && <div className="space-y-2">
@@ -44,8 +45,7 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes, histor
             {outcome === 'paid' && <div className="space-y-2">
                 <div className="grid grid-cols-3 gap-2">{['cash', 'telebirr', 'bank'].map(name => <button key={name} type="button" data-method={name} aria-pressed={method === name} onClick={() => setMethod(name)}
                     className={'h-14 rounded-2xl text-lg font-bold ' + (method === name ? 'bg-ink text-white' : 'bg-soft')}>{t('pay.' + name)}</button>)}</div>
-                {method === 'cash' && boxes.length > 1 && <label className="block font-medium">{t('retail.till')}<select className={inputClass} value={box} onChange={event => setBox(Number(event.target.value))}>{boxes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-                {method === 'cash' && !boxes.length && <p role="alert" className="font-bold text-red-800">{t('retail.open_box_first')}</p>}
+                {method === 'cash' && <BoxChoice boxes={boxes} value={box} onChange={setBox} />}
             </div>}
             {outcome === 'returned' && <label className="flex min-h-12 items-center gap-3 text-lg"><input type="checkbox" className="size-6" checked={damaged} onChange={event => setDamaged(event.target.checked)} />{t('pay.damaged')}</label>}
             {outcome && <><p className="rounded-2xl bg-amber-100 p-3">{t('pay.then_' + outcome, { amount })}</p>

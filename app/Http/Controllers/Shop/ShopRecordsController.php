@@ -182,6 +182,7 @@ class ShopRecordsController extends Controller
             $r->url = match ($r->kind) {
                 'sale' => $canSale ? route('shop.sales.receipt', ['id' => $r->id] + $parameters) : null,
                 'refund' => $canReturn ? route('shop.returns.index', ['return' => $r->id] + $parameters) : null,
+                'cancel' => $canReturn ? route('shop.returns.index', ['return' => $r->id]) : null,
                 'close' => $canDrawer ? route('shop.sales.entries', ['id' => $r->id] + $parameters) : null,
                 'expense' => $canExpense ? route('shop.expenses.index', ['id' => $r->id] + $parameters) : null,
             };

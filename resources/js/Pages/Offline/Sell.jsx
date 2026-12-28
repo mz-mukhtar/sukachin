@@ -8,7 +8,7 @@ import { Chip, inputClass, quietClass, sellClass } from '../../Components/ui';
 import { group, unitName } from '../../format';
 import useCart from '../../hooks/useCart';
 import { useTranslation } from '../../hooks/useTranslation';
-import { saveSale, sendWaiting, serverAnswers, useWaiting } from '../../offlineQueue';
+import { CHANGED, saveSale, sendWaiting, serverAnswers, useWaiting } from '../../offlineQueue';
 import { lineTotal, milli, money } from '../../offlineQuote';
 import { getPack, owner } from '../../offlineStore';
 import { trimQuantity } from '../../quantity';
@@ -46,7 +46,8 @@ function Selling({ pack }) {
     // What this phone has sold but not sent is already gone from its shelf.
     const products = useMemo(() => {
         const sold = {};
-        for (const sale of queued) for (const line of sale.payload.lines) sold[line.product_id] = (sold[line.product_id] || 0) + Math.round(Number(line.quantity) * 1000);
+        // A sale the server has accepted is already off the kept list.
+        for (const sale of queued.filter(item => !item.sent)) for (const line of sale.payload.lines) sold[line.product_id] = (sold[line.product_id] || 0) + Math.round(Number(line.quantity) * 1000);
 
         return new Map(pack.products.map(product => [product.id, { ...product, image: pictures[product.image] || null, left: Math.max(0, Math.round(Number(product.stock) * 1000) - (sold[product.id] || 0)) }]));
     }, [pack, queued, pictures]);
@@ -162,7 +163,10 @@ export default function Sell() {
     const [pack, setPack] = useState(undefined), [online, setOnline] = useState(false);
     useEffect(() => {
         const who = owner();
-        (who ? getPack(who) : Promise.resolve(null)).then(found => setPack(found || null)).catch(() => setPack(null));
+        const load = () => (who ? getPack(who) : Promise.resolve(null)).then(found => setPack(found || null)).catch(() => setPack(null));
+        load();
+        // Read again after sales are sent, so the stock on screen is the current one.
+        window.addEventListener(CHANGED, load);
         let stopped = false;
         const check = async () => { const answered = await serverAnswers(); if (!stopped) setOnline(answered); };
         const lost = () => setOnline(false);
@@ -170,7 +174,7 @@ export default function Sell() {
         const timer = setInterval(check, 5000);
         check();
 
-        return () => { stopped = true; clearInterval(timer); window.removeEventListener('online', check); window.removeEventListener('offline', lost); };
+        return () => { stopped = true; clearInterval(timer); window.removeEventListener(CHANGED, load); window.removeEventListener('online', check); window.removeEventListener('offline', lost); };
     }, []);
 
     return <div className="mx-auto min-h-screen max-w-3xl bg-page text-ink">

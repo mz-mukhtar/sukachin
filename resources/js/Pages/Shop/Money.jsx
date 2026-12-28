@@ -18,7 +18,7 @@ export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, to
     const label = t('pay.what_' + what);
     const fixed = mine ? { reason: note || label, ...from } : { title: label, reason: note || label, date: today, ...from };
 
-    return <AccountLayout title="pay.money_out"><MoneyRecovery key={scopeKey} scope={scopeKey} area="money"><div className="space-y-4">
+    return <AccountLayout title="pay.money_out"><MoneyRecovery key={scopeKey} scope={scopeKey} area="money" done="pay.saved"><div className="space-y-4">
         <ActionForm recoverable path={mine ? '/shop/money/owner' : '/shop/expenses'} fixed={fixed} label="pay.save" className="[&>button]:min-h-15 [&>button]:w-full [&>button]:text-xl">
             <label className="block text-lg font-bold">{t('pay.how_much')}<input className={inputClass + ' mt-1 h-16 text-3xl font-extrabold'} name="amount" inputMode="decimal" autoComplete="off" required /></label>
             <p className="text-lg font-bold">{t('pay.what_for')}</p>

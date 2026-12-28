@@ -49,7 +49,7 @@ class OfflineController extends Controller
         $products = Product::query()->whereIn('id', $open->pluck('product_id'))->get()->keyBy('id');
 
         return Inertia::render('Shop/Offline', [
-            'isOwner' => $owner,
+            'isOwner' => $owner, 'boxes' => $owner ? $this->ledger->openBoxes($actor) : [],
             'sales' => $records->map(function (object $record) use ($sales, $names): array {
                 $sale = $sales[$record->sale_id];
 
@@ -74,9 +74,9 @@ class OfflineController extends Controller
 
     public function accept(Request $request, int $record): JsonResponse
     {
-        $data = $request->validate(['operation_key' => 'required|uuid']);
+        $data = $request->validate(['operation_key' => 'required|uuid', 'session' => 'nullable|integer|min:1']);
 
-        return response()->json($this->offline->acceptCash($request->user(), $record, $data['operation_key']));
+        return response()->json($this->offline->acceptCash($request->user(), $record, $data['operation_key'], isset($data['session']) ? (int) $data['session'] : null));
     }
 
     public function seen(Request $request, int $record): JsonResponse
