@@ -53,6 +53,12 @@ class StockShortages
         });
     }
 
+    /** How much of a shortage still needs explaining, after any of those goods came back. */
+    public function outstanding(object $shortage): int
+    {
+        return (int) $shortage->quantity_milli - (int) $this->ledger->table('return_unrecorded')->where('shortage_id', $shortage->id)->sum('quantity_milli');
+    }
+
     /** A counted number covers everything sold before it, so nothing more is taken off. Call inside the correction. */
     public function closeByCount(User $actor, int $productId): void
     {
@@ -67,9 +73,11 @@ class StockShortages
             abort_unless($record->status === 'open', 409, 'retail.state');
             $product = Product::query()->lockForUpdate()->findOrFail($record->product_id);
             $lots = $this->stock->eligible($product->id, true)->get()->keyBy('id');
-            abort_if($lots->sum('qty_remaining_milli') < $record->quantity_milli, 409, 'pay.not_enough_stock');
+            $quantity = $this->outstanding($record);
+            $estimate = (int) $record->estimated_cost4 - (int) $this->ledger->table('return_unrecorded')->where('shortage_id', $record->id)->sum('cost4');
+            abort_if($lots->sum('qty_remaining_milli') < $quantity, 409, 'pay.not_enough_stock');
             $this->stock->reconcileAll($lots);
-            $allocations = $this->fifo->plan($lots->values()->toArray(), (int) $record->quantity_milli);
+            $allocations = $this->fifo->plan($lots->values()->toArray(), $quantity);
             $weights = array_map(fn (array $allocation): int => $allocation['purchase_cost4'] + $allocation['labor_cost4'] + $allocation['transport_cost4'], $allocations);
             $shares = Exact::allocate(Exact::postedCost(array_sum($weights))['cogs_minor'], $weights);
             foreach ($allocations as $index => $allocation) {
@@ -78,7 +86,7 @@ class StockShortages
             $sequence = (int) $this->ledger->table('sale_batch_allocations')->where('sale_line_id', $record->sale_line_id)->max('sequence');
             $this->saleStock->take($user, $operation, (int) $record->sale_line_id, $product->id, $product->unit, $allocations, $sequence);
             // The sale keeps its estimate. The difference is posted today, so earlier days stay as they were.
-            $this->ledger->table('stock_shortages')->where('id', $record->id)->update(['status' => 'taken', 'difference_cost4' => array_sum($weights) - $record->estimated_cost4,
+            $this->ledger->table('stock_shortages')->where('id', $record->id)->update(['status' => 'taken', 'difference_cost4' => array_sum($weights) - $estimate,
                 'operation_id' => $operation, 'closed_by' => $user->id, 'closed_at' => now('UTC')]);
 
             return (int) $record->id;

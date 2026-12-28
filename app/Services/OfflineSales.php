@@ -49,7 +49,7 @@ class OfflineSales
             $net = Exact::tax($product['selling_price_minor'], 1000, $rate, $mode)['net'];
             $items[$product['id']] = ['price' => $product['selling_price_minor'], 'name' => $product['name'], 'unit' => $product['unit']];
             $products[] = ['id' => $product['id'], 'name' => $product['name'], 'unit' => $product['unit'], 'selling_price_minor' => $product['selling_price_minor'], 'sku' => $product['sku'], 'barcode' => $product['barcode'],
-                'category_id' => $product['category_id'], 'stock' => $product['stock'], 'low' => $product['low'], 'ask_owner' => $next !== null && (int) $next->getAttribute('landed_unit_cost4') > $net * 100];
+                'category_id' => $product['category_id'], 'stock' => $product['stock'], 'low' => $product['low'], 'image' => $this->thumbnail($product['image']), 'ask_owner' => $next !== null && (int) $next->getAttribute('landed_unit_cost4') > $net * 100];
         }
         $hash = hash('sha256', json_encode([$rate, $mode, $tenant->tax_mode, $items], JSON_THROW_ON_ERROR));
         $list = $this->ledger->table('offline_price_lists')->where('user_id', $actor->id)->where('session_id', $session->id)->latest('id')->first(['id', 'hash']);
@@ -59,6 +59,16 @@ class OfflineSales
         return ['id' => (int) $id, 'owner' => $tenant->id.'-'.$actor->id, 'tenant' => $tenant->id, 'session' => (int) $session->id, 'seller' => $actor->name,
             'shop' => $tenant->only(['name', 'address', 'phone']), 'tax' => ['rate' => $rate, 'mode' => $mode],
             'products' => $products, 'categories' => $catalog['categories'], 'top' => $catalog['top'], 'soldBefore' => $catalog['soldBefore']];
+    }
+
+    /** The address of this shop's own small picture, for the phone to keep; pictures hosted elsewhere are left out. */
+    private function thumbnail(?string $url): ?string
+    {
+        if ($url === null || ! str_contains($url, '/thumb?')) {
+            return null;
+        }
+
+        return parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY);
     }
 
     /**

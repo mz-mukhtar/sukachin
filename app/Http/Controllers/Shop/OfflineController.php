@@ -61,9 +61,10 @@ class OfflineController extends Controller
             'shortages' => $open->map(function (object $shortage) use ($products, $stock, $actor): array {
                 $product = $products[$shortage->product_id];
                 $available = (int) $stock->eligible($product->id)->sum('qty_remaining_milli');
+                $missing = $this->shortages->outstanding($shortage);
 
-                return ['id' => (int) $shortage->id, 'name' => $product->name, 'unit' => $product->unit, 'quantity' => Exact::quantityText((int) $shortage->quantity_milli, $product->unit),
-                    'sold' => Sale::localTime($shortage->created_at), 'canTake' => $available >= $shortage->quantity_milli,
+                return ['id' => (int) $shortage->id, 'name' => $product->name, 'unit' => $product->unit, 'quantity' => Exact::quantityText($missing, $product->unit),
+                    'sold' => Sale::localTime($shortage->created_at), 'canTake' => $available >= $missing,
                     'countUrl' => Gate::forUser($actor)->allows('view', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null];
             })->all(),
             'fixers' => $owner ? ['selected' => $this->shortages->fixers(), 'people' => User::query()->where('tenant_id', $actor->tenant_id)->where('is_active', true)->whereNotNull('email_verified_at')

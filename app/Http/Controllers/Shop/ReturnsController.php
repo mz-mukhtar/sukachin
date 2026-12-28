@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Services\CustomerReturns;
 use App\Services\OwnerReports;
+use App\Services\ReturnValuation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,7 @@ class ReturnsController extends Controller
         }
         $list = $ledger->table('customer_returns')->when($user->role === 'storekeeper', fn ($q) => $q->where('mode', 'one'))->latest('id')->simplePaginate(20, ['id', 'sale_id', 'status', 'mode', 'refund_minor']);
         $lines = $sale ? $ledger->table('sale_lines')->where('sale_id', $sale->id)->orderBy('id')->get(['id', 'description', 'unit_snapshot', 'qty_milli'])->map(function ($l) use ($ledger) {
-            $l->remaining_milli = $l->qty_milli - (int) $ledger->table('return_allocations')->where('sale_line_id', $l->id)->sum('quantity_milli');
+            $l->remaining_milli = $l->qty_milli - app(ReturnValuation::class)->returnedMilli((int) $l->id);
             $l->allocations = $ledger->table('sale_batch_allocations')->where('sale_line_id', $l->id)->orderBy('sequence')->get(['id', 'sequence', 'inventory_batch_item_id']);
 
             return $l;

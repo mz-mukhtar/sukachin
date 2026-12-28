@@ -19,8 +19,39 @@ export async function saveSale(sale) {
 export async function refreshPack() {
     try {
         const pack = await send('/shop/offline/pack', undefined, 'GET');
-        if (pack.owner === owner()) await putPack(pack);
+        if (pack.owner === owner()) await keep(pack);
     } catch { /* No open box, or no internet: the list already kept stays. */ }
+}
+
+/*
+ * Saves the price list with its small pictures, filed with this person's list and nowhere shared.
+ * A picture already kept is not fetched again; a new photo has a new address.
+ */
+async function keep(pack) {
+    const kept = (await getPack(pack.owner))?.pictures || {};
+    const wanted = pack.products.map(product => product.image).filter(Boolean);
+    pack.pictures = Object.fromEntries(wanted.filter(url => kept[url]).map(url => [url, kept[url]]));
+    await putPack(pack);
+    const missing = wanted.filter(url => !pack.pictures[url]);
+    for (let start = 0; start < missing.length; start += 4) {
+        await Promise.all(missing.slice(start, start + 4).map(async url => {
+            const response = await fetch(url).catch(() => null);
+            if (response?.ok && response.headers.get('Content-Type')?.startsWith('image/')) pack.pictures[url] = await response.blob();
+        }));
+        // Unless someone else has signed in on this phone meanwhile.
+        if (pack.owner !== owner()) return;
+        await putPack(pack);
+    }
+}
+
+/** Whether the server itself answers. A phone can be "online" on Wi-Fi that reaches nothing. */
+export async function serverAnswers() {
+    if (!navigator.onLine) return false;
+    try {
+        return (await fetch('/ping', { cache: 'no-store', signal: AbortSignal.timeout(5000) })).status === 204;
+    } catch {
+        return false;
+    }
 }
 
 async function deliver(sale) {

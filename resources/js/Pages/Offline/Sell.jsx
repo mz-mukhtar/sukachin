@@ -8,7 +8,7 @@ import { Chip, inputClass, quietClass, sellClass } from '../../Components/ui';
 import { group, unitName } from '../../format';
 import useCart from '../../hooks/useCart';
 import { useTranslation } from '../../hooks/useTranslation';
-import { saveSale, sendWaiting, useWaiting } from '../../offlineQueue';
+import { saveSale, sendWaiting, serverAnswers, useWaiting } from '../../offlineQueue';
 import { lineTotal, milli, money } from '../../offlineQuote';
 import { getPack, owner } from '../../offlineStore';
 import { trimQuantity } from '../../quantity';
@@ -40,13 +40,16 @@ function Selling({ pack }) {
     const [photo, setPhoto] = useState(null), [done, setDone] = useState(null), [problem, setProblem] = useState('');
     const running = useRef(false), searchBox = useRef(null);
 
+    const pictures = useMemo(() => Object.fromEntries(Object.entries(pack.pictures || {}).map(([url, blob]) => [url, URL.createObjectURL(blob)])), [pack]);
+    useEffect(() => () => Object.values(pictures).forEach(URL.revokeObjectURL), [pictures]);
+
     // What this phone has sold but not sent is already gone from its shelf.
     const products = useMemo(() => {
         const sold = {};
         for (const sale of queued) for (const line of sale.payload.lines) sold[line.product_id] = (sold[line.product_id] || 0) + Math.round(Number(line.quantity) * 1000);
 
-        return new Map(pack.products.map(product => [product.id, { ...product, image: null, left: Math.max(0, Math.round(Number(product.stock) * 1000) - (sold[product.id] || 0)) }]));
-    }, [pack, queued]);
+        return new Map(pack.products.map(product => [product.id, { ...product, image: pictures[product.image] || null, left: Math.max(0, Math.round(Number(product.stock) * 1000) - (sold[product.id] || 0)) }]));
+    }, [pack, queued, pictures]);
     const show = product => ({ ...product, stock: trimQuantity((product.left / 1000).toFixed(3)) });
 
     const flags = {};
@@ -155,14 +158,19 @@ function Selling({ pack }) {
 export default function Sell() {
     const { t } = useTranslation();
     const { locale, changeLocale } = useTranslation();
-    const [pack, setPack] = useState(undefined), [online, setOnline] = useState(navigator.onLine);
+    // Not said to be back until the server has answered.
+    const [pack, setPack] = useState(undefined), [online, setOnline] = useState(false);
     useEffect(() => {
         const who = owner();
         (who ? getPack(who) : Promise.resolve(null)).then(found => setPack(found || null)).catch(() => setPack(null));
-        const change = () => setOnline(navigator.onLine);
-        window.addEventListener('online', change); window.addEventListener('offline', change);
+        let stopped = false;
+        const check = async () => { const answered = await serverAnswers(); if (!stopped) setOnline(answered); };
+        const lost = () => setOnline(false);
+        window.addEventListener('online', check); window.addEventListener('offline', lost);
+        const timer = setInterval(check, 5000);
+        check();
 
-        return () => { window.removeEventListener('online', change); window.removeEventListener('offline', change); };
+        return () => { stopped = true; clearInterval(timer); window.removeEventListener('online', check); window.removeEventListener('offline', lost); };
     }, []);
 
     return <div className="mx-auto min-h-screen max-w-3xl bg-page text-ink">

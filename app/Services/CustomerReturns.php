@@ -87,7 +87,7 @@ class CustomerReturns
     {
         $items = $this->ledger->table('sale_lines')->where('sale_id', $saleId)->orderBy('id')->get(['id', 'qty_milli', 'unit_snapshot'])
             ->map(function (object $line) use ($damaged): ?array {
-                $left = (int) $line->qty_milli - (int) $this->ledger->table('return_allocations')->where('sale_line_id', $line->id)->sum('quantity_milli');
+                $left = (int) $line->qty_milli - $this->valuation->returnedMilli((int) $line->id);
 
                 return $left > 0 ? ['line' => (int) $line->id, 'quantity' => $line->unit_snapshot === 'pcs' ? (string) intdiv($left, 1000) : Exact::format($left, 3), 'disposition' => $damaged ? 'nonresellable' : 'resellable'] : null;
             })->filter()->values()->all();

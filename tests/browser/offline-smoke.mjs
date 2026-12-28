@@ -170,6 +170,24 @@ try {
     await owner.wait(`document.body.innerText.includes('No internet') && document.querySelector('[data-total]')?.textContent.includes('45.00')`);
     passed.push('unfinished sale is still there after closing the app with no internet');
 
+    // The small product pictures are on the phone.
+    const picture = `document.querySelector('[data-product="${info.products['Off coffee']}"] img')`;
+    await owner.wait(`${picture}?.naturalWidth > 0 && ${picture}.src.startsWith('blob:')`);
+    passed.push('product pictures show with no internet');
+
+    // Wi-Fi with no internet behind it: the phone thinks it is online, the server does not answer.
+    await owner.page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await owner.run('window.dispatchEvent(new Event("online"))');
+    await pause(1500);
+    assert.ok((await owner.text()).includes('No internet') && !(await owner.run(`!!document.querySelector('[data-back-online]')`)), 'not said to be back before the server answers');
+    one.proxy.cut(false);
+    await owner.run('window.dispatchEvent(new Event("online"))');
+    await owner.wait(`document.querySelector('[data-back-online]')`);
+    await owner.signal(false);
+    await owner.run('window.dispatchEvent(new Event("offline"))');
+    await owner.wait(`!document.querySelector('[data-back-online]')`);
+    passed.push('internet is called back only after the server answers');
+
     // Search and scan with no internet.
     await owner.fill('[name=product_id_query]', 'coffee');
     await owner.wait(`document.querySelectorAll('[data-product]').length === 1`);

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsPayments;
 use Tests\TestCase;
 
@@ -287,6 +288,106 @@ class OfflineSalesTest extends TestCase
 
         $this->loginAs($owner);
         $this->get('/offline-sell')->assertOk()->assertDontSee($owner->name)->assertDontSee($owner->tenant->name)->assertDontSee($owner->email)->assertSee('Offline');
+    }
+
+    /** Sells 5 recorded units and 2 that were not on record (50.00 each, the last price paid). */
+    private function sellPastTheRecord(): array
+    {
+        [$owner, $item, $session] = $this->counter();
+        $sale = $this->send($this->saved($this->priceList(), $item, '7', '700.00'))->assertOk()->json('id');
+
+        return [$owner, $item, $session, $sale, (int) DB::table('sale_lines')->where('sale_id', $sale)->value('id')];
+    }
+
+    private function refund(int $sale, int $line, int $session, string $quantity, string $disposition = 'resellable'): TestResponse
+    {
+        $id = $this->act('returns/request/'.$sale, ['session' => $session, 'reason' => 'Back', 'evidence' => 'Seen', 'items' => [['line' => $line, 'quantity' => $quantity, 'disposition' => $disposition]]])->assertOk()->json('id');
+        $this->act('returns/approve/'.$id, ['version' => 1])->assertOk();
+
+        return $this->act('returns/post/'.$id, ['version' => 1]);
+    }
+
+    /** @return array<string, array{string}> what happened to the shortage before the customer came back */
+    public static function shortageEndings(): array
+    {
+        return ['still open' => ['open'], 'closed by counting' => ['counted'], 'taken from later stock' => ['taken']];
+    }
+
+    #[DataProvider('shortageEndings')]
+    public function test_everything_bought_can_be_returned_once_and_goes_back_into_stock(string $ending): void
+    {
+        [$owner, $item, $session, $sale, $line] = $this->sellPastTheRecord();
+        if ($ending === 'counted') {
+            $this->act('inventory/'.$item->id.'/correct', ['count' => '0', 'seen' => $this->seen($owner, $item), 'reason' => 'miscounted'])->assertOk();
+        }
+        if ($ending === 'taken') {
+            $this->receive($owner, $item, '2', '50');
+            $this->loginAs($owner);
+            $this->act('shortages/'.DB::table('stock_shortages')->value('id').'/take')->assertOk();
+        }
+        $this->assertSame(0, $this->onShelf());
+
+        $this->refund($sale, $line, $session, '7')->assertOk();
+
+        $this->assertSame(7000, $this->onShelf(), 'each unit is back once');
+        // 5 units cost 230.00 and 2 cost 50.00 each, as the sale recorded them.
+        $this->assertDatabaseHas('customer_returns', ['status' => 'posted', 'refund_minor' => 70000, 'reversed_cogs_minor' => 33000]);
+        $this->assertSame(330000 * 10, (int) DB::table('inventory_batch_items')->sum(DB::raw('purchase_remaining_cost4 + transport_remaining_cost4 + labor_remaining_cost4')));
+        $this->assertDatabaseMissing('stock_shortages', ['status' => 'open']);
+        $this->act('returns/request/'.$sale, ['session' => $session, 'reason' => 'Again', 'evidence' => 'Seen', 'items' => [['line' => $line, 'quantity' => '1', 'disposition' => 'resellable']]])->assertConflict();
+    }
+
+    public function test_a_part_return_shrinks_an_open_shortage_and_damaged_goods_stay_out_of_stock(): void
+    {
+        [$owner, $item, $session, $sale, $line] = $this->sellPastTheRecord();
+
+        $this->refund($sale, $line, $session, '1')->assertOk();
+        $this->assertSame(1000, $this->onShelf());
+        $this->get('/shop/offline')->assertInertia(fn (Assert $page) => $page->where('shortages.0.quantity', '1'));
+        $this->refund($sale, $line, $session, '1', 'nonresellable')->assertOk();
+        $this->assertSame(1000, $this->onShelf(), 'a damaged item does not go back');
+        $this->assertDatabaseHas('stock_shortages', ['status' => 'returned']);
+        $this->refund($sale, $line, $session, '5')->assertOk();
+        $this->assertSame(6000, $this->onShelf());
+        $this->get('/shop/returns?reference='.DB::table('offline_sales')->value('reference'))->assertInertia(fn (Assert $page) => $page->where('sale.lines.0.remaining_milli', 0));
+    }
+
+    public function test_after_a_part_return_only_what_is_still_missing_is_taken_from_later_stock(): void
+    {
+        [$owner, $item, $session, $sale, $line] = $this->sellPastTheRecord();
+        $this->refund($sale, $line, $session, '1')->assertOk();
+        $this->receive($owner, $item, '5', '60');
+        $this->loginAs($owner);
+
+        $this->act('shortages/'.DB::table('stock_shortages')->value('id').'/take')->assertOk();
+
+        // One came back and one is taken from stock, which holds the returned one and the five delivered.
+        $this->assertSame(5000, $this->onShelf());
+        $this->assertDatabaseHas('sale_batch_allocations', ['sale_line_id' => $line, 'qty_allocated_milli' => 1000, 'sequence' => 3]);
+        // Estimated at 50.00; the oldest stock now is the returned item, also at 50.00.
+        $this->assertDatabaseHas('stock_shortages', ['status' => 'taken', 'difference_cost4' => 0]);
+        $this->refund($sale, $line, $session, '6')->assertOk();
+        $this->assertSame(11000, $this->onShelf());
+    }
+
+    public function test_goods_that_come_back_for_money_that_never_arrived_include_the_unrecorded_ones(): void
+    {
+        [, $item] = $this->counter();
+        $sale = $this->send($this->saved($this->priceList(), $item, '7', '700.00', ['method' => 'telebirr']))->assertOk()->json('id');
+        $this->act('payments/'.$sale.'/check', ['answer' => 'problem'])->assertOk();
+
+        $this->act('payments/'.$sale.'/resolve', ['outcome' => 'returned'])->assertOk();
+
+        $this->assertSame(7000, $this->onShelf());
+    }
+
+    public function test_the_price_list_names_the_small_picture_and_the_server_answers_a_check(): void
+    {
+        [, $item] = $this->counter();
+        DB::table('products')->where('id', $item->id)->update(['image_path' => 'tenants/1/products/'.Str::uuid().'.png']);
+
+        $this->assertStringContainsString('/shop/products/'.$item->id.'/thumb?v=', $this->priceList()['products'][0]['image']);
+        $this->get('/ping')->assertNoContent()->assertCookieMissing(config('session.cookie'));
     }
 
     private function seen(User $user, Product $item): string

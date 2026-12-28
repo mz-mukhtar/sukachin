@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
@@ -8,6 +9,7 @@ use App\Services\InventoryService;
 use App\Services\RetailLedger;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 $database = (string) getenv('DB_DATABASE');
@@ -37,6 +39,13 @@ $info = $app->make(TenantContext::class)->runForUser($owner, function () use ($o
             'lines' => [['product_id' => $product->id, 'unit' => $product->unit, 'quantity' => $quantity, 'unit_purchase_cost' => $cost, 'stock_status' => 'saleable']]]);
         $inventory->post($owner, $draft->id, 1, (string) Str::uuid());
         $ids[$name] = $product->id;
+        if ($name === 'Off coffee') {
+            $file = dirname((string) getenv('DB_DATABASE')).'/offline-product.png';
+            exec('magick -size 800x600 gradient:#6b3f22-#f3e4d7 '.escapeshellarg($file));
+            $path = "tenants/{$shop->id}/products/".Str::uuid().'.png';
+            Storage::disk('local')->put($path, file_get_contents($file));
+            Product::query()->whereKey($product->id)->update(['image_path' => $path]);
+        }
     }
 
     return ['tenant' => $shop->id, 'products' => $ids];
