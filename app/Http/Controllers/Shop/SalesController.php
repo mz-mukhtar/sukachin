@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryQuery;
+use App\Services\OfflineSales;
 use App\Services\OwnerReports;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
@@ -71,7 +72,7 @@ class SalesController extends Controller
     {
         $kinds = $ledger->table('cash_entries')->where('session_id', $session)->groupBy('kind')->selectRaw('kind, SUM(amount_minor) AS total')->pluck('total', 'kind');
         $of = fn (string ...$names): int => array_sum(array_map(fn (string $name): int => (int) ($kinds[$name] ?? 0), $names));
-        $sales = $ledger->table('sales')->where('session_id', $session)->select('id');
+        $sales = $ledger->table('sales')->where('session_id', $session)->whereNotIn('id', $ledger->table('offline_sales')->where('after_close', true)->select('sale_id'))->select('id');
         $sent = fn (string $method): int => (int) $ledger->table('sale_payments')->where('method', $method)->whereIn('sale_id', clone $sales)
             ->where(fn ($query) => $query->whereNull('outcome')->orWhereNotIn('outcome', ['lost', 'returned']))->sum('amount_minor')
             - (int) $ledger->table('customer_returns')->where('paid_by', $method)->where('money_returned', true)->where('status', 'posted')->whereIn('sale_id', clone $sales)->sum('refund_minor');
@@ -195,7 +196,7 @@ class SalesController extends Controller
         if (is_string($amount = $request->query('amount'))) {
             $request->merge(['amount' => str_replace(',', '', $amount) ?: null]);
         }
-        $rules = Validator::make($request->all(), ['method' => 'nullable|string|in:'.implode(',', PaymentService::METHODS), 'date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
+        $rules = Validator::make($request->all(), ['number' => 'nullable|string|max:40', 'method' => 'nullable|string|in:'.implode(',', PaymentService::METHODS), 'date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
         if ($rules->fails()) {
             // Said outright, so a wrong search typed into the address bar cannot bounce between pages.
             throw (new ValidationException($rules))->redirectTo(route('shop.sales.history'));
@@ -207,6 +208,7 @@ class SalesController extends Controller
             ->when($actor->role === 'cashier', fn ($query) => $query->where('user_id', $actor->id))
             ->when($day, fn ($query) => $query->where('sold_at', '>=', $day->utc()->toDateTimeString())->where('sold_at', '<', $day->addDay()->utc()->toDateTimeString()))
             ->when($filters['amount'] ?? null, fn ($query, string $amount) => $query->where('total_minor', $ledger->money($amount)))
+            ->when($filters['number'] ?? null, fn ($query, string $number) => $query->matchingReceipt($number))
             // Sales from before there was a choice have no payment row and are cash.
             ->when($filters['method'] ?? null, fn ($query, string $method) => $method === 'cash'
                 ? $query->whereNotIn('id', $ledger->table('sale_payments')->where('method', '!=', 'cash')->select('sale_id'))
@@ -217,7 +219,7 @@ class SalesController extends Controller
         $payments = $ledger->table('sale_payments')->whereIn('sale_id', $sales->getCollection()->modelKeys())->get(['sale_id', 'method', 'outcome'])->keyBy('sale_id');
 
         return Inertia::render('Shop/Sales/History', [
-            'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? '', 'method' => $filters['method'] ?? ''],
+            'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? '', 'method' => $filters['method'] ?? '', 'number' => $filters['number'] ?? ''],
             'sales' => $sales->through(function (Sale $sale) use ($lines, $refunds, $payments): array {
                 $names = $lines->get($sale->id)?->pluck('description') ?? collect();
                 [$date, $time] = explode(' ', Sale::localTime($sale->getRawOriginal('sold_at')));
@@ -276,6 +278,7 @@ class SalesController extends Controller
                 'tax_rate' => (int) $sale->getAttribute('tax_rate_percent4') / 10000, 'tax_inclusive' => (bool) $sale->tax_inclusive],
             'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'net_minor', 'line_total_minor']),
             'payment' => $this->paymentOf($ledger, $sale),
+            'offline' => app(OfflineSales::class)->times($sale->id),
             'canAddPhoto' => app(PaymentService::class)->canAddPhoto($request->user(), $sale),
             'hasPhoto' => app(PaymentService::class)->photoPath($sale->id) !== null,
         ]);

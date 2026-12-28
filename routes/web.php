@@ -13,6 +13,7 @@ use App\Http\Controllers\Shop\CatalogImportController;
 use App\Http\Controllers\Shop\DirectoryResourceController;
 use App\Http\Controllers\Shop\InventoryController;
 use App\Http\Controllers\Shop\MoneyController;
+use App\Http\Controllers\Shop\OfflineController;
 use App\Http\Controllers\Shop\PaymentController;
 use App\Http\Controllers\Shop\PortalController;
 use App\Http\Controllers\Shop\ReceiptController;
@@ -21,8 +22,10 @@ use App\Http\Controllers\Shop\SalesController;
 use App\Http\Controllers\Shop\ShopRecordsController;
 use App\Http\Controllers\Shop\StaffController;
 use App\Http\Controllers\Shop\StockCountController;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/offline-sell', fn () => view('app', ['page' => ['component' => 'Offline/Sell', 'props' => ['errors' => (object) []], 'url' => '/offline-sell', 'version' => app(HandleInertiaRequests::class)->version(request())]]))->name('offline.shell');
 Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'])->whereNumber('id')->name('public.product-image');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -93,6 +96,15 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::post('/{sale}/check', 'check')->whereNumber('sale')->name('check');
         Route::post('/{sale}/resolve', 'resolve')->whereNumber('sale')->name('resolve');
         Route::post('/{sale}/undo', 'undo')->whereNumber('sale')->name('undo');
+    });
+    Route::controller(OfflineController::class)->name('offline.')->group(function (): void {
+        Route::get('/offline', 'index')->name('index');
+        Route::get('/offline/pack', 'priceList')->name('pack');
+        Route::post('/offline/sales', 'receive')->name('receive');
+        Route::post('/offline/fixers', 'fixers')->name('fixers');
+        Route::post('/offline/{record}/accept', 'accept')->whereNumber('record')->name('accept');
+        Route::post('/offline/{record}/seen', 'seen')->whereNumber('record')->name('seen');
+        Route::post('/shortages/{shortage}/take', 'take')->whereNumber('shortage')->name('take');
     });
     Route::get('/money', [MoneyController::class, 'index'])->name('money.index');
     Route::post('/money/owner/{id?}', [MoneyController::class, 'owner'])->whereNumber('id')->name('money.owner');

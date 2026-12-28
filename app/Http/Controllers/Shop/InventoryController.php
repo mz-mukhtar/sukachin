@@ -74,18 +74,18 @@ class InventoryController extends Controller
             'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'correctUrl' => $this->correctUrl($product), 'movementUrl' => route('shop.movements.index', ['product' => $product->id])]);
     }
 
-    public function correct(Product $product, StockCorrectionService $corrections): Response
+    public function correct(Request $request, Product $product, StockCorrectionService $corrections): Response
     {
-        Gate::authorize('inventory.correct', $product);
+        abort_unless($corrections->mayCorrect($request->user(), $product), 403);
         abort_unless(! $product->archived_at && in_array($product->unit, ['pcs', 'kg'], true), 409, 'inventory.invalid_product');
 
-        return Inertia::render('Shop/Inventory/Correct', ['product' => ['name' => $product->name, 'unit' => $product->unit], 'stock' => $corrections->state($product),
+        return Inertia::render('Shop/Inventory/Correct', ['product' => ['name' => $product->name, 'unit' => $product->unit], 'stock' => $corrections->state($product, $request->user()),
             'action' => route('shop.inventory.correct', $product), 'backUrl' => route('shop.inventory.show', $product)]);
     }
 
     public function saveCorrection(Request $request, Product $product, StockCorrectionService $corrections): JsonResponse
     {
-        Gate::authorize('inventory.correct', $product);
+        abort_unless($corrections->mayCorrect($request->user(), $product), 403);
 
         return response()->json($corrections->correct($request->user(), $product, $request->all()));
     }

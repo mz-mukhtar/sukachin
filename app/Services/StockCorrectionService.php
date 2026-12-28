@@ -27,17 +27,26 @@ class StockCorrectionService
 
     public const POLICY = 'p05-2026-12-27-corrections';
 
-    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity) {}
+    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity, private StockShortages $shortages) {}
 
-    /** @return array{current: string, seen: string, first: bool, unit_cost: ?string} */
-    public function state(Product $product): array
+    /** The owner always; a person the owner named only for a product with stock missing. */
+    public function mayCorrect(User $actor, Product $product): bool
+    {
+        return $this->ledger->access->allows($actor, 'inventory.correct', $product)
+            || ($this->shortages->canFix($actor) && $this->shortages->open($product->id) && (int) $product->tenant_id === (int) $actor->tenant_id);
+    }
+
+    /** @return array{current: string, seen: string, first: bool, unit_cost: ?string, askCost: bool} */
+    public function state(Product $product, ?User $actor = null): array
     {
         $balance = $this->stock->balance($product);
         abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');
-        $cost = $this->stock->latestUnitCost4($product->id);
+        // A named person never sees what the shop paid; added stock takes the last price by itself.
+        $owner = ($actor ?? request()->user())?->role === 'owner';
+        $cost = $owner ? $this->stock->latestUnitCost4($product->id) : null;
 
         return ['current' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'seen' => $this->stock->snapshot($product)['fingerprint'],
-            'first' => ! StockMovement::query()->where('product_id', $product->id)->exists(), 'unit_cost' => $cost === null ? null : Exact::format($cost, 4)];
+            'first' => ! StockMovement::query()->where('product_id', $product->id)->exists(), 'unit_cost' => $cost === null ? null : Exact::format($cost, 4), 'askCost' => $owner, 'missing' => $this->shortages->open($product->id)];
     }
 
     /**
@@ -61,7 +70,7 @@ class StockCorrectionService
         $reason = $data['reason'] ?? null;
 
         return $this->ledger->run($actor, 'stock.correct', $data['operation_key'], [$product->id, $count, $reason, $data['seen'], $unitCost], function (User $user) use ($product): void {
-            abort_unless($this->ledger->access->allows($user, 'inventory.correct', $product), 403);
+            abort_unless($this->mayCorrect($user, $product), 403);
         }, function (User $user, Tenant $tenant, int $operation) use ($product, $count, $reason, $unitCost, $data): int {
             $current = Product::query()->lockForUpdate()->findOrFail($product->id);
             abort_unless(! $current->archived_at && in_array($current->unit, ['pcs', 'kg'], true), 422, 'inventory.invalid_product');
@@ -72,20 +81,26 @@ class StockCorrectionService
             if (! hash_equals($this->stock->snapshot($current)['fingerprint'], $data['seen'])) {
                 throw new HttpResponseException(response()->json(['message' => 'retail.stock_changed'] + $this->state($current), 409));
             }
-            abort_if($count === $before, 422, 'retail.same_count');
+            // Counting the number already on record still settles stock sold without being there.
+            $missing = $this->shortages->open($current->id);
+            abort_if($count === $before && ! $missing, 422, 'retail.same_count');
             $first = ! StockMovement::query()->where('product_id', $current->id)->exists();
             abort_if(! $first && $reason === null, 422, 'retail.reason');
             $reason = $first ? 'first_stock' : $reason;
             $loss = $added = 0;
             if ($count < $before) {
                 $loss = $this->remove($user, $current, $lots->all(), $before - $count, $operation);
-            } else {
+            } elseif ($count > $before) {
+                if ($user->role !== 'owner') {
+                    $unitCost = $this->stock->latestUnitCost4($current->id);
+                }
                 abort_if($unitCost === null || $unitCost === 0, 422, 'retail.cost_needed');
                 $added = $this->add($user, $current, $count - $before, $unitCost, $operation, $first ? StockMovement::OPENING_STOCK : StockMovement::STOCK_CORRECTION);
             }
             $lossMinor = Exact::postedCost($loss)['cogs_minor'];
             $id = DB::table('stock_corrections')->insertGetId(['tenant_id' => $tenant->id, 'product_id' => $current->id, 'actor_id' => $user->id, 'operation_id' => $operation, 'reason' => $reason,
                 'before_milli' => $before, 'after_milli' => $count, 'loss_minor' => $lossMinor, 'loss_cost4' => $loss, 'added_cost4' => $added, 'created_at' => now('UTC')]);
+            $this->shortages->closeByCount($user, $current->id);
             $this->activity->record($user, (int) $tenant->id, 'stock.corrected', ['name' => $current->name, 'reason' => $reason, 'before_milli' => $before, 'after_milli' => $count, 'loss_minor' => $lossMinor], 'product', $current->id);
 
             return $id;

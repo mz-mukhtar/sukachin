@@ -33,6 +33,7 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `inventory.receive` quantity + purchase cost | — | Y | Y | — | Y | — |
 | `inventory.adjust.propose` / count draft | — | Y | Y | — | Y | — |
 | `inventory.adjust.approve` / count approve | — | Y | Y | — | — | — |
+| `inventory.shortage` fix stock sold without internet | — | Y | Named | Named | Named | Named |
 | `costs.correct` historical adjustment operation | — | Y | — | — | — | — |
 | `inventory.correct` stock correction and first stock | — | Y | — | — | — | — |
 | `sales.create` cash POS | — | Y | Y | Y | — | — |

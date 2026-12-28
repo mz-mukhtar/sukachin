@@ -1,4 +1,7 @@
 import MobileMenu from './MobileMenu';
+import WaitingSales from './WaitingSales';
+import { useWaiting } from '../offlineQueue';
+import { forgetOwner } from '../offlineStore';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
@@ -21,6 +24,14 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
     const failure = useRef(null);
     const operation = errors.operation ?? Object.values(errors).find(error => error && typeof error === 'object' && error.operation)?.operation;
     const page = usePage();
+    const waiting = useWaiting();
+    // Signing out would strand sales that exist only on this phone.
+    function signOut(event) {
+        if (waiting.length) {
+            event.preventDefault();
+            window.alert(t('pay.send_before_sign_out'));
+        } else forgetOwner().catch(() => {});
+    }
     useEffect(() => { drawer.current?.close(); }, [page.url]);
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
     useEffect(() => { if (operation) failure.current?.focus(); }, [operation, page.url, operationRetryAfter]);
@@ -31,7 +42,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
         </select></label>;
     const accountControls = <nav aria-label={t('authui.account')} className="flex flex-wrap gap-x-4 text-sm text-emerald-900">
         <Link href={accountRoutes.account} aria-current={page.url==='/account' ? 'page' : undefined} className="workspace-tab">{t('authui.account')}</Link>
-        <Link data-logout href={accountRoutes.logout} method="post" as="button" className="min-h-11 underline">{t('authui.logout')}</Link>
+        <Link data-logout href={accountRoutes.logout} method="post" as="button" className="min-h-11 underline" onClick={signOut}>{t('authui.logout')}</Link>
     </nav>;
     if (workspace) {
         const taskLabels = { 'adminui.portal': 'owner.home', 'retail.sales': 'sell.title', 'catalogui.products': 'catalogui.products', 'inventory.title': 'owner.stock', 'retail.reports': 'sell.reports' };
@@ -78,6 +89,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
                     <span className="min-w-0 wrap-anywhere font-semibold text-emerald-950">{workspace.name}</span>
                     <div className="hidden shrink-0 items-center gap-x-4 py-4 lg:flex">{language}{accountControls}</div>
                 </header>
+                <WaitingSales />
                 {bare ? <main id="main-content" className="mx-auto min-w-0 max-w-3xl pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:py-6">{operationError}{children}</main> :
                 <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
                     <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">

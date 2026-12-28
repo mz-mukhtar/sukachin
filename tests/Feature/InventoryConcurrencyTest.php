@@ -300,6 +300,28 @@ class InventoryConcurrencyTest extends TestCase
         $this->assertSame(1, DB::table('payment_events')->count());
     }
 
+    public function test_saved_sales_arriving_at_the_same_moment_are_each_recorded_once(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $product = $this->stock($owner);
+        $this->open($owner, $owner);
+        $this->loginAs($owner);
+        $list = $this->getJson('/shop/offline/pack')->assertOk()->json('id');
+        $sale = fn (string $reference, string $key): array => ['action' => 'offline', 'actor' => $owner->id, 'payload' => ['operation_key' => $key, 'reference' => $reference, 'price_list' => $list,
+            'sold_at' => now()->toIso8601String(), 'method' => 'cash', 'total' => '400.00', 'tender' => '400.00', 'lines' => [['product_id' => $product->id, 'quantity' => '4']]]];
+        $twice = $sale('P-AAAA1', (string) Str::uuid());
+
+        // The same sale from two tabs.
+        $this->assertCount(2, array_filter($this->race([$twice, $twice]), fn ($result) => $result['ok']));
+        $this->assertSame(1, DB::table('sales')->count());
+        // Two phones selling what is left, and more.
+        $this->assertCount(2, array_filter($this->race([$sale('P-BBBB1', (string) Str::uuid()), $sale('P-CCCC1', (string) Str::uuid())]), fn ($result) => $result['ok']));
+        $this->assertSame(3, DB::table('sales')->count());
+        $this->assertSame(0, (int) DB::table('inventory_batch_items')->sum('qty_remaining_milli'));
+        $this->assertSame(7000, (int) DB::table('stock_shortages')->sum('quantity_milli'));
+        $this->assertSame([1, 2, 3], DB::table('sales')->orderBy('receipt_no')->pluck('receipt_no')->map(fn ($number) => (int) $number)->all());
+    }
+
     public function test_duplicate_receipt_and_operation_key_commit_once(): void
     {
         [, , , $input] = $this->fixture();

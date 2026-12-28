@@ -11,6 +11,8 @@ import SellTile from '../../../Components/SellTile';
 import { Chip, quietClass, sellClass } from '../../../Components/ui';
 import useCart from '../../../hooks/useCart';
 import useQuote, { cartPayload } from '../../../hooks/useQuote';
+import { refreshPack, saveSale, sendWaiting } from '../../../offlineQueue';
+import { getPack, owner } from '../../../offlineStore';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { trimQuantity } from '../../../quantity';
 
@@ -39,13 +41,16 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     const [search, setSearch] = useState(''), [category, setCategory] = useState(null), [shown, setShown] = useState(PAGE);
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     const [photo, setPhoto] = useState(null);
+    const [unanswered, setUnanswered] = useState(false);
+    // Kept ready so the phone can sell from it if the internet goes.
+    useEffect(() => { refreshPack(); }, []);
     const running = useRef(false), alert = useRef(null), searchBox = useRef(null), typing = useRef(false);
     // Coming back from a camera that would not open, the person lands in the search box.
     useEffect(() => { if (view === 'sell' && typing.current) { typing.current = false; searchBox.current?.focus(); } }, [view]);
     // The finished screen survives a reload, but not leaving for another page.
     useEffect(() => () => {
-        const kept = JSON.parse(sessionStorage.getItem(storage) || 'null');
-        if (kept?.done) sessionStorage.removeItem(storage);
+        const kept = JSON.parse(localStorage.getItem(storage) || 'null');
+        if (kept?.done) localStorage.removeItem(storage);
     }, [storage]);
     const products = new Map(catalog.products.map(product => [product.id, product]));
     const rows = new Map(draft.rows.map(row => [row.id, row]));
@@ -65,7 +70,8 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     function goToPayment() {
         if (!ready) return;
         // Cash is chosen already, so a cash sale takes the same taps as before there was a choice.
-        if (!quote.belowCost.length) { setDraft(previous => ({ ...previous, tender: '', method: 'cash', phone: '' })); setPhoto(null); }
+        // The sale gets its one identity here; every way of sending it, from any tab, uses the same one.
+        if (!quote.belowCost.length) { setDraft(previous => ({ ...previous, tender: '', method: 'cash', phone: '', key: previous.key || crypto.randomUUID() })); setPhoto(null); }
         setView(quote.belowCost.length ? 'cart' : 'pay');
         window.scrollTo(0, 0);
     }
@@ -83,13 +89,15 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     }
     async function complete() {
         if (running.current || (!draft.pending && !quote.token)) return;
-        running.current = true; setBusy(true); setError('');
+        // With no internet at all, the sale is finished on the screen that can keep it.
+        if (!navigator.onLine && !draft.pending) { window.location.assign('/offline-sell'); return; }
+        running.current = true; setBusy(true); setError(''); setUnanswered(false);
         try {
             const method = draft.method || 'cash';
             const payload = draft.pending || { ...cartPayload(session, draft), method, phone: method === 'cash' ? null : draft.phone || null,
-                tender: (method === 'cash' && draft.tender.replace(/,/g, '').trim()) || quote.total, token: quote.token, operation_key: crypto.randomUUID() };
+                tender: (method === 'cash' && draft.tender.replace(/,/g, '').trim()) || quote.total, token: quote.token, operation_key: draft.key || crypto.randomUUID() };
             const pending = { ...draft, pending: payload, reviewedTotal: quote.total || draft.reviewedTotal };
-            sessionStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
+            localStorage.setItem(storage, JSON.stringify(pending)); setDraft(pending);
             const result = await send('/shop/sales/checkout', payload);
             // The sale is saved first; a photo that will not send never loses it.
             let picture = 'none';
@@ -98,19 +106,41 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
                 catch { picture = 'failed'; }
             }
             const done = { rows: [], tender: '', done: { id: result.id, method: result.method, photo: picture, number: result.number, total: result.total, change: result.change, receipt: result.receipt, replay: result.replay } };
-            sessionStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); window.scrollTo(0, 0);
+            localStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); window.scrollTo(0, 0);
+            refreshPack();
         } catch (caught) {
-            if (caught.status && caught.status < 500 && caught.message !== 'inventory.key_conflict') {
+            setUnanswered(!caught.status);
+            if (caught.message === 'inventory.key_conflict') {
+                // Another tab already sent this sale.
+                localStorage.removeItem(storage); cart.clear(); setView('sell');
+                setError('pay.already_recorded'); return;
+            }
+            if (caught.status && caught.status < 500) {
                 setDraft(previous => ({ ...previous, pending: null })); quote.refresh();
             }
             setError(caught.status ? caught.message : 'retail.uncertain'); requestAnimationFrame(() => alert.current?.focus());
         } finally { running.current = false; setBusy(false); }
     }
 
+    /** No reply came: keep the sale on the phone under the same identity, so it can only be recorded once. */
+    async function saveOnPhone() {
+        const pack = await getPack(owner());
+        const pending = draft.pending;
+        if (!pack || pack.session !== session || pending.lines.some(line => line.override || line.below_cost)) { setError('pay.cannot_save_here'); return; }
+        const reference = 'P-' + pending.operation_key.replaceAll('-', '').slice(0, 6).toUpperCase();
+        await saveSale({ key: pending.operation_key, owner: owner(), savedAt: new Date().toISOString(), totalMinor: Math.round(Number(draft.reviewedTotal) * 100), photo, photoKey: crypto.randomUUID(),
+            payload: { operation_key: pending.operation_key, reference, price_list: pack.id, sold_at: new Date().toISOString(), total: draft.reviewedTotal, tender: pending.tender, method: pending.method, phone: pending.phone,
+                lines: pending.lines.map(line => ({ product_id: line.product_id, quantity: line.quantity })) } });
+        cart.clear(); setUnanswered(false); setError(''); setView('sell');
+        sendWaiting();
+    }
+
     const problemMessage = <>
         {quote.error && <div role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800"><p>{t(quote.error)}</p>
             <button type="button" className={quietClass} onClick={quote.refresh}>{t('sell.retry')}</button></div>}
         {error && <p ref={alert} role="alert" tabIndex={-1} className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t(error)}</p>}
+        {(quote.error === 'sell.offline' || (unanswered && !draft.pending)) && <a data-go-offline className={quietClass + ' w-full'} href="/offline-sell">{t('pay.sell_without_internet')}</a>}
+        {unanswered && draft.pending && <button type="button" data-save-on-phone className={quietClass + ' w-full'} onClick={saveOnPhone}>{t('pay.save_on_phone')}</button>}
     </>;
     const askPanel = askOwner.length > 0 && <div role="alert" data-ask className="rounded-2xl border-3 border-amber-700 bg-amber-100 p-3 text-ink">
         <p className="text-2xl font-extrabold">{t('sell.ask')}</p>

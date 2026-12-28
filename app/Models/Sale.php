@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use App\Services\OwnerReports;
+use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Database\Factories\SaleFactory;
 use DateTimeInterface;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Facades\DB;
 
 class Sale extends Model
 {
@@ -45,6 +47,12 @@ class Sale extends Model
     public function scopeMatchingReceipt(Builder $query, string $text): void
     {
         $text = trim($text);
+        // The temporary number of a receipt printed with no internet.
+        if (preg_match('/\AP-[A-Z0-9]{4,}\z/i', $text)) {
+            $query->whereIn('id', DB::table('offline_sales')->where('tenant_id', app(TenantContext::class)->requireId())->where('reference', strtoupper($text))->select('sale_id'));
+
+            return;
+        }
         if (! preg_match('/\A(\d{1,2})-(\d{1,12})\z/', $text, $parts)) {
             $query->where('reference_no', $text);
 

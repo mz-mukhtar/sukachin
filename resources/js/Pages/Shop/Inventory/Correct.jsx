@@ -17,14 +17,15 @@ export default function Correct({ product, stock, action, backUrl }) {
     const attempt = useRef(null), running = useRef(false), message = useRef(null);
     const counted = /^\d+(\.\d{1,3})?$/.test(count);
     const more = counted && Number(count) > Number(seen.current);
-    const changed = counted && Number(count) !== Number(seen.current);
+    // With stock missing, counting the number already on record still settles it.
+    const changed = counted && (seen.missing || Number(count) !== Number(seen.current));
     const unit = t(`catalogui.${product.unit}`);
 
     async function submit(event) {
         event.preventDefault();
         if (running.current) return;
         running.current = true; setBusy(true); setError('');
-        const data = { count, seen: seen.seen, reason: seen.first ? null : reason, unit_cost: more ? unitCost : null };
+        const data = { count, seen: seen.seen, reason: seen.first ? null : reason, unit_cost: more && seen.askCost !== false ? unitCost : null };
         const meaning = JSON.stringify(data);
         // The same answers keep the same key, so a retry after a lost reply is saved only once.
         if (attempt.current?.meaning !== meaning) attempt.current = { meaning, key: crypto.randomUUID() };
@@ -55,7 +56,8 @@ export default function Correct({ product, stock, action, backUrl }) {
             {!seen.first && <fieldset><legend className="text-lg font-semibold">{t('retail.why_different')}</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2">{reasons.map(name => <button key={name} type="button" aria-pressed={reason === name} data-reason={name}
                     className={reason === name ? buttonClass : quietClass} onClick={() => setReason(name)}>{t(`retail.reason_${name}`)}</button>)}</div></fieldset>}
-            {more && <Field label="retail.paid_each" name="unit_cost" required inputMode="decimal" value={unitCost} onChange={e => setUnitCost(e.target.value)} />}
+            {seen.missing && <p role="status" className="rounded-lg bg-amber-100 p-3 text-lg">{t('pay.count_settles')}</p>}
+            {more && seen.askCost !== false && <Field label="retail.paid_each" name="unit_cost" required inputMode="decimal" value={unitCost} onChange={e => setUnitCost(e.target.value)} />}
             {changed && <p role="status" className="text-lg font-semibold">{t('retail.stock_from_to', { from: seen.current, to: count })}</p>}
             <div className="flex flex-wrap gap-2">
                 <button className={buttonClass} disabled={busy || !changed || (!seen.first && !reason)}>{t(busy ? 'authui.working' : 'retail.save_count')}</button>

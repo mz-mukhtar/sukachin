@@ -133,6 +133,11 @@ class OwnerReports
             $lost = $this->during('payment_events', 'created_at', $period)->where('operation_id', '<=', $period['last']);
             $totals['money_lost'] = (int) (clone $lost)->where('event', 'lost')->sum('amount_minor') - (int) (clone $lost)->where('event', 'undo_lost')->sum('amount_minor');
         }
+        if ($cost && ($inventory || $finance)) {
+            // What stock sold without internet really cost, once known, less the estimate it was posted with.
+            $difference = (int) $this->ledger->table('stock_shortages')->where('status', 'taken')->whereIn('id', $this->results($period, 'stock.shortage'))->where('closed_at', '>=', $period['start'])->where('closed_at', '<', $period['end'])->sum('difference_cost4');
+            $totals['stock_difference'] = intdiv($difference + ($difference >= 0 ? 50 : -50), 100);
+        }
         if ($finance) {
             $draws = $this->during('owner_draws', 'posted_at', $period)->whereIn('id', $this->results($period, 'money.owner', 'money.owner_reverse'));
             $totals['owner_took'] = (int) (clone $draws)->whereNull('reversal_of')->sum('amount_minor') - (int) (clone $draws)->whereNotNull('reversal_of')->sum('amount_minor');
@@ -142,7 +147,7 @@ class OwnerReports
             $netExpenses = (int) (clone $expenses)->whereNull('reversal_of')->sum('amount_minor') - (int) (clone $expenses)->whereNotNull('reversal_of')->sum('amount_minor');
             $totals['expenses'] = $netExpenses;
             if (isset($totals['gross_profit'])) {
-                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses - ($totals['stock_loss'] ?? 0) - ($totals['money_lost'] ?? 0);
+                $totals['after_expenses'] = $totals['gross_profit'] - $netExpenses - ($totals['stock_loss'] ?? 0) - ($totals['money_lost'] ?? 0) - ($totals['stock_difference'] ?? 0);
             }
             $expenseRows = (clone $expenses)->selectRaw("id,title AS label,posted_at AS moment,CASE WHEN reversal_of IS NULL THEN amount_minor ELSE -amount_minor END AS amount,'expense' AS kind");
             $records = $records ? $records->unionAll($expenseRows) : $expenseRows;

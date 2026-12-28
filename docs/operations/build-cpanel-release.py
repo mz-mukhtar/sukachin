@@ -30,11 +30,14 @@ RUNTIME_PATHS = (
     "database/seeders/SubscriptionPlanSeeder.php",
     "public/.htaccess",
     "public/favicon.ico",
+    "public/sw.js",
+    "public/manifest.webmanifest",
+    "public/icons",
     "public/index.php",
     "public/robots.txt",
     "resources/views",
     "resources/fonts/noto-sans-ethiopic-OFL.txt",
-    "resources/fonts/OFL.txt",
+    "resources/fonts/figtree-OFL.txt",
     "routes",
 )
 

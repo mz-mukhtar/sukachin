@@ -11,7 +11,7 @@ import { trimQuantity } from '../../../quantity';
 const rule = 'border-t-2 border-dashed border-stone-400';
 const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="shrink-0 whitespace-nowrap">{value}</span></p>;
 
-export default function Receipt({ shop, sale, lines, payment, canReturn, canAddPhoto, hasPhoto, children }) {
+export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canAddPhoto, hasPhoto, children }) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const [photo, setPhoto] = useState(hasPhoto ? 'saved' : 'none');
@@ -53,7 +53,8 @@ export default function Receipt({ shop, sale, lines, payment, canReturn, canAddP
             {new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.replayed')}</p>}
             <article id="cash-receipt" className="space-y-3 rounded-2xl border border-line bg-white p-4 wrap-anywhere">
                 <div className="text-center"><h2 className="text-2xl font-extrabold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{shop.phone}</p>}</div>
-                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={sale.time} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p></div>
+                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={sale.time} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
+                    {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: offline.sold, sent: offline.sent })}</p>}</div>
                 {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
                 <div className={rule + ' space-y-1 pt-2'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'text-2xl font-extrabold' : ''} />)}
                     {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>

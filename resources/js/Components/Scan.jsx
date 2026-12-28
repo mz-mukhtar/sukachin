@@ -5,10 +5,12 @@ import scanGate from '../scanGate';
 import { send } from './Retail';
 import { buttonClass, sellClass } from './ui';
 
+const askServer = async code => (await send('/shop/sales/scan?code=' + encodeURIComponent(code.slice(0, 300)), undefined, 'GET')).item;
+
 const corners = ['top-0 left-0 border-t-6 border-l-6 rounded-tl-2xl', 'top-0 right-0 border-t-6 border-r-6 rounded-tr-2xl', 'bottom-0 left-0 border-b-6 border-l-6 rounded-bl-2xl', 'right-0 bottom-0 border-r-6 border-b-6 rounded-br-2xl'];
 
 /** The camera view. Each label it reads is looked up on the server, which says which item it is or why not. */
-export default function Scan({ onItem, onClose, onType, onDone, total, updating, flags, quantities, children }) {
+export default function Scan({ lookup = askServer, onItem, onClose, onType, onDone, total, updating, flags, quantities, children }) {
     const { t } = useTranslation();
     const video = useRef(null), gate = useRef(scanGate()), add = useRef(onItem);
     const [camera, setCamera] = useState('starting');
@@ -21,7 +23,7 @@ export default function Scan({ onItem, onClose, onType, onDone, total, updating,
         async function read(code) {
             if (stopped || !gate.current.accept(code)) return;
             try {
-                const { item } = await send('/shop/sales/scan?code=' + encodeURIComponent(code.slice(0, 300)), undefined, 'GET');
+                const item = await lookup(code);
                 if (stopped) return;
                 add.current(item);
                 setResult({ item });

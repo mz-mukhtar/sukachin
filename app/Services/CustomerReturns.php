@@ -75,6 +75,8 @@ class CustomerReturns
     {
         $payment = $this->ledger->table('sale_payments')->where('sale_id', $saleId)->lockForUpdate()->first(['method', 'status']);
         abort_if($payment && $payment->method !== 'cash' && $payment->status !== 'arrived', 409, 'retail.not_arrived');
+        // Cash for a sale sent after its box was counted is in no box yet, so none can be given back.
+        abort_if($this->ledger->table('offline_sales')->where('sale_id', $saleId)->whereNotNull('cash_held_minor')->exists(), 409, 'pay.cash_not_in_box');
     }
 
     /**

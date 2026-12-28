@@ -43,6 +43,7 @@ class Capabilities
         'cash.review' => ['owner', 'accountant'],
         'payments.check' => ['owner', 'manager', 'cashier', 'storekeeper', 'accountant'],
         'money.owner_take' => ['owner'],
+        'inventory.shortage' => ['owner', 'manager', 'cashier', 'storekeeper', 'accountant'],
         'customers.view' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.manage' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.export' => ['owner', 'accountant'],
@@ -125,6 +126,12 @@ class Capabilities
         }
         if ($capability === 'payments.check' && $user->role !== 'owner') {
             $named = DB::table('payment_checkers')->where('tenant_id', $tenant->id)->latest('id')->value('staff');
+            if (! $named || ! in_array($user->id, json_decode($named, true, flags: JSON_THROW_ON_ERROR), true)) {
+                return false;
+            }
+        }
+        if ($capability === 'inventory.shortage' && $user->role !== 'owner') {
+            $named = DB::table('stock_fixers')->where('tenant_id', $tenant->id)->latest('id')->value('staff');
             if (! $named || ! in_array($user->id, json_decode($named, true, flags: JSON_THROW_ON_ERROR), true)) {
                 return false;
             }

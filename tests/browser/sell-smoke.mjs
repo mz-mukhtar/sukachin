@@ -284,7 +284,7 @@ try {
     const closeScan = async () => { await click('[data-scan-close]'); await waitFor(`document.querySelector('[data-product]')`); await pause(300); };
 
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
-    await evaluate('sessionStorage.clear()');
+    await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`);
     await navigate('/shop/sales', '[data-product]');
     await rm(`${root}/camera.y4m`, { force: true });
     await openScan();
@@ -319,7 +319,7 @@ try {
     await closeScan();
 
     for (const [code, message, name] of [[label(999999, 1), 'This code is from another shop', 'Another shop'], ['https://example.test/menu', 'This code is not one of your products', 'Unknown code']]) {
-        await evaluate('sessionStorage.clear()'); await navigate('/shop/sales', '[data-product]');
+        await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`); await navigate('/shop/sales', '[data-product]');
         await camera(code, 30);
         await openScan();
         await waitFor(`document.querySelector('[data-scan-result]')`);
@@ -342,7 +342,7 @@ try {
         await fill('dialog[open] [name=name]', name); await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
     };
     const locale = value => evaluate(`(()=>{const select=document.querySelector('header select');select.value='${value}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-    await evaluate('sessionStorage.clear()'); await rm(`${root}/camera.y4m`, { force: true });
+    await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`); await rm(`${root}/camera.y4m`, { force: true });
     await locale('en');
 
     await check('duplicate category is reported on the categories page', async () => {
@@ -384,7 +384,7 @@ try {
         await closeScan(); assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0);
     });
     await check('a scan shows how many of the item are in the sale', async () => {
-        await evaluate('sessionStorage.clear()'); await navigate('/shop/sales', '[data-product]');
+        await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`); await navigate('/shop/sales', '[data-product]');
         await add('Sell tea'); await add('Sell tea');
         await camera(label(info.tenant, info.products['Sell tea']), 30); await openScan();
         await waitFor(`document.querySelector('[data-scan-result]')`);
@@ -392,7 +392,7 @@ try {
         await closeScan();
     });
     await check('a receipt with tax added shows lines before tax, then subtotal, tax and total', async () => {
-        await evaluate('sessionStorage.clear()');
+        await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`);
         await navigate('/shop/settings', '[name=tax_mode]');
         await evaluate(`(()=>{const select=document.querySelector('[name=tax_mode]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'vat_15');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await evaluate(`[...document.querySelectorAll('[name=tax_inclusive]')].forEach(input => { if (input.type === 'checkbox' && input.checked) input.click(); if (input.type === 'radio' && input.value === '0') input.click(); })`);
@@ -411,7 +411,7 @@ try {
     assert.deepEqual(failed, []);
 
     // telebirr and bank: a photo of the customer's screen, and every way of not getting one.
-    await evaluate('sessionStorage.clear()');
+    await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`);
     await locale('en');
     const picturePath = `${root}/payment.jpg`, brokenPath = `${root}/broken-payment.jpg`;
     execFileSync('magick', ['-size', '900x1600', 'xc:#2e7d46', picturePath]);

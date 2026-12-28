@@ -4,9 +4,11 @@ import { money } from '../../Components/Retail';
 import StartDay from '../../Components/StartDay';
 import { Card, List, Row, quietClass, sellClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
+import { useWaiting } from '../../offlineQueue';
 
 export default function Shift({ toCheck, open, start, canClose, canSell, expired, history, name, shop, opening, soldToday, receipts }) {
     const { t } = useTranslation();
+    const waiting = useWaiting();
 
     return <AccountLayout title="work.shift" bare>
         <header className="bg-brand px-4 py-5 text-white lg:rounded-t-2xl"><h1 className="text-[26px] font-extrabold wrap-anywhere">{t('sell.hello', { name })}</h1><p>{shop}</p></header>
@@ -17,7 +19,7 @@ export default function Shift({ toCheck, open, start, canClose, canSell, expired
                 {soldToday !== null && <div><p className="text-muted">{t('sell.sold_today')}</p><strong className="block text-4xl font-extrabold">{money(soldToday)} ETB</strong></div>}
                 <p className="text-muted">{t('sell.started_with', { amount: money(opening) })}</p>
                 {canSell && <Link href="/shop/sales" className={sellClass + ' w-full'}>{t('sell.button')}</Link>}
-                {canClose && <Link href="/shop/sales/cash#my-drawer" className={quietClass + ' w-full'}>{t('sell.finish')}</Link>}
+                {canClose && (waiting.length ? <p className="font-bold">{t('pay.send_before_close')}</p> : <Link href="/shop/sales/cash#my-drawer" className={quietClass + ' w-full'}>{t('sell.finish')}</Link>)}
             </Card>}
             <Card className="py-1"><List>
                 {toCheck !== null && <li><Link href="/shop/payments" className="block"><Row title={t('pay.check_title')} end={toCheck} /></Link></li>}

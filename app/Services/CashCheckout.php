@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\InventoryBatchItem;
 use App\Models\Product;
-use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Exact;
@@ -20,7 +18,7 @@ use OverflowException;
 
 class CashCheckout
 {
-    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity) {}
+    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity, private SaleStock $saleStock) {}
 
     /** @return array{0: int, 1: string} tax rate (percent with four decimals) and mode */
     public static function taxTerms(Tenant $tenant): array
@@ -228,20 +226,7 @@ class CashCheckout
                     'unit_snapshot' => $line['unit'], 'qty_milli' => $line['qty'], 'normal_price_minor' => $line['normal'], 'unit_price_minor' => $line['price'], 'adjustment_reason' => $line['reason'],
                     'tax_rate_percent4' => $quote['rate'], 'tax_treatment' => $quote['mode'], 'line_tax_minor' => $line['tax'], 'net_minor' => $line['net'], 'line_total_minor' => $line['total'],
                     'discount_minor' => $line['discount_minor'], 'line_cogs_minor' => $line['cogs_minor'], 'line_profit_minor' => $line['net'] - $line['cogs_minor'], 'allocated_cost4' => $line['cost'], 'rounding_bridge_cost4' => $line['bridge_cost4']]);
-                foreach ($line['allocations'] as $index => $allocation) {
-                    $item = InventoryBatchItem::query()->where('product_id', $line['product_id'])->findOrFail($allocation['batch_item_id']);
-                    DB::table('sale_batch_allocations')->insert($common + ['sale_line_id' => $id, 'inventory_batch_item_id' => $item->id, 'unit_snapshot' => $line['unit'],
-                        'qty_allocated_milli' => $allocation['quantity_milli'], 'sequence' => $index + 1, ...Arr::only($allocation, ['posted_cogs_minor', 'purchase_cost4', 'labor_cost4', 'transport_cost4'])]);
-                    $balances = ['qty_remaining_milli' => $item->qty_remaining_milli - $allocation['quantity_milli']];
-                    $movement = ['quantity_delta_milli' => -$allocation['quantity_milli']];
-                    foreach (['purchase', 'transport', 'labor'] as $component) {
-                        $balances[$component.'_remaining_cost4'] = $item->{$component.'_remaining_cost4'} - $allocation[$component.'_cost4'];
-                        $movement[$component.'_delta_cost4'] = -$allocation[$component.'_cost4'];
-                    }
-                    $this->ledger->table('inventory_batch_items')->where('id', $item->id)->update($balances);
-                    DB::table('stock_movements')->insert($common + $movement + ['product_id' => $line['product_id'], 'batch_item_id' => $item->id, 'operation_id' => $operation, 'actor_id' => $user->id, 'reason' => StockMovement::CASH_SALE, 'posted_at' => now('UTC')]);
-                    $this->stock->reconcile($item->refresh());
-                }
+                $this->saleStock->take($user, $operation, $id, $line['product_id'], $line['unit'], $line['allocations']);
             }
             $belowCost = array_values(array_filter($quote['lines'], fn (array $line): bool => $line['below_cost']));
             if ($belowCost !== []) {

@@ -67,13 +67,13 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 5: Work without internet
 
-- [ ] Put the shop on the phone’s home screen like an app
-- [ ] Keep an unfinished sale, even if the page is closed
-- [ ] Save a paid sale on the phone, and show “1 sale waiting”
-- [ ] Send it by itself when the internet is back, and never count it twice
-- [ ] Do not allow closing the day or signing out while a sale is waiting
-- [ ] Show both times in the log: when it was sold and when it was sent
-- [ ] If two phones sell the last item without internet, keep both sales and ask the owner, or a person the owner allows, to correct the stock
+- [x] Put the shop on the phone’s home screen like an app
+- [x] Keep an unfinished sale, even if the page is closed
+- [x] Save a paid sale on the phone, and show “1 sale waiting”
+- [x] Send it by itself when the internet is back, and never count it twice
+- [x] Do not allow closing the day or signing out while a sale is waiting
+- [x] Show both times in the log: when it was sold and when it was sent
+- [x] If two phones sell the last item without internet, keep both sales and ask the owner, or a person the owner allows, to correct the stock
 
 ## Phase 6: Products, stock and QR
 

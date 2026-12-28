@@ -3,12 +3,17 @@ import MoneyRecovery from '../../../Components/MoneyRecovery';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { CashSum, Difference } from '../../../Components/CloseBox';
+import { useWaiting } from '../../../offlineQueue';
 import AccountLayout from '../../../Components/AccountLayout';
 import { ActionForm, Field, Pager, money, quietClass } from '../../../Components/Retail';
 import { useTranslation } from '../../../hooks/useTranslation';
 
 function Close({ box, sum }) {
     const [counted, setCounted] = useState('');
+    const { t } = useTranslation();
+    const waiting = useWaiting();
+    // A count would miss money for sales this phone has not sent.
+    if (waiting.length) return <p role="alert" className="rounded-2xl bg-amber-100 p-3 font-bold">{t('pay.send_before_close')}</p>;
 
     return <ActionForm path="/shop/sales/drawer/cash.close" fixed={{ session: box }} label="retail.close" className="[&>button]:w-full">
         <Field label="retail.counted" name="amount" required inputMode="decimal" value={counted} onChange={event => setCounted(event.target.value)} />
