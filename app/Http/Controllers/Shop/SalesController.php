@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
+use App\Services\InventoryQuery;
 use App\Services\OwnerReports;
 use App\Services\RetailLedger;
 use App\Services\SellScreenQuery;
@@ -20,6 +21,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -86,7 +89,7 @@ class SalesController extends Controller
      * Which item a scanned code is, or why it adds nothing. A shelf label holds the public product address;
      * an item code or barcode is accepted too. Only this shop's products are ever looked up.
      */
-    public function scan(Request $request, RetailLedger $ledger): JsonResponse
+    public function scan(Request $request, RetailLedger $ledger, InventoryQuery $stock): JsonResponse
     {
         abort_unless($ledger->access->allows($request->user(), 'sales.create'), 403);
         $code = trim($request->validate(['code' => 'required|string|max:300'])['code']);
@@ -99,6 +102,9 @@ class SalesController extends Controller
         }
         abort_unless($product, 422, 'sell.scan_unknown');
         abort_unless(! $product->archived_at && $product->selling_price_minor !== null && in_array($product->unit, ['pcs', 'kg'], true), 422, 'sell.scan_not_for_sale');
+        $balance = $stock->balance($product);
+        abort_if($balance['legacy_pending'], 422, 'sell.scan_not_for_sale');
+        abort_unless($balance['saleable_milli'] > 0, 422, 'sell.scan_out_of_stock');
 
         return response()->json(['item' => ['id' => $product->id, 'name' => $product->name, 'unit' => $product->unit, 'selling_price_minor' => (int) $product->selling_price_minor]]);
     }
@@ -166,8 +172,15 @@ class SalesController extends Controller
         $actor = $request->user();
         abort_unless($ledger->access->allows($actor, 'sales.view', $ledger->scope($actor)), 403);
         // The screen shows amounts with commas, so people type them back that way.
-        $request->merge(['amount' => str_replace(',', '', (string) $request->query('amount')) ?: null]);
-        $filters = $request->validate(['date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
+        if (is_string($amount = $request->query('amount'))) {
+            $request->merge(['amount' => str_replace(',', '', $amount) ?: null]);
+        }
+        $rules = Validator::make($request->all(), ['date' => 'nullable|date_format:Y-m-d', 'amount' => ['nullable', 'string', 'regex:/\A\d{1,12}(\.\d{1,2})?\z/']]);
+        if ($rules->fails()) {
+            // Said outright, so a wrong search typed into the address bar cannot bounce between pages.
+            throw (new ValidationException($rules))->redirectTo(route('shop.sales.history'));
+        }
+        $filters = $rules->validated();
         $day = ($filters['date'] ?? null) ? CarbonImmutable::createFromFormat('!Y-m-d', $filters['date'], OwnerReports::ZONE) : null;
 
         $sales = Sale::query()->whereNotNull('policy_version')
@@ -176,17 +189,30 @@ class SalesController extends Controller
             ->when($filters['amount'] ?? null, fn ($query, string $amount) => $query->where('total_minor', $ledger->money($amount)))
             ->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString();
         $lines = $ledger->table('sale_lines')->whereIn('sale_id', $sales->getCollection()->modelKeys())->orderBy('id')->get(['sale_id', 'description'])->groupBy('sale_id');
+        $refunds = $this->refunded($ledger, $sales->getCollection()->modelKeys());
 
         return Inertia::render('Shop/Sales/History', [
             'filters' => ['date' => $filters['date'] ?? '', 'amount' => $filters['amount'] ?? ''],
-            'sales' => $sales->through(function (Sale $sale) use ($lines): array {
+            'sales' => $sales->through(function (Sale $sale) use ($lines, $refunds): array {
                 $names = $lines->get($sale->id)?->pluck('description') ?? collect();
                 [$date, $time] = explode(' ', Sale::localTime($sale->getRawOriginal('sold_at')));
 
                 return ['id' => $sale->id, 'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no,
-                    'day' => $date, 'time' => $time, 'items' => $names->take(3)->implode(', '), 'more' => max(0, $names->count() - 3), 'total_minor' => (int) $sale->getAttribute('total_minor')];
+                    'day' => $date, 'time' => $time, 'items' => $names->take(3)->implode(', '), 'more' => max(0, $names->count() - 3), 'total_minor' => (int) $sale->getAttribute('total_minor'), 'refunded_minor' => $refunds[$sale->id] ?? 0];
             }),
         ]);
+    }
+
+    /**
+     * Money actually given back per sale: posted returns only.
+     *
+     * @param  list<int>  $sales
+     * @return array<int, int>
+     */
+    private function refunded(RetailLedger $ledger, array $sales): array
+    {
+        return $ledger->table('customer_returns')->whereIn('sale_id', $sales)->where('status', 'posted')->groupBy('sale_id')
+            ->selectRaw('sale_id, SUM(refund_minor) AS refunded')->pluck('refunded', 'sale_id')->map(fn (mixed $minor): int => (int) $minor)->all();
     }
 
     public function receipt(Request $request, int $id, RetailLedger $ledger, OwnerReports $reports): Response
@@ -206,9 +232,10 @@ class SalesController extends Controller
             'shop' => $shop->only(['name', 'address', 'phone']),
             'sale' => ['id' => $sale->id, 'reference_no' => $sale->reference_no, 'number' => Sale::shortNumber($sale->receipt_no, $soldAt) ?? $sale->reference_no,
                 'time' => Sale::localTime($soldAt), 'seller' => $ledger->table('users')->where('id', $sale->user_id)->value('name'),
-                'total_minor' => (int) $sale->getAttribute('total_minor'), 'tax_amount_minor' => (int) $sale->getAttribute('tax_amount_minor'),
+                'total_minor' => (int) $sale->getAttribute('total_minor'), 'subtotal_minor' => (int) $sale->getAttribute('subtotal_minor'),
+                'refunded_minor' => $this->refunded($ledger, [$sale->id])[$sale->id] ?? 0, 'tax_amount_minor' => (int) $sale->getAttribute('tax_amount_minor'),
                 'tax_rate' => (int) $sale->getAttribute('tax_rate_percent4') / 10000, 'tax_inclusive' => (bool) $sale->tax_inclusive],
-            'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'line_total_minor']),
+            'lines' => $ledger->table('sale_lines')->where('sale_id', $id)->orderBy('id')->get(['description', 'unit_snapshot', 'qty_milli', 'unit_price_minor', 'net_minor', 'line_total_minor']),
             'payment' => $ledger->table('cash_payments')->where('sale_id', $id)->firstOrFail(['tender_minor', 'change_minor']),
         ]);
     }

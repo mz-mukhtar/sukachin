@@ -118,7 +118,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
         </SellPay>;
     }
     if (view === 'scan') {
-        return <Scan onItem={add} total={quote.total} updating={quote.updating} flags={flags} onClose={() => setView('sell')}
+        return <Scan onItem={add} total={quote.total} updating={quote.updating} flags={flags} quantities={Object.fromEntries(draft.rows.map(row => [row.id, row.quantity]))} onClose={() => setView('sell')}
             onType={() => { typing.current = true; setView('sell'); }} onDone={() => setView(draft.rows.length ? 'cart' : 'sell')}>
             {askPanel}{problemMessage}
         </Scan>;

@@ -8,7 +8,7 @@ import { buttonClass, sellClass } from './ui';
 const corners = ['top-0 left-0 border-t-6 border-l-6 rounded-tl-2xl', 'top-0 right-0 border-t-6 border-r-6 rounded-tr-2xl', 'bottom-0 left-0 border-b-6 border-l-6 rounded-bl-2xl', 'right-0 bottom-0 border-r-6 border-b-6 rounded-br-2xl'];
 
 /** The camera view. Each label it reads is looked up on the server, which says which item it is or why not. */
-export default function Scan({ onItem, onClose, onType, onDone, total, updating, flags, children }) {
+export default function Scan({ onItem, onClose, onType, onDone, total, updating, flags, quantities, children }) {
     const { t } = useTranslation();
     const video = useRef(null), gate = useRef(scanGate()), add = useRef(onItem);
     const [camera, setCamera] = useState('starting');
@@ -69,7 +69,7 @@ export default function Scan({ onItem, onClose, onType, onDone, total, updating,
         </div>}
         <div className="space-y-3 rounded-t-3xl bg-white p-4 text-ink">
             {result && <div role="status" data-scan-result className={'rounded-2xl p-3 ' + (result.error || flag ? 'bg-red-50 text-red-800' : 'bg-tint text-brand-dark')}>
-                <p className="text-lg font-extrabold">{result.error ? t(result.error) : t('sell.scan_added', { name: result.item.name })}</p>
+                <p className="text-lg font-extrabold">{result.error ? t(result.error) : t('sell.scan_added', { name: result.item.name, n: (quantities[result.item.id] ?? '') + (result.item.unit === 'kg' ? ' ' + t('unit.kg') : '') })}</p>
                 {(result.error || flag) && <p>{result.error ? t('sell.scan_nothing') : flag}</p>}
             </div>}
             {children}

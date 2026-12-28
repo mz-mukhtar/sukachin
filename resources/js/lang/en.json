@@ -816,7 +816,7 @@
         "scan": "Scan QR",
         "scan_title": "Scan QR code",
         "scan_hint": "Point at the QR code on the product",
-        "scan_added": "{{name}} added",
+        "scan_added": "{{name}} · {{n}}",
         "scan_nothing": "Nothing was added.",
         "scan_other_shop": "This code is from another shop.",
         "scan_unknown": "This code is not one of your products.",
@@ -825,7 +825,10 @@
         "camera_missing": "The camera cannot be opened. You can type the name instead.",
         "type_instead": "Type the name instead",
         "done_scanning": "Done",
-        "label_hidden": "Buyers cannot see this product. The label works for your staff."
+        "label_hidden": "Buyers cannot see this product. The label works for your staff.",
+        "subtotal": "Subtotal",
+        "given_back": "Given back",
+        "scan_out_of_stock": "Out of stock."
     },
     "unit": {
         "pcs": "pcs",

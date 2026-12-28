@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AccountSession;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RememberPagesOnly;
 use App\Http\Middleware\RequirePlatformAccess;
 use App\Http\Middleware\ResetTenantContext;
 use App\Http\Middleware\ResolveTenantContext;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -37,11 +39,11 @@ $application = Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             AccountSession::class,
             HandleInertiaRequests::class,
-        ]);
+        ], replace: [StartSession::class => RememberPagesOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (ValidationException $exception, Request $request): void {
-            // Private pages suppress the referrer. A previous full-page visit may be the login screen.
+            // A browser may send no address here. These forms always return to their own page.
             $product = $request->route('product');
             $destination = match ($request->route()?->getName()) {
                 'shop.receipts.store' => route('shop.receipts.create'),

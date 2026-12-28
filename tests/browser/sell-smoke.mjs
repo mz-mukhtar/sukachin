@@ -310,7 +310,7 @@ try {
     await camera(label(info.tenant, info.products['Sell coffee']), 45, 35);
     await openScan();
     await waitFor(`document.querySelector('[data-scan-total]')?.textContent === '420.00 ETB'`);
-    assert.ok((await result()).includes('Sell coffee added'));
+    assert.ok((await result()).includes('Sell coffee · 1'));
     await pause(2500);
     assert.equal(await scanTotal(), '420.00 ETB', 'a label held in view adds one item');
     await waitFor(`document.querySelector('[data-scan-total]').textContent === '840.00 ETB'`);
@@ -331,6 +331,84 @@ try {
         assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0, `${name}: nothing in the cart`);
     }
     passed.push('another shop and unknown codes add nothing and say why');
+
+    // Phase 3 closing checks. Each is recorded rather than thrown, so one run names every failure.
+    const failed = [];
+    const check = async (name, work) => { try { await work(); passed.push(name); } catch (error) { failed.push(name + ': ' + error.message.split('\n')[0].slice(0, 160)); } };
+    // A photo requested the way any page requests it: not a page visit.
+    const photo = () => evaluate(`new Promise(resolve => { const image = new Image(); image.onload = image.onerror = () => resolve(true); image.src = '/shop/products/${info.products['Sell tea']}/thumb?' + Math.random(); })`);
+    const createNamed = async (label, name) => {
+        await evaluate(`[...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${JSON.stringify(label)}).click()`);
+        await fill('dialog[open] [name=name]', name); await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
+    };
+    const locale = value => evaluate(`(()=>{const select=document.querySelector('header select');select.value='${value}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await evaluate('sessionStorage.clear()'); await rm(`${root}/camera.y4m`, { force: true });
+    await locale('en');
+
+    await check('duplicate category is reported on the categories page', async () => {
+        await navigate('/shop/categories', 'main');
+        await createNamed('Create category', 'Drinks'); await waitFor(`document.body.innerText.includes('Drinks') && !document.querySelector('dialog[open]')`);
+        await navigate('/shop/categories', 'main'); await photo();
+        await createNamed('Create category', 'Drinks'); await pause(1500);
+        assert.equal(await evaluate('location.pathname'), '/shop/categories');
+        assert.ok(await evaluate(`!!document.querySelector('[role=alert]')`), 'no message shown');
+    });
+    await check('signed in and moving inside the app, a refused form still stays on its page', async () => {
+        await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+        await send('Network.clearBrowserCookies'); await login('sell-owner@example.test', 'Sell-Owner-123');
+        await click('aside a[href$="/shop/categories"]'); await waitFor(`location.pathname === '/shop/categories' && document.querySelector('main h1')`);
+        await photo();
+        await createNamed('Create category', 'Drinks'); await pause(1500);
+        await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+        assert.equal(await evaluate('location.pathname'), '/shop/categories');
+        assert.ok(await evaluate(`!!document.querySelector('[role=alert]')`), 'no message shown');
+    });
+    await check('a wrong past sales search is reported on the search page', async () => {
+        await navigate('/shop/sales/history', 'main [name=amount]'); await photo();
+        await fill('main [name=amount]', '525 birr'); await evaluate(`document.querySelector('main [name=amount]').form.requestSubmit()`); await pause(1500);
+        assert.equal(await evaluate('location.pathname'), '/shop/sales/history');
+        assert.ok(await evaluate(`!!document.querySelector('[role=alert]')`), 'no message shown');
+    });
+    await check('the receipt number stays on one line in Amharic', async () => {
+        await navigate('/shop/sales/history', '[data-sale]'); await locale('am'); await pause(200);
+        const lines = await evaluate(`[...document.querySelectorAll('[data-sale]')].map(row => { const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let node; while ((node = walker.nextNode())) { const at = node.textContent.indexOf(row.dataset.sale); if (at >= 0) { const range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + row.dataset.sale.length); return range.getClientRects().length; } } return 0; })`);
+        await locale('en');
+        assert.deepEqual([...new Set(lines)], [1]);
+    });
+    await check('scanning a sold-out item adds nothing and says so', async () => {
+        await navigate('/shop/sales', '[data-product]');
+        await camera('SELL-EMPTY', 30); await openScan();
+        await waitFor(`document.querySelector('[data-scan-result]')`);
+        assert.ok((await result()).includes('Out of stock') && (await result()).includes('Nothing was added'), await result());
+        await pause(500); assert.equal(await scanTotal(), '0.00 ETB');
+        await closeScan(); assert.equal(await evaluate(`document.querySelectorAll('[data-qty]').length`), 0);
+    });
+    await check('a scan shows how many of the item are in the sale', async () => {
+        await evaluate('sessionStorage.clear()'); await navigate('/shop/sales', '[data-product]');
+        await add('Sell tea'); await add('Sell tea');
+        await camera(label(info.tenant, info.products['Sell tea']), 30); await openScan();
+        await waitFor(`document.querySelector('[data-scan-result]')`);
+        assert.ok((await result()).includes('Sell tea · 3'), await result());
+        await closeScan();
+    });
+    await check('a receipt with tax added shows lines before tax, then subtotal, tax and total', async () => {
+        await evaluate('sessionStorage.clear()');
+        await navigate('/shop/settings', '[name=tax_mode]');
+        await evaluate(`(()=>{const select=document.querySelector('[name=tax_mode]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'vat_15');select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await evaluate(`[...document.querySelectorAll('[name=tax_inclusive]')].forEach(input => { if (input.type === 'checkbox' && input.checked) input.click(); if (input.type === 'radio' && input.value === '0') input.click(); })`);
+        await evaluate(`document.querySelector('[name=tax_mode]').form.requestSubmit()`); await pause(1500);
+        await navigate('/shop/sales', '[data-product]');
+        await add('Sell soap'); await settled('51.75'); await click('[data-sell]');
+        await waitFor(`document.querySelector('[data-complete]:not([disabled])')`); await click('[data-complete]');
+        await waitFor(`document.querySelector('[data-done]')`); await click('[data-receipt]'); await waitFor(`document.querySelector('#cash-receipt')`);
+        const receipt = (await evaluate(`document.querySelector('#cash-receipt').innerText`)).replace(/\s+/g, ' ');
+        assert.match(receipt, /Sell soap, 1 pcs × 45\.00 45\.00 .*Subtotal 45\.00 ETB Tax 15%, added 6\.75 ETB Total 51\.75 ETB/);
+        await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }; navigator.clipboard.writeText = async text => { window.shared = { text }; };`);
+        await click('[data-share]'); await waitFor('window.shared');
+        assert.match((await evaluate('window.shared.text')).replace(/\s+/g, ' '), /45\.00 Subtotal: 45\.00 ETB Tax 15%, added: 6\.75 ETB Total: 51\.75 ETB/);
+        await screen('Receipt with tax added');
+    });
+    assert.deepEqual(failed, []);
 
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, screens, javascriptExceptions: exceptions }, null, 2));

@@ -304,6 +304,14 @@ try {
     await waitFor('document.body.innerText.includes("Cash box closed")');
     await navigate('/shop/sales','main');
     assert.equal(await evaluate('!!document.querySelector("[name=product_id_query], [data-product]")'),false,'a closed till cannot sell');
+    // The posted refund is on the receipt, in the shared text and in past sales.
+    await navigate('/shop/sales/history','[data-sale]');
+    assert.ok(await evaluate(`document.querySelector('[data-sale]').innerText.includes('Given back: 100.00 ETB')`),'refund in past sales');
+    await click('[data-sale] a'); await waitFor('document.querySelector("#cash-receipt")');
+    assert.ok(await evaluate(`document.querySelector('#cash-receipt').innerText.replace(/\\s+/g,' ').includes('Given back 100.00 ETB')`),'refund on the receipt');
+    await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }; navigator.clipboard.writeText = async text => { window.shared = { text }; };`);
+    await click('[data-share]'); await waitFor('window.shared');
+    assert.ok(await evaluate(`window.shared.text.includes('Given back: 100.00 ETB')`),'refund in the shared text');
     await navigate('/shop/expenses','[name=title]');
     await fill('[name=title]','Synthetic paper bags'); await fill('form:has([name=title]) [name=reason]','Counter supplies');
     await fill('form:has([name=title]) [name=amount]','15.25'); await loseConfirmation('/shop/expenses'); await submit('form:has([name=title])');

@@ -28,12 +28,14 @@ class AccountSession
             Auth::guard('web')->setUser($account);
         }
         $response = $next($request);
-        if ($request->is('account*', 'platform/*', 'shop*', 'invitation', 'login', 'logout', 'forgot-password', 'reset-password')) {
+        if ($request->is('account*', 'platform', 'platform/*', 'shop*', 'invitation', 'login', 'logout', 'forgot-password', 'reset-password')) {
             // Product thumbnails are the one exception: the phone keeps its own copy, so it downloads each photo once.
             if (! ($request->routeIs('shop.products.thumb') && $response->isSuccessful())) {
                 $response->headers->set('Cache-Control', 'no-store, private');
             }
-            $response->headers->set('Referrer-Policy', 'no-referrer');
+            // Signed-in shop and platform pages tell this site which page a form came from. Pages whose address
+            // could carry a token, and everything signed out, send nothing.
+            $response->headers->set('Referrer-Policy', $request->user() && $request->is('shop*', 'platform', 'platform/*') ? 'same-origin' : 'no-referrer');
         }
 
         return $response;

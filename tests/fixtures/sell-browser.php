@@ -35,6 +35,9 @@ $info = $app->make(TenantContext::class)->runForUser($owner, function () use ($o
         $ids[$name] = $product->id;
     }
 
+    // A product that has never had stock, to scan as sold out.
+    $app->make(CatalogService::class)->product($owner, ['name' => 'Sell empty', 'sku' => 'SELL-EMPTY', 'unit' => 'pcs', 'selling_price' => '10']);
+
     return ['tenant' => $shop->id, 'products' => $ids];
 });
 file_put_contents(dirname($database).'/sell-info.json', json_encode($info, JSON_THROW_ON_ERROR));

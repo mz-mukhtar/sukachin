@@ -16,11 +16,17 @@ export default function Receipt({ shop, sale, lines, payment, canReturn, childre
     const etb = minor => money(minor) + ' ETB';
     const quantity = line => group(trimQuantity((Number(line.qty_milli) / 1000).toFixed(3))) + ' ' + unitName(t, line.unit_snapshot);
     const tax = sale.tax_amount_minor > 0 && t(sale.tax_inclusive ? 'sell.tax_included' : 'sell.tax_added', { rate: sale.tax_rate });
-    const rows = lines.map(line => [`${line.description}, ${quantity(line)} × ${money(line.unit_price_minor)}`, money(line.line_total_minor)]);
-    const paid = [[t('sell.cash'), etb(payment.tender_minor)], [t('sell.change_label'), etb(payment.change_minor)]];
+    // With tax added on top, the lines are shown before tax so that they add up to the subtotal.
+    const onTop = tax && !sale.tax_inclusive;
+    const rows = lines.map(line => [`${line.description}, ${quantity(line)} × ${money(line.unit_price_minor)}`, money(onTop ? line.net_minor : line.line_total_minor)]);
+    const total = [t('sell.total'), etb(sale.total_minor)];
+    const taxed = tax && [tax, etb(sale.tax_amount_minor)];
+    const sums = onTop ? [[t('sell.subtotal'), etb(sale.subtotal_minor)], taxed, total] : [total, taxed].filter(Boolean);
+    const paid = [[t('sell.cash'), etb(payment.tender_minor)], [t('sell.change_label'), etb(payment.change_minor)],
+        ...(sale.refunded_minor > 0 ? [[t('sell.given_back'), etb(sale.refunded_minor)]] : [])];
     // The same receipt as plain text, for the phone's share sheet.
     const text = [shop.name, shop.address, shop.phone, `${sale.time} · ${sale.number}`, t('sell.sold_by', { name: sale.seller }), '',
-        ...rows.map(row => row.join('  ')), '', `${t('sell.total')}: ${etb(sale.total_minor)}`, tax && `${tax}: ${etb(sale.tax_amount_minor)}`,
+        ...rows.map(row => row.join('  ')), '', ...sums.map(row => row.join(': ')),
         ...paid.map(row => row.join(': ')), '', t('sell.thanks'), t('sell.not_tax')].filter(line => line === '' || line).join('\n');
     // A button is only shown when this phone can actually do what it says.
     const canShare = !!navigator.share;
@@ -40,8 +46,7 @@ export default function Receipt({ shop, sale, lines, payment, canReturn, childre
                 <div className="text-center"><h2 className="text-2xl font-extrabold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{shop.phone}</p>}</div>
                 <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={sale.time} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p></div>
                 {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
-                <div className={rule + ' space-y-1 pt-2'}><Line label={t('sell.total')} value={etb(sale.total_minor)} className="text-2xl font-extrabold" />
-                    {tax && <Line label={tax} value={etb(sale.tax_amount_minor)} />}
+                <div className={rule + ' space-y-1 pt-2'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'text-2xl font-extrabold' : ''} />)}
                     {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>
                 <p className="pt-2 text-center">{t('sell.thanks')}</p><p className="text-center text-[15px] text-muted">{t('sell.not_tax')}</p>
             </article>

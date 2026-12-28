@@ -816,7 +816,7 @@
         "scan": "QR ስካን",
         "scan_title": "QR ኮድ ስካን",
         "scan_hint": "ካሜራውን በምርቱ ላይ ወዳለው QR ኮድ ያዙ",
-        "scan_added": "{{name}} ተጨምሯል",
+        "scan_added": "{{name}} · {{n}}",
         "scan_nothing": "ምንም አልተጨመረም።",
         "scan_other_shop": "ይህ ኮድ የሌላ ሱቅ ነው።",
         "scan_unknown": "ይህ ኮድ ከምርቶችዎ አንዱ አይደለም።",
@@ -825,7 +825,10 @@
         "camera_missing": "ካሜራውን መክፈት አልተቻለም። በምትኩ ስሙን መጻፍ ይችላሉ።",
         "type_instead": "በምትኩ ስሙን ይጻፉ",
         "done_scanning": "ጨርሻለሁ",
-        "label_hidden": "ገዢዎች ይህን ምርት ማየት አይችሉም። መለያው ለሠራተኞችዎ ይሠራል።"
+        "label_hidden": "ገዢዎች ይህን ምርት ማየት አይችሉም። መለያው ለሠራተኞችዎ ይሠራል።",
+        "subtotal": "ከግብር በፊት ድምር",
+        "given_back": "የተመለሰ ገንዘብ",
+        "scan_out_of_stock": "አልቋል።"
     },
     "unit": {
         "pcs": "ቁራጭ",

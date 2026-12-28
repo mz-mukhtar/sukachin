@@ -26,7 +26,9 @@ export default function History({ filters, sales }) {
         {(errors.date || errors.amount) && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t('retail.invalid')}</p>}
         {days.map(([day, list]) => <section key={day}><h2 className="mb-1 text-lg font-extrabold">{day}</h2>
             <Card className="py-1"><List>{list.map(sale => <li key={sale.id} data-sale={sale.number}><Link href={'/shop/sales/' + sale.id} className="block">
-                <Row title={sale.items + (sale.more ? ' ' + t('sell.more_items', { n: sale.more }) : '')} detail={`${sale.time} · ${t('sell.cash')} · ${sale.number}`} end={money(sale.total_minor) + ' ETB'} />
+                <Row title={sale.items + (sale.more ? ' ' + t('sell.more_items', { n: sale.more }) : '')} end={money(sale.total_minor) + ' ETB'}
+                    detail={<>{sale.time} · {t('sell.cash')} · <span className="whitespace-nowrap">{sale.number}</span>
+                        {sale.refunded_minor > 0 && <span className="block font-semibold text-red-800">{t('sell.given_back')}: {money(sale.refunded_minor)} ETB</span>}</>} />
             </Link></li>)}</List></Card>
         </section>)}
         {!sales.data.length && <p role="status" className="py-6 text-center text-muted">{t('sell.no_sales')}</p>}
