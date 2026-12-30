@@ -88,7 +88,7 @@ Build the screens with the React, Inertia and Tailwind code of this project. Do 
 - `MoneyOut.dc.html`: Money out
 - `OldPhotos.dc.html`: Old payment photos
 - `PaymentProblem.dc.html`: Money did not arrive
-- `TelegramSetup.dc.html`: Connect Telegram once
+- `TelegramSetup.dc.html`: not built. Sharing uses the phone’s share menu instead (decided 30 December 2026)
 - `DaySummary.dc.html`: Evening summary
 
 ### Staff, sign-in and shop page

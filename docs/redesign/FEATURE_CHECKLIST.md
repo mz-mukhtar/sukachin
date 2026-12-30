@@ -55,7 +55,7 @@ This lists what the shop system does today, what it lacks and what to add. It co
 | Stop selling a product | It can be archived and brought back | One clear button. Drawn | Before launch |
 | Price history | Not recorded | Save the old price, the new price, the person and the date. Drawn | Before launch |
 | QR code | One label on an A4 page | Many stickers on a page, sharing with the photo, and scanning in the shop. Drawn | Before launch |
-| Post to Telegram | Nothing | One tap posts the photo, price, QR code and link to the shop’s own channel. The owner connects the channel once. Drawn | Before launch |
+| Share a product | Copy the product link | One “Share” button opens the phone’s share menu with the picture and a short text. Every staff member and every buyer can use it on a product buyers can see. No Telegram bot | Before launch |
 | First stock | Only through a delivery from a supplier | “How many do you have now?” when adding a product. Drawn | Before launch |
 | New stock | Supplier, cost, transport and labour are all recorded | Ask for quantity and cost first. The supplier can be skipped. Drawn | Before launch |
 | Correct the stock | A count can be written and approved, but the stock does not change | A new number and a reason. The loss is what the shop paid for the item. Drawn | Before launch |
@@ -99,7 +99,7 @@ This lists what the shop system does today, what it lacks and what to add. It co
 | Keep it for me | Nothing | 2 hours, name and phone, and the shop can say no. Drawn | Before launch |
 | Too many keeps | Nothing | A limit for each phone number, so nobody can block a shop’s stock | Before launch |
 | Cancel a keep | Nothing | The buyer and the shop can both cancel, and the stock returns | Before launch |
-| Share a product | The link works but has no picture | Photo, name and price in the preview. Drawn | Before launch |
+| Share a product | The link works but has no picture | Photo, name and price in the preview, and the same “Share” button on the public product page. Inside Telegram or Facebook it offers “Copy link” and “Save picture” | Before launch |
 | Privacy page | Nothing | Say what is saved: name, phone and payment photo, for how long and who sees it | Before launch |
 | Report a problem | Nothing | “Wrong price” or “shop does not exist”, sent to the site admin | Soon after |
 
@@ -155,7 +155,7 @@ There are two plans, Basic and Premium. Everything a small shop needs every day 
 | Price a month | 300 ETB | 600 ETB |
 | People | 3 | 15 |
 | Products | 500 | 5,000 |
-| Sell, receipts, QR stickers, scanning and Telegram posts | Yes | Yes |
+| Sell, receipts, QR stickers, scanning and sharing | Yes | Yes |
 | telebirr, bank, payment photos and cash checking | Yes | Yes |
 | Stock, running-low messages and the evening summary | Yes | Yes |
 | Shop page and keep it for me | Yes | Yes |
@@ -194,7 +194,7 @@ The two new plans replace these three. A shop that already paid keeps its plan u
 Tick each one on the live site with a test shop.
 
 - [ ] Ask for a shop as a new owner, call, open it with a free month, and sign in. Then let the free month end, and save a payment
-- [ ] Connect a test Telegram channel, post a product, and open its link from the post
+- [ ] Share a product from a staff phone and from a signed-out phone, and open its link from the message
 - [ ] Close a day and check that the evening summary shows the same numbers as the report
 - [ ] Send one message to two test shops, and check that neither can see the other’s email
 - [ ] Sell with cash, telebirr and bank, and see all three in the report

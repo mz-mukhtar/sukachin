@@ -21,7 +21,7 @@ Shops sell in person. Buyers find a shop, contact it or ask it to keep an item, 
 | Cash | Works as it does today, with fewer steps | The new sales screen |
 | QR codes | Each product has one QR label. The shop scans it to sell or check stock, and a buyer scans it to see the product page | A camera scanner on the sales screen and a label for every product |
 | QR stickers and posts | The owner prints stickers for many products at once, or shares a picture with the product photo, price, QR code and link | A page of 24 stickers, a label-printer size and a shareable picture. Today one label prints alone on an A4 page and is cut out by hand. The printed QR code scanned correctly in a computer test, not yet on paper |
-| Telegram posts | One tap posts a product to the shop’s own Telegram channel | One Telegram bot for the whole site. Each owner adds it to their channel once, with permission to post only |
+| Sharing | One “Share” button opens the phone’s own share menu with a picture and a short text. There is no Telegram bot | A share button on the product page for staff and on the public product page for buyers |
 | Best sellers first | The ten products that sell most are at the top of the Sell screen | A count of what sold in the last 30 days, refreshed each day |
 | telebirr and bank | The cashier photographs the customer’s payment screen. Nothing connects to telebirr or a bank | A payment type on each sale, and private storage for the photos |
 | Checking the money | One place keeps every payment photo and each day’s cash count. The owner, or a person the owner allows, marks each payment as arrived or as a problem | A new permission, a status for each photo, and a record of who checked it and when. A checked photo cannot be swapped or deleted by the cashier |
@@ -191,6 +191,11 @@ Mahi decided these on 27 December 2026:
 - **Yearly report:** it starts on 1 Meskerem. The file for the accountant can use any dates, because the tax year starts on 1 Hamle.
 - **Receipts:** they say “This is not a tax receipt”. Official ones need the government’s [e-invoicing system](https://www.vatupdate.com/2026/10/02/ethiopia-e-invoicing-and-e-reporting-framework/), which is a separate project.
 - **Payment photos:** they move to the archive after a year, and nobody can delete them until an accountant says when it is allowed.
+
+Mahi decided these on 30 December 2026:
+
+- **No Telegram bot.** No token, no channel connecting and no posting from the server. The phone’s own share menu sends the picture and a short text.
+- **Who can share:** every signed-in staff member (owner, manager, cashier, storekeeper and accountant) and every buyer, only for products buyers can see. It needs no permission of its own, also after Phase 7, and never shows cost.
 
 Still to do:
 
