@@ -191,6 +191,21 @@ try {
         printedUrl = codes[0];
         assert.equal(codes.length, 24);
         assert.ok(codes.every(code => code === fallback));
+        // A very long Amharic and Oromo name stays inside its sticker, and the sheet stays one page.
+        await send('Emulation.setEmulatedMedia', { media: 'print' });
+        const long = await evaluate(`(() => {
+            const sticker = document.querySelector('.sheet .sticker');
+            sticker.querySelector('.sticker-shop').textContent = 'Buna ' + 'Gabaakofii'.repeat(13);
+            sticker.querySelector('.sticker-name').textContent = 'በአዲስአበባ ' + 'የተጠበሰቡና'.repeat(18);
+            const outer = sticker.getBoundingClientRect(), words = sticker.querySelector('.sticker-words').getBoundingClientRect();
+            return { fits: sticker.scrollWidth <= sticker.clientWidth && words.bottom <= outer.bottom && words.right <= outer.right,
+                controls: getComputedStyle(document.querySelector('.controls')).display, width: outer.width, qr: sticker.querySelector('svg').getBoundingClientRect().width };
+        })()`);
+        assert.ok(long.fits && long.controls === 'none' && Math.abs(long.width - 70 * 96 / 25.4) < 1 && Math.abs(long.qr - 27 * 96 / 25.4) < 1, JSON.stringify(long));
+        const stress = await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
+        await writeFile(prefix + '-long.pdf', Buffer.from(stress.data, 'base64'));
+        assert.match(execFileSync('pdfinfo', [prefix + '-long.pdf'], { encoding: 'utf8' }), /Pages:\s+1\b/);
+        await send('Emulation.setEmulatedMedia', { media: '' });
         await click('[data-paper=roll]');
         const roll = await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
         await writeFile(prefix + '-roll.pdf', Buffer.from(roll.data, 'base64'));
