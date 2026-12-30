@@ -49,7 +49,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         const groups = [
             ['owner.counter', ['retail.sales','retail.returns']],
             ['owner.stock', ['inventory.title','catalogui.products','catalogui.categories','catalogui.suppliers']],
-            ['owner.people', ['retail.customers','adminui.staff']],
+            ['owner.people', ['retail.customers','adminui.staff','log.title']],
             ['owner.money', ['pay.check_title','pay.money_out','retail.reports','retail.expenses']],
             ['adminui.settings', ['adminui.settings']],
         ];

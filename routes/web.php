@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\Platform\ShopController;
 use App\Http\Controllers\ProductMediaController;
+use App\Http\Controllers\Shop\ActivityController;
 use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CatalogImportController;
 use App\Http\Controllers\Shop\DirectoryResourceController;
@@ -152,6 +153,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::post('/stock-counts/{count}/review', [StockCountController::class, 'review'])->name('counts.review')->middleware('throttle:administration.write');
     Route::get('/settings', [PortalController::class, 'edit'])->name('settings');
     Route::patch('/settings', [PortalController::class, 'update'])->name('settings.update')->middleware('throttle:administration.write');
+    Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::get('/staff/add', [StaffController::class, 'create'])->name('staff.create');
     Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');

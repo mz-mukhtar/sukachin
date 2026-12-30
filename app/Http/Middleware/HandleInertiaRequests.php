@@ -85,6 +85,10 @@ class HandleInertiaRequests extends Middleware
                             }
                         }
 
+                        if ($access->allows($user, 'activity.view')) {
+                            $navigation[] = ['label' => 'log.title', 'url' => route('shop.activity')];
+                        }
+
                         $ledger = app(RetailLedger::class);
                         $own = $ledger->scope($user);
                         if ($access->allows($user, 'sales.view', $own) || $access->allows($user, 'cash.session.open_close', $own, true)) {

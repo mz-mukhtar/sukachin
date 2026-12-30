@@ -146,7 +146,7 @@ class Capabilities
             }
 
             return in_array($user->role, ['owner', 'accountant'], true)
-                && (in_array($capability, ['costs.view', 'customers.export', 'shop.view', 'staff.view', 'catalog.view', 'suppliers.view', 'inventory.view', 'sales.view', 'sales.history', 'customers.view', 'expenses.view', 'cash.entries.view', 'plans.view_assignment'], true)
+                && (in_array($capability, ['costs.view', 'customers.export', 'shop.view', 'staff.view', 'catalog.view', 'suppliers.view', 'inventory.view', 'sales.view', 'sales.history', 'customers.view', 'expenses.view', 'cash.entries.view', 'plans.view_assignment', 'activity.view'], true)
                 || str_starts_with($capability, 'reports.'));
         }
         $feature = match (true) {
