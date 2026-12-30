@@ -77,14 +77,14 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 6: Products, stock and QR
 
-- [ ] Add a product with only a name, a price and a photo
-- [ ] One page for each product: price, stock, QR code and what happened
-- [ ] Add new stock without needing a supplier
-- [ ] Stop selling a product, and bring it back
-- [ ] Print many QR stickers on A4 paper or on a label printer
-- [ ] Make a picture to share, with the photo, price and QR code, and keep “Save picture”
-- [ ] One “Share” button opens the phone’s share menu with the picture and a short text. Staff of every job and buyers can use it
-- [ ] Show the photo, name and price when a link is shared on Telegram or Facebook
+- [x] Add a product with only a name, a price and a photo
+- [x] One page for each product: price, stock, QR code and what happened
+- [x] Add new stock without needing a supplier
+- [x] Stop selling a product, and bring it back
+- [x] Print many QR stickers on A4 paper or on a label printer
+- [x] Make a picture to share, with the photo, price and QR code, and keep “Save picture”
+- [x] One “Share” button opens the phone’s share menu with the picture and a short text. Staff of every job and buyers can use it
+- [x] Show the photo, name and price when a link is shared on Telegram or Facebook
 
 ## Phase 7: Staff, sign-in and the log
 

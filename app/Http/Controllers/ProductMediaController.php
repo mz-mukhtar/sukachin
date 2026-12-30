@@ -42,7 +42,7 @@ class ProductMediaController extends Controller
         $path = $media->shareCopy($directory->visibleProduct($id)->firstOrFail());
         abort_unless($path, 404);
 
-        return Storage::disk('local')->response($path, 'product.jpg', ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'public, max-age=300', 'Content-Security-Policy' => "default-src 'none'"], 'inline');
+        return Storage::disk('local')->response($path, 'product.jpg', ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=300', 'Content-Security-Policy' => "default-src 'none'"], 'inline');
     }
 
     public function store(Request $request, Product $product, ProductMedia $media): RedirectResponse
