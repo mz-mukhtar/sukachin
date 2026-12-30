@@ -156,14 +156,19 @@ class InventoryConcurrencyTest extends TestCase
             if ($case === 'close') {
                 $other = ['action' => 'close', 'actor' => $cashier->id, 'payload' => ['session' => $session, 'amount' => '100', 'operation_key' => $key()]];
             }
-            if ($case === 'disable') {
-                $other = ['action' => 'disable', 'actor' => $owner->id, 'tenant' => $owner->tenant_id, 'target' => $cashier->id];
+            if (in_array($case, ['disable', 'unsell'], true)) {
+                $other = ['action' => $case, 'actor' => $owner->id, 'tenant' => $owner->tenant_id, 'target' => $cashier->id];
             }
             $results = $this->race([$sale, $other]);
             $sold = (int) DB::table('sales')->count();
             if (in_array($case, ['last', 'changed', 'retry'], true)) {
                 $this->assertSame(1, $sold);
                 $this->assertCount($case === 'retry' ? 2 : 1, array_filter($results, fn ($r) => $r['ok']));
+            } elseif ($case === 'disable') {
+                // The cash box is still open, so turning the account off is refused and the sale goes through.
+                $this->assertSame(422, $results[1]['status'] ?? null);
+                $this->assertSame(1, $sold);
+                $this->assertTrue((bool) DB::table('users')->where('id', $cashier->id)->value('is_active'));
             } else {
                 $this->assertTrue($results[1]['ok']);
                 $this->assertSame((int) $results[0]['ok'], $sold);
@@ -236,7 +241,7 @@ class InventoryConcurrencyTest extends TestCase
 
     public static function retailRaces(): array
     {
-        return array_map(fn ($case) => [$case], ['last', 'retry', 'changed', 'close', 'disable']);
+        return array_map(fn ($case) => [$case], ['last', 'retry', 'changed', 'close', 'disable', 'unsell']);
     }
 
     public function test_sale_and_stock_correction_of_the_same_product_cannot_both_save(): void

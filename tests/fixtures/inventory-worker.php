@@ -57,6 +57,8 @@ try {
                 $app->make(RetailLedger::class)->drawer($actor, 'cash.close', $data['payload']);
             } elseif ($data['action'] === 'disable') {
                 $app->make(ShopAdministration::class)->updateStaff($actor, Tenant::findOrFail($data['tenant']), User::findOrFail($data['target']), ['is_active' => false]);
+            } elseif ($data['action'] === 'unsell') {
+                $app->make(ShopAdministration::class)->updateStaff($actor, Tenant::findOrFail($data['tenant']), User::findOrFail($data['target']), ['switches' => ['sell' => 'off']]);
             } elseif ($data['action'] === 'cancel') {
                 $app->make(InventoryService::class)->cancel($actor, $data['receipt'], $data['version'], $data['key']);
             } elseif ($data['action'] === 'edit') {

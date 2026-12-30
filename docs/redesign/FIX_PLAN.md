@@ -88,15 +88,15 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 7: Staff, sign-in and the log
 
-- [ ] Sign in with a phone number or an email, plus the password
-- [ ] Each phone number belongs to one account only
-- [ ] A longer sign-in time on a person’s own phone
-- [ ] Reset a forgotten password by email
-- [ ] My account: change the phone or password, and sign out other phones
-- [ ] The owner adds staff and chooses what each person can do
-- [ ] Staff see only the pages they are allowed to use
-- [ ] A person with an open cash box hands it over before the account is turned off
-- [ ] Show the owner who did what
+- [x] Sign in with a phone number or an email, plus the password
+- [x] Each phone number belongs to one account only
+- [x] A longer sign-in time on a person’s own phone
+- [x] Reset a forgotten password by email
+- [x] My account: change the phone or password, and sign out other phones
+- [x] The owner adds staff and chooses what each person can do
+- [x] Staff see only the pages they are allowed to use
+- [x] A person with an open cash box hands it over before the account is turned off
+- [x] Show the owner who did what
 
 ## Phase 8: Buyers and new shops
 
