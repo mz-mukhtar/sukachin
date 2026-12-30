@@ -34,9 +34,7 @@ class PaymentService
     /** @return list<int> the staff the owner lets check payments */
     public function checkers(): array
     {
-        $json = $this->ledger->table('payment_checkers')->latest('id')->value('staff');
-
-        return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : [];
+        return app(StaffRights::class)->named('payments.check');
     }
 
     public function canCheck(User $actor, ?Sale $sale = null): bool
@@ -59,6 +57,7 @@ class PaymentService
             abort_unless($this->ledger->table('users')->whereIn('id', $staff)->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', self::CHECKER_ROLES)->count() === count($staff), 422, 'retail.invalid');
             $previous = $this->checkers();
             $id = DB::table('payment_checkers')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'staff' => json_encode($staff), 'changed_at' => now('UTC')]);
+            app(StaffRights::class)->name('payments.check', self::CHECKER_ROLES, $staff);
             $this->activity->record($user, (int) $tenant->id, 'payments.checkers_changed', ['old' => $previous, 'new' => $staff], 'payment_checkers', $id);
 
             return $id;

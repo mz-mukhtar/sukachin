@@ -22,9 +22,7 @@ class StockShortages
     /** @return list<int> the staff the owner lets fix missing stock */
     public function fixers(): array
     {
-        $json = $this->ledger->table('stock_fixers')->latest('id')->value('staff');
-
-        return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : [];
+        return app(StaffRights::class)->named('inventory.shortage');
     }
 
     public function canFix(User $actor): bool
@@ -47,6 +45,7 @@ class StockShortages
             abort_unless($this->ledger->table('users')->whereIn('id', $staff)->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', self::FIXER_ROLES)->count() === count($staff), 422, 'retail.invalid');
             $previous = $this->fixers();
             $id = DB::table('stock_fixers')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'staff' => json_encode($staff), 'changed_at' => now('UTC')]);
+            app(StaffRights::class)->name('inventory.shortage', self::FIXER_ROLES, $staff);
             $this->activity->record($user, (int) $tenant->id, 'stock.fixers_changed', ['old' => $previous, 'new' => $staff], 'stock_fixers', $id);
 
             return $id;

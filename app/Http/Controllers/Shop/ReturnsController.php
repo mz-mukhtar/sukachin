@@ -56,7 +56,7 @@ class ReturnsController extends Controller
                 'reference' => $sale->reference_no, 'refund' => $record->refund_minor, 'tax' => $record->tax_minor, 'posted' => $record->posted_at,
             ]);
         }
-        $list = $ledger->table('customer_returns')->when($user->role === 'storekeeper', fn ($q) => $q->where('mode', 'one'))->latest('id')->simplePaginate(20, ['id', 'sale_id', 'status', 'mode', 'refund_minor']);
+        $list = $ledger->table('customer_returns')->when($service->delegated($user), fn ($q) => $q->where('mode', 'one'))->latest('id')->simplePaginate(20, ['id', 'sale_id', 'status', 'mode', 'refund_minor']);
         $lines = $sale ? $ledger->table('sale_lines')->where('sale_id', $sale->id)->orderBy('id')->get(['id', 'description', 'unit_snapshot', 'qty_milli'])->map(function ($l) use ($ledger) {
             $l->remaining_milli = $l->qty_milli - app(ReturnValuation::class)->returnedMilli((int) $l->id);
             $l->allocations = $ledger->table('sale_batch_allocations')->where('sale_line_id', $l->id)->orderBy('sequence')->get(['id', 'sequence', 'inventory_batch_item_id']);

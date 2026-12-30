@@ -38,9 +38,11 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `inventory.correct` stock correction and first stock | — | Y | — | — | — | — |
 | `sales.create` cash POS | — | Y | Y | Y | — | — |
 | `sales.view` receipt/history | — | Y | Y | Own | — | Y |
+| `sales.history` past sales list | — | Y | Y | Own | — | Y |
 | `sales.override` price reduction/increase | — | Y | Y | — | — | — |
 | `sales.below_cost` explicit acknowledgement | — | Y | — | — | — | — |
 | `sales.refund` request/approve/post | — | Y | Y | — | — | — |
+| `returns.finish` finish a refund alone (one-person rule) | — | Y | Named | — | Named | — |
 | `cash.session.open_close` | — | Y | Y | Own | — | — |
 | `cash.entries.view` | — | Y | Y | Own | — | Y |
 | `cash.tills.manage` | — | Y | — | — | — | — |
@@ -58,13 +60,14 @@ Legend: **Y** allowed within the assigned tenant and all other checks; **Own** o
 | `reports.financial` expenses/net-after-expense | — | Y | — | — | — | Y |
 | `reports.inventory` private stock reports | — | Y | Y | — | Y | Y |
 | `reports.export` permitted financial/stock data | — | Y | Y | — | — | Y |
+| `activity.view` who did what | — | Y | — | — | — | — |
 | `plans.view_assignment` current shop plan | P | Y | — | — | — | — |
 | `platform.tenants.manage` provision/status | P | — | — | — | — | — |
 | `platform.plans.manage` assignment/limits | P | — | — | — | — | — |
 | `platform.config.manage` global mail/operations | P | — | — | — | — | — |
 | `platform.audit.view` authorized oversight | P | — | — | — | — | — |
 
-`Named` means denied unless the owner names that person in the shop (approved 2026-12-28). A named person never checks the money for a sale they made.
+`Named` means denied unless the owner names that person in the shop (approved 2026-12-28). A named person never checks the money for a sale they made. From 2026-12-31 the owner switches rights on or off for each person, on top of the job; a name in any older list is now a right on that person’s own account.
 
 Storekeepers need cost visibility to enter supplier receipts; that is an explicit business permission, not an assumption that stock access always implies cost access. P-02 approves these role ceilings, including manager refunds and accountant reversals. Implemented retail workflows also require P-04/P-05 rules and their own acceptance; this role matrix alone approves no stock or accounting policy.
 
@@ -76,7 +79,7 @@ Storekeepers need cost visibility to enter supplier receipts; that is an explici
 4. A cashier can see prices, quantities and permitted receipt data, not purchase costs, allocation costs, profit, margin, other cashiers' personal session details or bulk customer exports. Construct separate DTOs; hiding React fields is insufficient.
 5. A manager cannot discount below cost merely because `sales.override` is allowed. Evaluate actual allocated/quoted cost server-side; below-cost authorization is distinct. Reject if costs are unknown. Quote DTOs must not reveal costs to unauthorized roles.
 6. Staff management never assigns `super_admin`, changes tenant ownership, elevates oneself, disables the last eligible owner or clears the last owner assignment. Lock the tenant and relevant users consistently. Ownership transfer/additional owner is a separate owner-authenticated operation, not generic profile update.
-7. Proposed initial `permissions_json` schema is a deny list of recognized tenant capability keys, versioned as `schema_version=1` plus `denied` values. Null means role defaults. No grants or platform keys. Existing unrecognized JSON is reviewed/quarantined before activation, not auto-trusted. Client input cannot directly persist it.
+7. Proposed initial `permissions_json` schema is a deny list of recognized tenant capability keys, versioned as `schema_version=1` plus `denied` values. Null means role defaults. Schema version 2 (approved 2026-12-31) stores `added` and `removed`; only the rights behind the owner’s switches can be added, never owner-only or platform keys. Existing unrecognized JSON is reviewed/quarantined before activation, not auto-trusted. Client input cannot directly persist it.
 8. Role/capability changes revoke sessions and invalidate cached capabilities. Protected writes recheck fresh authority inside their transaction. Cache keys include tenant and permission/session version.
 9. No global "super admin can everything" authorization hook. Platform tenant drill-down is a named, audited platform read operation. It does not generate an ordinary tenant session or access private files by bypassing their authorization.
 10. Cost corrections after posting use linked adjustment records and preserve original sale/receipt snapshots. The capability name does not authorize rewriting historical rows.

@@ -39,7 +39,7 @@ class SalesController extends Controller
         return Inertia::render('Shop/Sales/Index', [
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant), 'canSell' => $canSell,
             'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
-            'canCustomers' => $can('customers.view'), 'canManage' => $can('cash.tills.manage'),
+            'canCustomers' => $can('customers.view'), 'canHistory' => $can('sales.history'), 'canManage' => $can('cash.tills.manage'),
             'start' => $own ? null : $ledger->startOfDay($actor), 'boxes' => $can('cash.tills.manage') ? $ledger->table('cash_tills')->count() : null,
             'catalog' => $own && $canSell ? $screen->catalog() : null,
         ]);
@@ -58,7 +58,7 @@ class SalesController extends Controller
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant),
             'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
             'canMove' => $can('cash.move'), 'canMoneyOut' => $can('expenses.record') || $can('money.owner_take'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
-            'sales' => $history ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString()->through(fn (Sale $sale): array => ['id' => $sale->id,
+            'sales' => $can('sales.history') ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString()->through(fn (Sale $sale): array => ['id' => $sale->id,
                 'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no, 'total_minor' => $sale->getAttribute('total_minor')]) : null,
         ]);
     }
@@ -89,7 +89,9 @@ class SalesController extends Controller
         $history = $can('sales.view');
         $cash = $can('cash.entries.view', true);
         abort_unless($history || $cash || $can('cash.session.open_close', true), 403);
-        $sessions = $ledger->table('cash_sessions')->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id));
+        // Everyone else's boxes are for those who review them or whose records are not limited to their own.
+        $everyBox = $ledger->access->allows($actor, 'cash.entries.view', $ledger->scope($actor, 0), true) || $ledger->access->allows($actor, 'cash.review', null, true);
+        $sessions = $ledger->table('cash_sessions')->when(! $everyBox, fn ($q) => $q->where('user_id', $actor->id));
         $own = (clone $sessions)->whereNull('closed_at')->where('user_id', $actor->id)->first();
 
         return compact('can', 'history', 'cash', 'own', 'sessions');
@@ -172,7 +174,7 @@ class SalesController extends Controller
     {
         $actor = $request->user();
         $session = $ledger->table('cash_sessions')->find($id) ?? abort(404);
-        abort_unless($ledger->access->allows($actor, 'cash.entries.view', $ledger->scope($actor, $session->user_id), true), 403);
+        abort_unless($ledger->access->allows($actor, 'cash.entries.view', $ledger->scope($actor, $session->user_id), true) || $ledger->access->allows($actor, 'cash.review', null, true), 403);
         $period = $reports->detail($request, 'close', $id);
         $entries = $ledger->table('cash_entries')->when($period, fn ($q) => $q->where('operation_id', '<=', $period['last']))->where('session_id', $id)
             ->select(['id', 'kind', 'posted_at', 'reason', 'amount_minor'])
@@ -191,7 +193,7 @@ class SalesController extends Controller
     public function history(Request $request, RetailLedger $ledger): Response
     {
         $actor = $request->user();
-        abort_unless($ledger->access->allows($actor, 'sales.view', $ledger->scope($actor)), 403);
+        abort_unless($ledger->access->allows($actor, 'sales.history', $ledger->scope($actor)), 403);
         // The screen shows amounts with commas, so people type them back that way.
         if (is_string($amount = $request->query('amount'))) {
             $request->merge(['amount' => str_replace(',', '', $amount) ?: null]);

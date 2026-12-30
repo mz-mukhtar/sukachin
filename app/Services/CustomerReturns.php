@@ -16,8 +16,13 @@ class CustomerReturns
     public function settings(): array
     {
         $json = $this->ledger->table('return_settings_events')->latest('id')->value('selected');
+        $mode = $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR)['mode'] : 'one';
+        // Who is named comes from each person's own record; the older event only keeps the history.
+        $rights = app(StaffRights::class);
+        $staff = array_values(array_unique([...$rights->named('returns.finish'), ...$rights->named('sales.delegated_refund')]));
+        sort($staff);
 
-        return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : ['mode' => 'one', 'staff' => []];
+        return ['mode' => $mode, 'staff' => $staff];
     }
 
     /** A request made under the two-person rule stops needing two once the shop no longer asks for it. */
@@ -30,14 +35,22 @@ class CustomerReturns
 
     public function manage(User $actor, string $key, array $selected): array
     {
-        $selected = Validator::make($selected, ['mode' => 'required|in:one,two', 'staff' => 'present|array|list|max:500', 'staff.*' => 'required|distinct|integer|min:1'])->validate();
-        $selected['staff'] = array_map('intval', $selected['staff']);
-        sort($selected['staff']);
+        // The screen sends only the rule. Naming staff here still works, and writes the same record the switches do.
+        $selected = Validator::make($selected, ['mode' => 'required|in:one,two', 'staff' => 'sometimes|present|array|list|max:500', 'staff.*' => 'required|distinct|integer|min:1'])->validate();
+        if (array_key_exists('staff', $selected)) {
+            $selected['staff'] = array_map('intval', $selected['staff']);
+            sort($selected['staff']);
+        }
 
         return $this->ledger->run($actor, 'returns.settings', $key, $selected, fn (User $actor) => abort_unless($this->ledger->access->allows($actor, 'shop.settings.update'), 403), function (User $actor, Tenant $tenant) use ($selected): int {
-            abort_unless($this->ledger->table('users')->whereIn('id', $selected['staff'])->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', ['storekeeper', 'manager'])->count() === count($selected['staff']), 422, 'retail.invalid');
-
             $previous = $this->settings();
+            if (array_key_exists('staff', $selected)) {
+                abort_unless($this->ledger->table('users')->whereIn('id', $selected['staff'])->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', ['storekeeper', 'manager'])->count() === count($selected['staff']), 422, 'retail.invalid');
+                $rights = app(StaffRights::class);
+                $rights->name('returns.finish', ['manager'], $selected['staff']);
+                $rights->name('sales.delegated_refund', ['storekeeper'], $selected['staff']);
+            }
+            $selected += ['staff' => $previous['staff']];
             $id = DB::table('return_settings_events')->insertGetId(['tenant_id' => $tenant->id, 'actor_id' => $actor->id, 'previous' => json_encode($previous), 'selected' => json_encode($selected), 'changed_at' => now('UTC')]);
             $this->activity->record($actor, (int) $tenant->id, 'returns.settings_changed', ['old' => $previous, 'new' => $selected], 'return_settings', $id);
 
@@ -45,23 +58,29 @@ class CustomerReturns
         });
     }
 
+    /** Refunds only because they were named to, not because giving money back is part of their access. */
+    public function delegated(User $actor): bool
+    {
+        return ! $this->ledger->access->allows($actor, 'sales.refund', null, true);
+    }
+
     public function eligible(User $actor, string $mode, bool $approve = false): bool
     {
-        $delegated = $actor->role === 'storekeeper';
-        if (! $this->ledger->access->allows($actor, $delegated ? 'sales.delegated_refund' : 'sales.refund', null, true)) {
+        $delegated = $this->delegated($actor);
+        if ($delegated && ! $this->ledger->access->allows($actor, 'sales.delegated_refund', null, true)) {
             return false;
         }
         if ($actor->role === 'owner') {
             return true;
         }
         if ($mode === 'two') {
-            return ! $delegated && $actor->role === 'manager';
+            return ! $delegated;
         }
-        if (! $approve && ! $delegated) {
+        if (! $approve || $delegated) {
             return true;
         }
 
-        return in_array($actor->id, $this->settings()['staff'], true);
+        return $this->ledger->access->allows($actor, 'returns.finish', null, true);
     }
 
     /** How the customer paid, which is also how any refund is given. Older sales have no row and were cash. */

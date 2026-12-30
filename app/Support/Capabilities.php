@@ -32,18 +32,21 @@ class Capabilities
         'costs.correct' => ['owner'],
         'sales.create' => ['owner', 'manager', 'cashier'],
         'sales.view' => ['owner', 'manager', 'cashier', 'accountant'],
+        'sales.history' => ['owner', 'manager', 'cashier', 'accountant'],
         'sales.override' => ['owner', 'manager'],
         'sales.below_cost' => ['owner'],
         'sales.refund' => ['owner', 'manager'],
-        'sales.delegated_refund' => ['storekeeper'],
+        'sales.delegated_refund' => [],
+        'returns.finish' => ['owner'],
         'cash.session.open_close' => ['owner', 'manager', 'cashier'],
         'cash.entries.view' => ['owner', 'manager', 'cashier', 'accountant'],
         'cash.tills.manage' => ['owner'],
         'cash.move' => ['owner', 'manager'],
         'cash.review' => ['owner', 'accountant'],
-        'payments.check' => ['owner', 'manager', 'cashier', 'storekeeper', 'accountant'],
+        'payments.check' => ['owner'],
         'money.owner_take' => ['owner'],
-        'inventory.shortage' => ['owner', 'manager', 'cashier', 'storekeeper', 'accountant'],
+        'inventory.shortage' => ['owner'],
+        'activity.view' => ['owner'],
         'customers.view' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.manage' => ['owner', 'manager', 'cashier', 'accountant'],
         'customers.export' => ['owner', 'accountant'],
@@ -63,11 +66,30 @@ class Capabilities
 
     private const OWN = [
         'sales.view' => ['cashier'],
+        'sales.history' => ['cashier'],
         'cash.session.open_close' => ['cashier'],
         'cash.entries.view' => ['cashier'],
     ];
 
     public function __construct(private TenantContext $context, private PlanEligibility $plans) {}
+
+    /**
+     * A cashier sees only their own sales and box. So does anyone who was only switched on to sell.
+     *
+     * @param  array{added: list<string>, removed: list<string>}  $changes
+     */
+    private function ownOnly(string $job, array $changes, string $capability): bool
+    {
+        if (in_array($job, self::OWN[$capability] ?? [], true)) {
+            return true;
+        }
+        if (in_array($job, self::ROLES[$capability], true)) {
+            return false;
+        }
+
+        return $capability === 'cash.session.open_close'
+            || (in_array($capability, ['sales.view', 'cash.entries.view'], true) && ! AccessSwitches::gives($job, $changes, 'sales.history'));
+    }
 
     public function platform(User $actor): bool
     {
@@ -89,7 +111,9 @@ class Capabilities
         if ($capability === 'plans.view_assignment' && $this->platform($user)) {
             return true;
         }
-        if ($user->role === 'super_admin' || ! in_array($user->role, self::ROLES[$capability], true)
+        // The job, then what the owner added or removed for this person. An unreadable record allows nothing.
+        $changes = AccessSwitches::changes($user->permissions_json);
+        if ($user->role === 'super_admin' || $changes === null || ! AccessSwitches::gives((string) $user->role, $changes, $capability)
             || $user->tenant_id === null || $this->context->get() !== (int) $user->tenant_id) {
             return false;
         }
@@ -103,41 +127,12 @@ class Capabilities
                 return false;
             }
         }
-        if (in_array($user->role, self::OWN[$capability] ?? [], true)
+        if ($this->ownOnly((string) $user->role, $changes, $capability)
             && ($resource === null || (int) ($resource->getAttribute('user_id') ?? $resource->getAttribute('cashier_id')) !== (int) $user->id)) {
             return false;
         }
-        $permissions = $user->permissions_json;
-        if ($permissions !== null && (! is_array($permissions) || ($permissions['schema_version'] ?? null) !== 1
-            || ! is_array($permissions['denied'] ?? null) || ! array_is_list($permissions['denied'])
-            || array_diff(array_keys($permissions), ['schema_version', 'denied']) !== [])) {
-            return false;
-        }
-        foreach ($permissions['denied'] ?? [] as $denied) {
-            if (! is_string($denied) || ! isset(self::ROLES[$denied]) || str_starts_with($denied, 'platform.') || $denied === $capability || ($capability === 'sales.delegated_refund' && $denied === 'sales.refund')) {
-                return false;
-            }
-        }
-        if ($capability === 'sales.delegated_refund') {
-            $event = DB::table('return_settings_events')->where('tenant_id', $tenant->id)->latest('id')->value('selected');
-            if (! $event || ! in_array($user->id, json_decode($event, true, flags: JSON_THROW_ON_ERROR)['staff'], true)) {
-                return false;
-            }
-        }
-        if ($capability === 'payments.check' && $user->role !== 'owner') {
-            $named = DB::table('payment_checkers')->where('tenant_id', $tenant->id)->latest('id')->value('staff');
-            if (! $named || ! in_array($user->id, json_decode($named, true, flags: JSON_THROW_ON_ERROR), true)) {
-                return false;
-            }
-        }
-        if ($capability === 'inventory.shortage' && $user->role !== 'owner') {
-            $named = DB::table('stock_fixers')->where('tenant_id', $tenant->id)->latest('id')->value('staff');
-            if (! $named || ! in_array($user->id, json_decode($named, true, flags: JSON_THROW_ON_ERROR), true)) {
-                return false;
-            }
-        }
         if ($this->plans->expired($tenant)) {
-            if ($reconcileCash && in_array($capability, ['sales.refund', 'sales.delegated_refund'], true)) {
+            if ($reconcileCash && in_array($capability, ['sales.refund', 'sales.delegated_refund', 'returns.finish'], true)) {
                 return ($tenant->plan_snapshot_json['features']['walk_in_pos'] ?? false) === true;
             }
             if ($reconcileCash && in_array($capability, ['cash.session.open_close', 'cash.entries.view', 'cash.review', 'payments.check'], true)) {
@@ -145,7 +140,7 @@ class Capabilities
             }
 
             return in_array($user->role, ['owner', 'accountant'], true)
-                && (in_array($capability, ['costs.view', 'customers.export', 'shop.view', 'staff.view', 'catalog.view', 'suppliers.view', 'inventory.view', 'sales.view', 'customers.view', 'expenses.view', 'cash.entries.view', 'plans.view_assignment'], true)
+                && (in_array($capability, ['costs.view', 'customers.export', 'shop.view', 'staff.view', 'catalog.view', 'suppliers.view', 'inventory.view', 'sales.view', 'sales.history', 'customers.view', 'expenses.view', 'cash.entries.view', 'plans.view_assignment'], true)
                 || str_starts_with($capability, 'reports.'));
         }
         $feature = match (true) {
