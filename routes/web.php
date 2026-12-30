@@ -154,6 +154,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store')->middleware('throttle:administration.write');
         Route::post('/add', 'add')->name('add')->middleware('throttle:administration.write');
+        Route::get('/stickers', 'stickers')->name('stickers');
         Route::get('/{product}', 'show')->name('show');
         Route::get('/{product}/label', 'label')->name('label');
         Route::get('/{product}/preview', 'preview')->name('preview');

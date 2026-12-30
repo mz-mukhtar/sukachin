@@ -93,7 +93,22 @@ class CatalogController extends Controller
         // Staff scan these to sell, so a product buyers cannot see has a label too. Its address shows buyers nothing.
         $visible = $directory->visibleProduct($product->id)->where('tenant_id', $product->tenant_id)->exists();
 
-        return Inertia::render('Shop/Products/Label', ['name' => $product->name, 'shop' => $product->tenant->name, 'url' => $url, 'visible' => $visible, 'back' => route('shop.products.show', $product)]);
+        return Inertia::render('Shop/Products/Label', ['name' => $product->name, 'shop' => $product->tenant->name, 'url' => $url, 'visible' => $visible, 'back' => route('shop.products.show', $product),
+            'stickersUrl' => route('shop.products.stickers', ['product' => $product->id])]);
+    }
+
+    /** Stickers for many products at once. The address inside each QR code is the one the scanner reads. */
+    public function stickers(Request $request, PublicDirectoryQuery $directory, TenantContext $context): Response
+    {
+        Gate::authorize('catalog.manage');
+        Gate::authorize('catalog.publish');
+        $chosen = $request->validate(['product' => ['nullable', 'integer', 'min:1']])['product'] ?? null;
+        $products = Product::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name'])
+            ->map(fn (Product $product): array => ['id' => $product->id, 'name' => $product->name, 'url' => $directory->canonicalUrl($product)]);
+
+        return Inertia::render('Shop/Products/Stickers', ['shop' => Tenant::query()->findOrFail($context->requireId())->name,
+            'products' => $products->filter(fn (array $product): bool => $product['url'] !== null)->values(), 'needsOrigin' => $products->contains('url', null),
+            'chosen' => $chosen === null ? null : (int) $chosen, 'back' => $chosen === null ? route('shop.products.index') : route('shop.products.show', $chosen)]);
     }
 
     public function preview(Product $product, CatalogPayload $payload): Response

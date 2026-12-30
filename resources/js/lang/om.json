@@ -467,7 +467,8 @@
         "paid_total": "Birrii {{total}} kaffalte; kanaafuu tokkoon Birrii {{each}} baase",
         "save_stock": "Meeshaa haaraa olkaa’i",
         "full_delivery": "Unka fudhannaa guutuu fayyadami",
-        "stock_saved": "Meeshaan haaraan olkaa’ameera."
+        "stock_saved": "Meeshaan haaraan olkaa’ameera.",
+        "warn_at": "Yoo xiqqaate na beeksisi"
     },
     "inventory": {
         "title": "Kuusaa",
@@ -1046,5 +1047,45 @@
         "stop_help": "Fuula gurgurtaa fi fuula bitattootaa irraa ni ba’a. Gurgurtaan duraa fi gabaasni akkuma jiranitti turu.",
         "sell_again": "Deebisii gurguri",
         "sell_again_help": "Gara fuula gurgurtaatti deebi’a. Hanga “Bitattootatti agarsiisi” bantutti bitattoonni hin argan."
+    },
+    "sticker": {
+        "title": "Istiikaroota maxxansi",
+        "paper": "Maal irratti maxxansita?",
+        "a4": "Waraqata istiikaraa A4",
+        "a4_size": "Fuula tokkoon 24, 70 × 37 mm",
+        "roll": "Maxxansituu leebilii",
+        "roll_size": "Tokko tokkoon, 50 × 30 mm",
+        "how_many": "Meeqa?",
+        "one_less": "{{name}} tokko hir’isi",
+        "one_more": "{{name}} tokko dabali",
+        "count_of": "Istiikaroota {{name}}",
+        "find": "Oomisha dabaluu barbaaddu barbaadi",
+        "add_all": "Oomisha koo hunda dabali",
+        "total_pages": "Istiikaroota {{n}}, fuula {{pages}}",
+        "total_roll": "Istiikaroota {{n}} marmaartuu irratti",
+        "full_size": "Guddina 100%tiin maxxansi. “Fit to page” hin filatin.",
+        "print": "Istiikaroota {{n}} maxxansi",
+        "you_scan": "Ati iskaan gootee",
+        "you_scan_for": "gurguruuf yookiin meeshaa ilaaluuf.",
+        "buyers_scan": "Bitattoonni iskaan godhanii",
+        "buyers_scan_for": "oomisha bilbila isaanii irratti argu."
+    },
+    "share": {
+        "with_photo": "Suuraa wajjin qoodi",
+        "button": "Qoodi",
+        "save": "Suuraa olkaa’i",
+        "copy_link": "Liinkii garagalchi",
+        "preparing": "Suuraan qophaa’aa jira…",
+        "text_copied": "Barreeffamni garagalfameera. Yoo hin jiraanne maxxansi.",
+        "link_copied": "Liinkiin garagalfameera.",
+        "copy_yourself": "Garagalchuuf barreeffama sana dhiibii qabi.",
+        "hold_picture": "Olkaa’uuf suuraa sana dhiibii qabi.",
+        "saved": "Suuraan bilbila kana irratti olkaa’ameera.",
+        "price": "Gatii agarsiisi",
+        "picture_of": "Suuraa qoodamu: {{name}}",
+        "title": "Qoodi",
+        "why_hidden": "Bitattoonni oomisha kana arguu waan hin dandeenyeef qoodamuu hin danda’u.",
+        "why_stopped": "Dukkanni oomisha kana gurguruu waan dhaabeef qoodamuu hin danda’u.",
+        "ask_publisher": "Bitattootatti akka agarsiisan abbaa dukkanaa yookiin hojii gaggeessaa gaafadhu."
     }
 }

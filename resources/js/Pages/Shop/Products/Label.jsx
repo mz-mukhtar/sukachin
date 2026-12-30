@@ -1,26 +1,23 @@
 import { Head, Link } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
+import { buttonClass, iconClass, quietClass } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-export default function Label({ name, shop, url, visible, back }) {
+/** One product's QR code, and the two things to do with it. */
+export default function Label({ name, shop, url, visible, back, stickersUrl }) {
     const { t } = useTranslation();
-    return <main className="label-preview"><Head title={t('directory.print')}/>
-        <style>{`
-            .label-preview { max-width: 44rem; margin: auto; padding: 1rem; }
-            .shelf-label { box-sizing: border-box; width: 62mm; padding: 3mm; border: .25mm solid #222; background: white; color: black; overflow-wrap:anywhere; break-inside:avoid; text-align:center; }
-            .shelf-label svg { display:block; height:34mm; width:34mm; margin:1mm auto; }
-            .shelf-label h1 { font-size:12pt; font-weight:600; line-height:1.2; }
-            .shelf-label p { font-size:9pt; line-height:1.3; }
-            @media print {
-                @page { size:A4 portrait; margin:12mm; }
-                html, body, #app { background:white !important; margin:0; padding:0; min-height:0; }
-                .label-preview { padding:0; margin:0; }
-                .label-controls { display:none!important; }
-            }
-        `}</style>
-        <header className="label-controls mb-4 space-y-2"><nav className="flex flex-wrap gap-3"><Link className="market-action border" href={back}>{t('catalogui.product_details')}</Link>
-            <button className="market-action bg-emerald-950 text-white" onClick={()=>window.print()}>{t('directory.print')}</button></nav><p>{t('work.actual')}</p>{!visible && <p role="status">{t('sell.label_hidden')}</p>}</header>
-        <article className="shelf-label"><p>{shop}</p><h1>{name}</h1><QRCodeSVG value={url} size={160} level="M" marginSize={4}/>
-            {visible && <><p>{t('work.scan')}</p><p className="mt-1 break-all">{url}</p></>}</article>
+
+    return <main className="mx-auto min-h-screen max-w-lg space-y-4 px-4 py-4"><Head title={t('product.qr')} />
+        <header className="flex items-center gap-2"><Link className={iconClass} href={back} aria-label={t('catalogui.product_details')}>‹</Link><h1 className="text-2xl font-extrabold">{t('product.qr')}</h1></header>
+        <article className="rounded-[20px] border border-line bg-white p-4 text-center wrap-anywhere">
+            <p className="text-muted">{shop}</p><h2 className="text-xl font-extrabold">{name}</h2>
+            <QRCodeSVG value={url} size={220} level="M" marginSize={4} className="mx-auto max-w-full" />
+            {visible && <><p>{t('work.scan')}</p><p className="mt-1 text-sm break-all">{url}</p></>}
+        </article>
+        {!visible && <p role="status" className="rounded-2xl bg-soft p-3">{t('sell.label_hidden')}</p>}
+        <p><strong>{t('sticker.you_scan')}</strong> {t('sticker.you_scan_for')}</p>
+        <p><strong>{t('sticker.buyers_scan')}</strong> {t('sticker.buyers_scan_for')}</p>
+        <Link className={buttonClass + ' min-h-15 w-full text-xl'} href={stickersUrl} data-stickers>{t('sticker.title')}</Link>
+        <Link className={quietClass + ' w-full'} href={back + '#share'}>{t('share.with_photo')}</Link>
     </main>;
 }

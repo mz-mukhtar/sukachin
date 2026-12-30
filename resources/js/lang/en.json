@@ -467,7 +467,8 @@
         "paid_total": "You paid {{total}} ETB, so each one cost {{each}} ETB",
         "save_stock": "Save new stock",
         "full_delivery": "Use the full delivery form",
-        "stock_saved": "New stock saved."
+        "stock_saved": "New stock saved.",
+        "warn_at": "Warn me below"
     },
     "inventory": {
         "title": "Inventory",
@@ -1046,5 +1047,45 @@
         "stop_help": "It leaves the Sell screen and buyer pages. Old sales and reports stay as they are.",
         "sell_again": "Sell it again",
         "sell_again_help": "It goes back on the Sell screen. Buyers do not see it until you switch “Show to buyers” on."
+    },
+    "sticker": {
+        "title": "Print stickers",
+        "paper": "What do you print on?",
+        "a4": "A4 sticker paper",
+        "a4_size": "24 on each page, 70 × 37 mm",
+        "roll": "Label printer",
+        "roll_size": "One after another, 50 × 30 mm",
+        "how_many": "How many?",
+        "one_less": "One less {{name}}",
+        "one_more": "One more {{name}}",
+        "count_of": "Stickers for {{name}}",
+        "find": "Find a product to add",
+        "add_all": "Add all my products",
+        "total_pages": "{{n}} stickers, {{pages}} page(s)",
+        "total_roll": "{{n}} stickers on the roll",
+        "full_size": "Print at 100% size. Do not choose “Fit to page”.",
+        "print": "Print {{n}} stickers",
+        "you_scan": "You scan it",
+        "you_scan_for": "to sell or to check stock.",
+        "buyers_scan": "Buyers scan it",
+        "buyers_scan_for": "to see the product on their phone."
+    },
+    "share": {
+        "with_photo": "Share with the photo",
+        "button": "Share",
+        "save": "Save picture",
+        "copy_link": "Copy link",
+        "preparing": "Preparing the picture…",
+        "text_copied": "Text copied. Paste it if it is missing.",
+        "link_copied": "Link copied.",
+        "copy_yourself": "Press and hold the text to copy it.",
+        "hold_picture": "Press and hold the picture to save it.",
+        "saved": "Picture saved on this phone.",
+        "price": "Show the price",
+        "picture_of": "Picture to share: {{name}}",
+        "title": "Share it",
+        "why_hidden": "Buyers cannot see this product, so it cannot be shared.",
+        "why_stopped": "The shop stopped selling this product, so it cannot be shared.",
+        "ask_publisher": "Ask the owner or a manager to show it to buyers."
     }
 }

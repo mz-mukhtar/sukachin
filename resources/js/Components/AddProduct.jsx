@@ -9,6 +9,7 @@ import { group } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import shrinkImage from '../shrinkImage';
 
+const words = value => group(value.toFixed(2).replace(/\.00$/, ''));
 const amount = text => /^\d+(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : null;
 
 /** Only the name, the price and the photo must be given. Everything fits on one screen. */
@@ -76,10 +77,10 @@ export default function AddProduct({ categories, permissions, action, indexUrl, 
                 {canStock && <Input name="unit_cost" label="catalogui.you_paid" form={form} inputMode="decimal" autoComplete="off" />}
             </div>
             {gain !== null && <p role="status" data-gain className={'rounded-lg p-3 font-semibold ' + (gain > 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-800')}>
-                {gain > 0 ? t('catalogui.earn', { amount: group(gain.toFixed(2)) }) : gain === 0 ? t('catalogui.earn_nothing') : t('catalogui.lose', { amount: group((-gain).toFixed(2)) })}</p>}
+                {gain > 0 ? t('catalogui.earn', { amount: words(gain) }) : gain === 0 ? t('catalogui.earn_nothing') : t('catalogui.lose', { amount: words(-gain) })}</p>}
             <div className="grid grid-cols-2 items-end gap-3">
                 {canStock && <Input name="quantity" label="catalogui.how_many" form={form} inputMode="decimal" autoComplete="off" />}
-                <Input name="warn_below" form={form} inputMode="decimal" autoComplete="off" />
+                <Input name="warn_below" label="catalogui.warn_at" form={form} inputMode="decimal" autoComplete="off" />
             </div>
             {hasStock && cost === null && <p role="status" className="text-sm font-semibold text-red-800">{t('retail.cost_needed')}</p>}
             {permissions.publish && <Switch name="is_published_publicly" label={t('catalogui.show_buyers')} checked={form.data.is_published_publicly} onChange={value => form.setData('is_published_publicly', value)} />}
