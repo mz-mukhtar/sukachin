@@ -193,10 +193,15 @@ class ShopAdministration
                 abort_unless(DB::table('staff_invitations')->where('user_id', $target->id)->where('status', 'accepted')->exists(), 409, 'adminui.invitation_required');
                 $this->plans->assertStaffCapacity($tenant);
             }
+            // Their cash must be counted while everyone can still see whose box it is.
+            if ($target->is_active && ! $active && DB::table('cash_sessions')->where('tenant_id', $tenant->id)->where('user_id', $target->id)->whereNull('closed_at')->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['is_active' => 'adminui.close_box_first']);
+            }
             if ($target->role === 'owner' && $target->is_active && $target->hasVerifiedEmail() && ! $active) {
                 abort_if($users->filter(fn (User $user): bool => $user->role === 'owner' && $user->is_active && $user->hasVerifiedEmail())->count() <= 1, 409, 'adminui.last_owner');
             }
             $before = ['role' => $target->role, 'is_active' => $target->is_active];
+            $this->correctEmail($actor, $tenant, $target, $data['email'] ?? null);
             $target->name = $data['name'] ?? $target->name;
             $target->phone = $data['phone'] ?? $target->phone;
             $target->role = $role;
@@ -218,6 +223,30 @@ class ShopAdministration
             $target->save();
             $this->audit($actor, $tenant, 'staff.updated', ['before' => $before, 'after' => ['role' => $role, 'is_active' => $active]], $target);
         }, 3);
+    }
+
+    /**
+     * The owner corrects a staff member's address, never another owner's. An invitation still waiting goes to the
+     * new address, and the link sent to the old one stops working.
+     */
+    private function correctEmail(User $actor, Tenant $tenant, User $target, ?string $email): void
+    {
+        if ($email === null || $email === strtolower((string) $target->email)) {
+            return;
+        }
+        abort_if($target->role === 'owner' || (int) $actor->id === (int) $target->id, 403);
+        if (User::query()->whereKeyNot($target->id)->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages(['email' => 'adminui.email_taken']);
+        }
+        $old = $target->email;
+        $target->email = $email;
+        $target->save();
+        $invitation = DB::table('staff_invitations')->where('tenant_id', $tenant->id)->where('user_id', $target->id)->lockForUpdate()->first();
+        if ($invitation && $invitation->status === 'pending') {
+            DB::table('staff_invitations')->where('id', $invitation->id)->update(['email' => $email, 'created_by' => $actor->id, 'expires_at' => now()->addHour(), 'updated_at' => now()]);
+            DB::afterCommit(fn () => $this->links->sendInvitation($invitation->id));
+        }
+        $this->activity->record($actor, (int) $tenant->id, 'staff.email_changed', ['name' => $target->name, 'old' => $old, 'new' => $email], 'user', $target->id);
     }
 
     /**

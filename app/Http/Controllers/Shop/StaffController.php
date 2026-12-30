@@ -53,7 +53,11 @@ class StaffController extends Controller
 
         return Inertia::render('Shop/Staff/Access', ['person' => $this->person($staff, $invitation, $delivery, false),
             'editable' => $staff->role !== 'owner' && $staff->id !== request()->user()->id, 'states' => $staff->role === 'owner' ? null : AccessSwitches::states($staff->role, $changes),
-            'jobs' => AccessSwitches::jobs(), 'back' => route('shop.staff.index')]);
+            'jobs' => AccessSwitches::jobs(), 'back' => route('shop.staff.index'),
+            // A box they still hold open, which must be counted before the account can be stopped.
+            'openBox' => DB::table('cash_sessions')->join('cash_tills', 'cash_tills.id', '=', 'cash_sessions.till_id')->where('cash_sessions.tenant_id', $context->requireId())
+                ->where('cash_sessions.user_id', $staff->id)->whereNull('closed_at')->value('cash_tills.name'),
+            'cashUrl' => route('shop.sales.cash')]);
     }
 
     /** @return array<string, mixed> */

@@ -337,7 +337,8 @@
         "tax_custom": "Your own rate: {{rate}}%",
         "tax_included": "My prices already include the tax",
         "tax_example": "On a price of 100 ETB, the customer pays {{pays}} ETB.",
-        "tax_help": "Not sure? Ask your accountant."
+        "tax_help": "Not sure? Ask your accountant.",
+        "close_box_first": "Count and close their cash box first."
     },
     "catalogui": {
         "products": "Products",
@@ -1127,6 +1128,10 @@
         "cannot_change_self": "You cannot change your own access.",
         "nothing": "Can only look at products",
         "own_account": "Each person signs in with their own account and sees only what you allow.",
-        "who_is_set_at": "Who may give money back is set for each person in"
+        "who_is_set_at": "Who may give money back is set for each person in",
+        "box_open": "Their cash box is still open: {{box}}.",
+        "count_it": "Count and close it",
+        "send_to_new": "Send the link to this address",
+        "new_email_code": "Next time they sign in, they type a code we send to the new address."
     }
 }

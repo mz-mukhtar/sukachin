@@ -337,7 +337,8 @@
         "tax_custom": "Reetii kee: {{rate}}%",
         "tax_included": "Gatiin koo gibira of keessaa qaba",
         "tax_example": "Gatii ETB 100 irratti, maamilli ETB {{pays}} kaffala.",
-        "tax_help": "Mirkanaa hin taane? Herregduu kee gaafadhu."
+        "tax_help": "Mirkanaa hin taane? Herregduu kee gaafadhu.",
+        "close_box_first": "Dura saanduqa maallaqaa isaanii lakkaa’ii cufi."
     },
     "catalogui": {
         "products": "Oomishaalee",
@@ -1127,6 +1128,10 @@
         "cannot_change_self": "Mirga mataa keetii jijjiiruu hin dandeessu.",
         "nothing": "Oomisha ilaaluu qofa",
         "own_account": "Namni hundi herrega mataa isaatiin seena, waan ati hayyamte qofa arga.",
-        "who_is_set_at": "Eenyu maallaqa deebisuu akka danda’u nama nama irratti kan murtaa’u"
+        "who_is_set_at": "Eenyu maallaqa deebisuu akka danda’u nama nama irratti kan murtaa’u",
+        "box_open": "Saanduqni maallaqaa isaanii ammayyuu banaadha: {{box}}.",
+        "count_it": "Lakkaa’ii cufi",
+        "send_to_new": "Liinkii gara teessoo kanaatti ergi",
+        "new_email_code": "Yeroo itti aanu yommuu seenan koodii gara teessoo haaraatti ergamu galchu."
     }
 }
