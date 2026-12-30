@@ -1,100 +1,73 @@
-import { group, unitName } from '../../../format';
-import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
-import ListingStatus from '../../../Components/ListingStatus';
-import { Lifecycle, ProductPicture, buttonClass, quietClass, inputClass } from '../../../Components/Catalog';
+import { Errors, ProductPicture } from '../../../Components/Catalog';
+import ProductHistory from '../../../Components/ProductHistory';
+import StopSelling from '../../../Components/StopSelling';
+import Switch from '../../../Components/Switch';
+import { group, unitName } from '../../../format';
 import { useTranslation } from '../../../hooks/useTranslation';
-import shrinkImage from '../../../shrinkImage';
 
-export default function Show({ product, listing, permissions, mediaAvailable, indexUrl, correctUrl }) {
+function Action({ href, title, detail, ...props }) {
+    return <Link href={href} className="flex min-h-15 items-center gap-3 py-2" {...props}>
+        <span className="min-w-0 flex-1 wrap-anywhere"><span className="block text-[17px] font-bold">{title}</span>{detail && <span className="block text-[15px] text-muted">{detail}</span>}</span>
+        <span aria-hidden="true" className="text-2xl text-muted">›</span>
+    </Link>;
+}
+
+export default function Show({ product, listing, permissions, stock, stockUrl, correctUrl, history, indexUrl }) {
     const { t } = useTranslation();
-    const image = useForm({ image: null });
-    const [copyState, setCopyState] = useState(null);
-    const [photoState, setPhotoState] = useState(null);
-    async function choose(event) {
-        const input = event.target, file = input.files[0];
-        image.setData('image', null);
-        image.clearErrors();
-        setPhotoState(file ? 'preparing' : null);
-        if (!file) return;
-        try {
-            const smaller = await shrinkImage(file);
-            if (input.files[0] !== file) return;
-            image.setData('image', smaller);
-            setPhotoState(null);
-        } catch {
-            if (input.files[0] !== file) return;
-            input.value = '';
-            setPhotoState('unreadable');
-        }
+    const publication = useForm({});
+    const visible = !product.archived && listing.published && !listing.blocker;
+    function show(published) {
+        publication.transform(() => ({ published, lock_version: product.lock_version }));
+        publication.patch(listing.action, { preserveScroll: true });
     }
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(listing.publicUrl);
-            setCopyState('directory.copied');
-        } catch {
-            setCopyState('directory.copyManual');
-        }
-    }
-    function upload(event) {
-        event.preventDefault();
-        const element = event.currentTarget;
-        if (!image.data.image) return;
-        image.transform(data => ({ ...data, lock_version: product.lock_version }));
-        image.post(product.image_action, { forceFormData: true, onSuccess: () => { image.reset('image'); element.reset(); } });
-    }
-    function remove() {
-        image.transform(() => ({ lock_version: product.lock_version }));
-        image.delete(product.image_delete_action, { onSuccess: () => { image.reset('image'); setPhotoState(null); } });
-    }
-    return <AccountLayout title="catalogui.product_details" wide>
-        <h2 className="mb-4 break-words text-xl font-semibold">{product.name}</h2>
-        <div className="grid min-w-0 gap-5 md:grid-cols-2">
-            <div className="space-y-4">
-                <ListingStatus listing={listing} />
-                {listing.preview && <Link href={listing.preview} className={buttonClass}>{t('owner.preview')}</Link>}
-                {listing.publicUrl && <div className="space-y-2">
-                    <button className={quietClass} onClick={copy}>{t('directory.copy')}</button>
-                    {copyState && <p role="status">{t(copyState)}</p>}
-                    {copyState === 'directory.copyManual' && <input aria-label={t('directory.copy')} className={inputClass} readOnly value={listing.publicUrl} onFocus={e => e.target.select()} />}
-                </div>}
-                {listing.labelUrl && <Link className={quietClass} href={listing.labelUrl}>{t('directory.print')}</Link>}
-                {listing.preview && !listing.archived && !listing.publicUrl && !listing.needsOrigin && <p>{t('work.label_block')}</p>}
-                {listing.needsOrigin && <p>{t('directory.origin')}</p>}
-                {product.image_url && <div className="flex h-40 items-center justify-center overflow-hidden rounded-xl bg-stone-50">
-                    <ProductPicture src={product.image_url} name={product.name} /></div>}
-                {!product.image_url && <p className="text-sm text-stone-600">{t(listing.preview && !listing.archived ? 'owner.no_photo' : 'catalogui.no_image')}</p>}
-                {permissions.manage && !product.archived && (mediaAvailable ? <form onSubmit={upload} className="space-y-2">
-                    <label className="block font-medium">{t(product.image_url ? 'owner.replace_photo' : 'owner.add_photo')}
-                        <input name="image" type="file" accept="image/png,image/jpeg,image/webp" required disabled={image.processing}
-                            aria-invalid={!!image.errors.image} aria-describedby={image.errors.image ? 'photo-error photo-help' : 'photo-help'} onChange={choose} className={`${inputClass} mt-2 text-sm`} /></label>
-                    <p id="photo-help" className="text-sm text-stone-600">{t('catalogui.image_help')}</p>
-                    {photoState === 'preparing' && <p role="status" className="text-sm">{t('catalogui.image_preparing')}</p>}
-                    {photoState === 'unreadable' && <p role="alert" className="text-sm text-red-800">{t('catalogui.image_unreadable')}</p>}
-                    {image.errors.image && <p id="photo-error" role="alert" className="text-sm text-red-800">{t(image.errors.image.startsWith('catalogui.') ? image.errors.image : 'catalogui.image_invalid')}</p>}
-                    {image.processing && <progress className="w-full" aria-label={t('catalogui.upload')} value={image.progress?.percentage} max="100" />}
-                    <div className="flex flex-wrap gap-2">
-                        {image.data.image && <button disabled={image.processing} className={quietClass}>{t(image.processing ? 'authui.working' : 'catalogui.upload')}</button>}
-                        {product.image_url && <button type="button" disabled={image.processing} onClick={remove} className={quietClass}>{t('catalogui.remove_image')}</button>}
-                    </div>
-                </form> : <p role="status">{t('catalogui.media_unavailable')}</p>)}
+    const state = product.archived ? 'product.not_for_sale' : visible ? 'product.buyers_see' : 'product.only_shop';
+    const price = group(product.selling_price.replace(/\.00$/, ''));
 
-            </div>
-            <div className="min-w-0 space-y-4">
-                <dl className="grid grid-cols-[auto_1fr] gap-3 text-sm">
-                    {[['sku', product.sku], ['barcode', product.barcode], ['category', product.category_name], ['selling_price', group(product.selling_price) + ' ETB'], ['unit', unitName(t, product.unit)], ['warn_below', product.warn_below]].map(([key, value]) =>
-                        <div key={key} className="contents"><dt className="text-stone-600">{t(`catalogui.${key}`)}</dt><dd className="min-w-0 break-words">{value ?? '—'}</dd></div>)}
-                </dl>
-                {product.description && <p className="whitespace-pre-wrap break-words">{product.description}</p>}
-                {product.specifications.length > 0 && <dl>{product.specifications.map(spec =>
-                    <div className="flex flex-wrap gap-2 break-all" key={spec.key}><dt>{spec.key}</dt><dd>{spec.value}</dd></div>)}</dl>}
-                {correctUrl && <Link href={correctUrl} className={buttonClass}>{t('retail.correct_stock')}</Link>}
-                <div className="flex flex-wrap gap-2">{permissions.manage && <>
-                    {!product.archived && <Link className={quietClass} href={product.edit_url}>{t('catalogui.edit')}</Link>}<Lifecycle record={product} /></>}
-                    <Link href={indexUrl} className={quietClass}>{t('catalogui.products')}</Link>
+    return <AccountLayout title="catalogui.product_details">
+        <div className="space-y-5">
+            <Errors errors={publication.errors} />
+            <section className="flex items-center gap-4">
+                <span className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-soft text-center"><ProductPicture src={product.image_url} name={product.name} /></span>
+                <span className="min-w-0 wrap-anywhere">
+                    <h2 className="text-xl font-extrabold">{product.name}</h2>
+                    <span data-price className="block text-2xl font-extrabold">{price} ETB{product.unit === 'kg' && ' / ' + unitName(t, 'kg')}</span>
+                    {stock !== null && <span data-stock className="block text-muted">{t('product.in_shop', { n: stock })}</span>}
+                    <span data-state className="block font-semibold text-brand-dark">{t(state)}</span>
+                </span>
+            </section>
+
+            <section className="divide-y divide-line">
+                {!product.archived && listing.action && <div className="py-1">
+                    <Switch name="published" label={t('catalogui.show_buyers')} checked={listing.published} disabled={publication.processing} onChange={show} />
+                    {listing.blocker && <p className="pb-2 text-sm">{t('owner.' + listing.blocker)}{listing.settings && <> <Link className="underline" href={listing.settings}>{t('adminui.settings')}</Link></>}</p>}
+                </div>}
+                {!product.archived && permissions.manage && <Action href={product.edit_url} data-edit title={t('product.change')} detail={t('product.price_now', { price })} />}
+                {stockUrl && <Action href={stockUrl} data-add-stock title={t('product.add_stock')} detail={stock !== null ? t('sell.in_stock', { n: stock }) : null} />}
+                {correctUrl && <Action href={correctUrl} data-correct title={t('retail.correct_stock')} detail={t('product.correct_help')} />}
+                {listing.labelUrl && <Action href={listing.labelUrl} data-qr title={t('product.qr')} detail={t('product.qr_help')} />}
+                {listing.needsOrigin && <p className="py-2 text-sm">{t('directory.origin')}</p>}
+                {listing.preview && !product.archived && <Action href={listing.preview} title={t('owner.preview')} />}
+            </section>
+
+            <ProductHistory history={history} />
+
+            <details className="rounded-[14px] border border-line px-4">
+                <summary className="cursor-pointer py-3 font-semibold">{t('product.details')}</summary>
+                <div className="space-y-3 pb-4">
+                    <dl className="grid grid-cols-[auto_1fr] gap-3 text-sm">
+                        {[['sku', product.sku], ['barcode', product.barcode], ['category', product.category_name], ['unit', unitName(t, product.unit)], ['warn_below', product.warn_below]].map(([key, value]) =>
+                            <div key={key} className="contents"><dt className="text-stone-600">{t(`catalogui.${key}`)}</dt><dd className="min-w-0 break-words">{value ?? '—'}</dd></div>)}
+                    </dl>
+                    {product.description && <p className="whitespace-pre-wrap break-words">{product.description}</p>}
+                    {product.specifications.length > 0 && <dl>{product.specifications.map(spec =>
+                        <div className="flex flex-wrap gap-2 break-all" key={spec.key}><dt>{spec.key}</dt><dd>{spec.value}</dd></div>)}</dl>}
                 </div>
-            </div>
+            </details>
+
+            {permissions.manage && <StopSelling product={product} />}
+            <Link href={indexUrl} className="inline-flex min-h-11 items-center underline">{t('catalogui.products')}</Link>
         </div>
     </AccountLayout>;
 }

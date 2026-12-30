@@ -13,6 +13,7 @@ use App\Services\CatalogCsv;
 use App\Services\CatalogPayload;
 use App\Services\CatalogService;
 use App\Services\InventoryQuery;
+use App\Services\ProductHistory;
 use App\Services\ProductIntake;
 use App\Services\ProductMedia;
 use App\Services\PublicDirectoryQuery;
@@ -68,12 +69,16 @@ class CatalogController extends Controller
         return $this->form($product, $media);
     }
 
-    public function show(Product $product, CatalogPayload $payload, ProductMedia $media): Response
+    public function show(Request $request, Product $product, CatalogPayload $payload, ProductMedia $media, InventoryQuery $inventory, ProductIntake $intake, ProductHistory $history): Response
     {
         Gate::authorize('view', $product);
         $product->load('category:id,name');
+        $balance = Gate::allows('inventory.view', $product) ? $inventory->balance($product) : null;
 
         return Inertia::render('Shop/Products/Show', ['product' => $payload->product($product, true), 'listing' => $this->listing($product), 'correctUrl' => Gate::allows('inventory.correct', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null,
+            'stock' => $balance && ! $balance['legacy_pending'] ? Exact::quantityText($balance['saleable_milli'], $product->unit) : null,
+            'stockUrl' => ! $product->archived_at && in_array($product->unit, ['pcs', 'kg'], true) && $intake->mayReceive($request->user()) ? route('shop.products.stock', $product) : null,
+            'history' => $history->recent($request->user(), $product),
             'permissions' => $this->permissions(), 'mediaAvailable' => $media->available(), 'indexUrl' => route('shop.products.index')]);
     }
 

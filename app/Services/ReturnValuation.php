@@ -70,7 +70,7 @@ class ReturnValuation
             if ($take > 0) {
                 if ($resell) {
                     $product = Product::findOrFail($line->product_id);
-                    abort_unless(! $product->archived_at && $product->unit === $line->unit_snapshot && ! $this->inventory->balance($product)['legacy_pending'], 409, 'retail.inspection_required');
+                    abort_unless($product->unit === $line->unit_snapshot && ! $this->inventory->balance($product)['legacy_pending'], 409, 'retail.inspection_required');
                 }
                 $share = fn (int $total): int => Exact::rounded($total, $short['returned'] + $take, $short['quantity']) - Exact::rounded($total, $short['returned'], $short['quantity']);
                 $start = $used[$line->id];
@@ -106,7 +106,7 @@ class ReturnValuation
                 $destination = $row['destination'] ?? 'original';
                 if ($resell) {
                     $product = Product::findOrFail($line->product_id);
-                    abort_unless(! $product->archived_at && $product->unit === $line->unit_snapshot && $original->unit_snapshot === $line->unit_snapshot
+                    abort_unless($product->unit === $line->unit_snapshot && $original->unit_snapshot === $line->unit_snapshot
                         && $original->stock_status === 'saleable' && ! $this->inventory->balance($product)['legacy_pending'], 409, 'retail.inspection_required');
                     $this->inventory->reconcile($original);
                 }
