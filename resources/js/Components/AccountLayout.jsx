@@ -150,7 +150,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
 
 export function Field({ name, label, error, type = 'text', ...props }) {
     const { t } = useTranslation();
-    return <div><label htmlFor={name} className="mb-2 block text-sm font-medium">{t(label)}</label><input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className="w-full min-w-0 rounded-lg border border-stone-300 px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" {...props} />{error && <p id={`${name}-error`} role="alert" className="mt-2 text-sm text-red-700">{t(error.startsWith('authui.') || error.startsWith('catalogui.') ? error : 'authui.invalid_input')}</p>}</div>;
+    return <div><label htmlFor={name} className="mb-2 block text-sm font-medium">{t(label)}</label><input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className="w-full min-w-0 rounded-lg border border-stone-300 px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" {...props} />{error && <p id={`${name}-error`} role="alert" className="mt-2 text-sm text-red-700">{t(/^(authui|catalogui|adminui)\./.test(error) ? error : 'authui.invalid_input')}</p>}</div>;
 }
 
 export function Submit({ processing, label }) {

@@ -106,7 +106,7 @@ class InvitationSecurityTest extends TestCase
         $this->assertTrue($links->consumeInvitation($staff->email, $new, 'Staff-Password-123'));
         $this->assertFalse($links->consumeInvitation($staff->email, $new, 'Staff-Password-123'));
         $this->assertTrue(Hash::check('Staff-Password-123', $staff->fresh()->password));
-        $this->assertFalse($staff->fresh()->hasVerifiedEmail());
+        $this->assertTrue($staff->fresh()->hasVerifiedEmail(), 'the link was only emailed to this address');
         $this->assertDatabaseCount('account_links', 0);
         Mail::assertSent(AccountRecoveryMail::class, 2);
     }

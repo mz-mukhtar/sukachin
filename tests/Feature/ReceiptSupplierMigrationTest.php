@@ -30,7 +30,9 @@ class ReceiptSupplierMigrationTest extends TestCase
     public function test_existing_rows_are_kept_and_later_deliveries_may_have_no_supplier(): void
     {
         Schema::dropAllTables();
-        [$earlier, $phaseSix] = collect(glob(database_path('migrations/*.php')))->partition(fn (string $path): bool => basename($path) < self::PHASE_6);
+        $all = collect(glob(database_path('migrations/*.php')));
+        $earlier = $all->filter(fn (string $path): bool => basename($path) < self::PHASE_6);
+        $phaseSix = $all->filter(fn (string $path): bool => str_starts_with(basename($path), self::PHASE_6));
         $earlier->each(fn (string $path) => (require $path)->up());
         $owner = User::factory()->owner()->create();
         $item = $this->stock($owner);

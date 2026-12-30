@@ -6,9 +6,11 @@ use App\Mail\AccountRecoveryMail;
 use App\Models\OtpCode;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\AccountPhone;
 use App\Support\Capabilities;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -133,14 +135,47 @@ class AccountLinks
         }
     }
 
-    public function consumeInvitation(string $email, string $token, string $password): bool
+    /**
+     * Sets up the account the link was sent for. The link is only ever emailed to that address, so using it
+     * proves the address and no code is asked for afterwards.
+     */
+    public function consumeInvitation(string $email, string $token, string $password, ?string $phone = null): bool
+    {
+        return $this->withInvitation($email, $token, function (User $user, Tenant $tenant) use ($password, $phone): void {
+            if ($phone !== null && trim($phone) !== '') {
+                app(AccountPhone::class)->set($user, $phone);
+            }
+            $user->forceFill(['password' => $password, 'is_active' => true, 'email_verified_at' => now(), 'is_otp_verified' => true])->save();
+            DB::table('staff_invitations')->where('user_id', $user->id)->update(['status' => 'accepted', 'accepted_at' => now(), 'updated_at' => now()]);
+            DB::table('account_links')->where('user_id', $user->id)->delete();
+            DB::table('administration_events')->insert(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'subject_user_id' => $user->id, 'event' => 'invitation.accepted', 'details' => json_encode(['role' => $user->role]), 'created_at' => now()]);
+        });
+    }
+
+    /**
+     * Who a link is for, to greet them by. Only someone holding the link learns it.
+     *
+     * @return array{name: string, shop: string, role: string}|null
+     */
+    public function invitee(string $email, string $token): ?array
+    {
+        $who = null;
+        $this->withInvitation($email, $token, function (User $user, Tenant $tenant) use (&$who): void {
+            $who = ['name' => $user->name, 'shop' => $tenant->name, 'role' => $user->role];
+        });
+
+        return $who;
+    }
+
+    /** @param Closure(User, Tenant): void $use called only for a link that is still good */
+    private function withInvitation(string $email, string $token, Closure $use): bool
     {
         $email = strtolower(trim($email));
         if (! preg_match('/\A[a-f0-9]{64}\z/', $token)) {
             return false;
         }
 
-        return DB::transaction(function () use ($email, $token, $password): bool {
+        return DB::transaction(function () use ($email, $token, $use): bool {
             $matches = User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->get();
             $hint = $matches->count() === 1 ? $matches->first() : null;
             if (! $hint || $hint->tenant_id === null) {
@@ -163,10 +198,7 @@ class AccountLinks
                 || ! hash_equals($link->token_hash, hash('sha256', $token))) {
                 return false;
             }
-            $user->forceFill(['password' => $password, 'is_active' => true, 'email_verified_at' => null, 'is_otp_verified' => false])->save();
-            DB::table('staff_invitations')->where('id', $invitation->id)->update(['status' => 'accepted', 'accepted_at' => now(), 'updated_at' => now()]);
-            DB::table('account_links')->where('user_id', $user->id)->delete();
-            DB::table('administration_events')->insert(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'subject_user_id' => $user->id, 'event' => 'invitation.accepted', 'details' => json_encode(['role' => $user->role]), 'created_at' => now()]);
+            $use($user, $tenant);
 
             return true;
         }, 3);

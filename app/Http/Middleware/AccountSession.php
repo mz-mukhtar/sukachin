@@ -14,9 +14,14 @@ class AccountSession
     {
         if ($actor = $request->user()) {
             $account = User::query()->find($actor->getKey());
+            // Signed in again by the "my own phone" cookie, which a password change, "sign out other phones" or
+            // turning the account off makes useless.
+            if ($account && Auth::guard('web')->viaRemember() && ! $request->session()->has('auth_version')) {
+                $request->session()->put('auth_version', $account->session_version);
+            }
             if (! $account || ! $account->is_active
                 || (int) $request->session()->get('auth_version', 0) !== $account->session_version) {
-                Auth::guard('web')->logout();
+                Auth::guard('web')->logoutCurrentDevice();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
                 if ($request->expectsJson()) {

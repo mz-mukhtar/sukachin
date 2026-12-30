@@ -83,7 +83,9 @@ class ShopAdministrationTest extends TestCase
         $owner = User::query()->where('email', $data['owner_email'])->sole();
         $this->assertTrue(app(AccountLinks::class)->consumeInvitation($owner->email, $this->token(), 'Owner-Password-123'));
         $this->assertTrue($owner->fresh()->is_active);
-        $this->assertFalse($owner->fresh()->hasVerifiedEmail());
+        $this->assertTrue($owner->fresh()->hasVerifiedEmail(), 'the link was only emailed to this address');
+        // An address that is not proven, for example one corrected later, still needs the emailed code.
+        $owner->fresh()->forceFill(['email_verified_at' => null, 'is_otp_verified' => false])->save();
         $this->signIn($owner)->get('/shop')->assertRedirect('/account/verify-email');
         $this->signIn($platform)->postJson('/platform/shops/'.$shop->id.'/status', ['status' => 'active', 'current_password' => 'password'])->assertConflict();
         $this->signIn($owner)->post('/account/verification-code')->assertRedirect();

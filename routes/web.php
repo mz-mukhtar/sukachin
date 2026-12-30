@@ -55,11 +55,15 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/account/verification-code', [AccountController::class, 'send'])->middleware('throttle:otp.send')->name('verification.send');
     Route::post('/account/verify-email', [AccountController::class, 'verify'])->middleware('throttle:otp.verify')->name('verification.verify');
     Route::get('/account', [AccountController::class, 'show'])->middleware('verified')->name('account.show');
+    Route::post('/account/phone', [AccountController::class, 'phone'])->middleware(['verified', 'throttle:account.reset'])->name('account.phone');
+    Route::post('/account/password-link', [AccountController::class, 'passwordLink'])->middleware(['verified', 'throttle:account.recovery'])->name('account.password-link');
+    Route::post('/account/sign-out-others', [AccountController::class, 'signOutOthers'])->middleware(['verified', 'throttle:account.reset'])->name('account.sign-out-others');
 });
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/invitation', [InvitationController::class, 'show'])->name('invitation.show');
     Route::post('/invitation', [InvitationController::class, 'store'])->middleware('throttle:account.reset')->name('invitation.accept');
+    Route::post('/invitation/who', [InvitationController::class, 'peek'])->middleware('throttle:account.reset')->name('invitation.who');
 });
 Route::middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'])->prefix('platform')->name('platform.')->group(function (): void {
     Route::get('/', [ShopController::class, 'overview'])->name('overview');

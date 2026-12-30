@@ -203,7 +203,9 @@ class ShopAdministration
             $before = ['role' => $target->role, 'is_active' => $target->is_active];
             $this->correctEmail($actor, $tenant, $target, $data['email'] ?? null);
             $target->name = $data['name'] ?? $target->name;
-            $target->phone = $data['phone'] ?? $target->phone;
+            if (isset($data['phone']) && $data['phone'] !== $target->phone) {
+                app(AccountPhone::class)->set($target, $data['phone']);
+            }
             $target->role = $role;
             $target->is_active = $active;
             if (array_key_exists('switches', $data)) {

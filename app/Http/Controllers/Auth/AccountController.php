@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\OtpPurpose;
+use App\Services\AccountPhone;
+use App\Services\Auth\AccountLinks;
 use App\Services\OtpService;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
@@ -11,8 +14,11 @@ use App\Support\WorkspaceLanding;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,10 +43,49 @@ class AccountController extends Controller
             && $context->runForUser($actor, fn (): bool => Gate::allows('shop.view'));
 
         return Inertia::render('Auth/Account', [
+            'signInPhone' => $actor->login_phone,
+            'shopName' => $tenant?->name,
             'accessStatus' => $status,
             'role' => $actor->role,
             'shopUrl' => $canOpen ? route('shop.home') : null,
         ]);
+    }
+
+    public function phone(Request $request, AccountPhone $phones): RedirectResponse
+    {
+        $data = $request->validate(['phone' => ['required', 'string', 'max:40'], 'current_password' => ['required', 'string', 'current_password:web']],
+            ['phone.*' => 'adminui.phone_invalid', 'current_password.*' => 'adminui.password_required']);
+        DB::transaction(function () use ($request, $phones, $data): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            $phones->set($user, $data['phone']);
+            $user->save();
+        });
+
+        return redirect()->route('account.show')->with('status', 'authui.phone_saved');
+    }
+
+    /** The password is changed through a link sent to the account's own email. */
+    public function passwordLink(Request $request, AccountLinks $links): RedirectResponse
+    {
+        $links->sendReset(strtolower((string) $request->user()->email));
+
+        return redirect()->route('account.show')->with('status', 'authui.password_link_sent');
+    }
+
+    /** Ends every other sign-in, including "my own phone" elsewhere, and keeps this one. */
+    public function signOutOthers(Request $request): RedirectResponse
+    {
+        $guard = Auth::guard('web');
+        $remembered = $request->cookies->has($guard->getRecallerName());
+        $user = $request->user();
+        $user->forceFill(['session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
+        if ($remembered) {
+            $guard->setRememberDuration(SessionController::OWN_PHONE_MINUTES);
+            $guard->login($user, true);
+        }
+        $request->session()->put('auth_version', $user->session_version);
+
+        return redirect()->route('account.show')->with('status', 'authui.others_signed_out');
     }
 
     public function verification(Request $request): Response|RedirectResponse
