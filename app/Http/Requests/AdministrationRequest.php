@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Services\ShopAdministration;
+use App\Support\AccessSwitches;
 use App\Support\Capabilities;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,8 +40,9 @@ class AdministrationRequest extends FormRequest
             'platform.shops.plan' => ['plan_id' => $plan, 'ends_at' => $ends, ...$password],
             'platform.shops.status' => ['status' => ['required', Rule::in(['active', 'suspended'])], ...$password],
             'platform.shops.invitation', 'shop.staff.invitation' => ['action' => ['required', Rule::in(['resend', 'cancel'])], ...$password],
-            'shop.staff.store' => ['name' => $name, 'email' => $email, 'role' => ['required', Rule::in(ShopAdministration::STAFF_ROLES)], ...$password],
-            'shop.staff.update' => ['name' => $name, 'phone' => ['nullable', 'string', 'max:40'], 'role' => ['required', Rule::in(['owner', ...ShopAdministration::STAFF_ROLES])], 'is_active' => ['required', 'boolean'], 'denied' => ['sometimes', 'array', 'list', 'max:60'], 'denied.*' => ['string', Rule::in(array_filter(array_keys(Capabilities::ROLES), fn (string $key): bool => ! str_starts_with($key, 'platform.')))], ...$password],
+            // Adding a person is a name, an email and a job. Changing what an existing person can do asks for the password.
+            'shop.staff.store' => ['name' => $name, 'email' => $email, 'role' => ['required', Rule::in(ShopAdministration::STAFF_ROLES)], ...$this->switchRules()],
+            'shop.staff.update' => ['name' => $name, 'phone' => ['nullable', 'string', 'max:40'], 'role' => ['required', Rule::in(['owner', ...ShopAdministration::STAFF_ROLES])], 'is_active' => ['required', 'boolean'], 'denied' => ['sometimes', 'array', 'list', 'max:60'], 'denied.*' => ['string', Rule::in(array_filter(array_keys(Capabilities::ROLES), fn (string $key): bool => ! str_starts_with($key, 'platform.')))], ...$this->switchRules(), ...$password],
             'shop.settings.update' => ['name' => $name, 'description' => ['nullable', 'string', 'max:2000'], 'email' => ['nullable', 'email:filter', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:500'], 'working_hours' => ['nullable', 'array', 'max:7'], 'working_hours.*' => ['nullable', 'string', 'max:100'], 'confirm_public_contact' => ['sometimes', 'boolean'], 'publish_working_hours' => ['sometimes', 'boolean'], 'is_public_in_directory' => ['sometimes', 'boolean'], ...$this->shopTypeAndTaxRules()],
             default => [],
         };
@@ -54,6 +56,12 @@ class AdministrationRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /** @return array<string, mixed> */
+    private function switchRules(): array
+    {
+        return ['switches' => ['sometimes', 'array:'.implode(',', array_keys(AccessSwitches::SWITCHES))], 'switches.*' => ['required', Rule::in(['on', 'off', 'partly'])]];
     }
 
     /** @return array<string, mixed> */
@@ -78,6 +86,11 @@ class AdministrationRequest extends FormRequest
     {
         return $this->routeIs('platform.*')
             ? ($this->route('tenant') ? route('platform.shops.show', $this->route('tenant')) : route('platform.shops.create'))
-            : ($this->routeIs('shop.settings.*') ? route('shop.settings') : route('shop.staff.index'));
+            : match (true) {
+                $this->routeIs('shop.settings.*') => route('shop.settings'),
+                $this->routeIs('shop.staff.store') => route('shop.staff.create'),
+                $this->routeIs('shop.staff.update', 'shop.staff.invitation') && $this->route('staff') !== null => route('shop.staff.show', $this->route('staff')),
+                default => route('shop.staff.index'),
+            };
     }
 }

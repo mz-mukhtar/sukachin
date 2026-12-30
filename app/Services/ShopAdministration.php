@@ -6,6 +6,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Auth\AccountLinks;
+use App\Support\AccessSwitches;
 use App\Support\Capabilities;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
@@ -127,7 +128,8 @@ class ShopAdministration
             $this->plans->assertStaffCapacity($tenant);
             abort_if(User::query()->whereRaw('LOWER(email) = ?', [$data['email']])->exists(), 409, 'adminui.email_taken');
             $user = new User;
-            $user->forceFill(['name' => $data['name'], 'email' => $data['email'], 'tenant_id' => $tenant->id, 'role' => $data['role'], 'password' => Str::random(80), 'is_active' => false, 'session_version' => 1, 'is_platform_admin' => false]);
+            $rights = AccessSwitches::start($data['role'], $data['switches'] ?? []);
+            $user->forceFill(['name' => $data['name'], 'email' => $data['email'], 'tenant_id' => $tenant->id, 'role' => $data['role'], 'password' => Str::random(80), 'is_active' => false, 'session_version' => 1, 'is_platform_admin' => false, 'permissions_json' => $rights]);
             $user->save();
             $id = $this->newInvitation($actor, $tenant, $user);
             DB::afterCommit(fn () => $this->links->sendInvitation($id));
@@ -199,8 +201,12 @@ class ShopAdministration
             $target->phone = $data['phone'] ?? $target->phone;
             $target->role = $role;
             $target->is_active = $active;
+            if (array_key_exists('switches', $data)) {
+                $this->setRights($actor, $tenant, $target, $data['switches'], $before['role'] !== $role);
+            }
             if (array_key_exists('denied', $data)) {
-                abort_unless($this->access->allows($actor, 'staff.roles.manage', $target) && $this->plans->feature($tenant, 'role_permissions'), 403);
+                // Permissions are part of every plan.
+                abort_unless($this->access->allows($actor, 'staff.roles.manage', $target), 403);
                 abort_if((int) $actor->id === (int) $target->id || $target->role === 'owner', 403);
                 $oldDenied = array_values($target->permissions_json['denied'] ?? []);
                 $newDenied = array_values($data['denied']);
@@ -212,6 +218,26 @@ class ShopAdministration
             $target->save();
             $this->audit($actor, $tenant, 'staff.updated', ['before' => $before, 'after' => ['role' => $role, 'is_active' => $active]], $target);
         }, 3);
+    }
+
+    /**
+     * Applies what the owner set on the "What can they do" screen. A new job starts from that job again.
+     *
+     * @param  array<string, string>  $switches
+     */
+    private function setRights(User $actor, Tenant $tenant, User $target, array $switches, bool $newJob): void
+    {
+        abort_unless($this->access->allows($actor, 'staff.roles.manage', $target), 403);
+        abort_if((int) $actor->id === (int) $target->id || $target->role === 'owner', 403);
+        $old = $target->permissions_json;
+        $changes = AccessSwitches::changes($newJob ? null : $old) ?? ['added' => [], 'removed' => []];
+        $new = AccessSwitches::set($target->role, $changes, $switches);
+        $was = AccessSwitches::states($target->getOriginal('role'), AccessSwitches::changes($old) ?? ['added' => [], 'removed' => []]);
+        $is = AccessSwitches::states($target->role, AccessSwitches::changes($new));
+        $target->permissions_json = $new;
+        if ($was !== $is) {
+            $this->activity->record($actor, (int) $tenant->id, 'staff.permissions_changed', ['name' => $target->name, 'switches' => array_diff_assoc($is, $was)], 'user', $target->id);
+        }
     }
 
     /** @param array<string, mixed> $data */

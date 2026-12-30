@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sale;
-use App\Models\User;
 use App\Services\InventoryQuery;
 use App\Services\OfflineSales;
 use App\Services\RetailLedger;
@@ -67,8 +66,6 @@ class OfflineController extends Controller
                     'sold' => Sale::localTime($shortage->created_at), 'canTake' => $available >= $missing,
                     'countUrl' => Gate::forUser($actor)->allows('view', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null];
             })->all(),
-            'fixers' => $owner ? ['selected' => $this->shortages->fixers(), 'people' => User::query()->where('tenant_id', $actor->tenant_id)->where('is_active', true)->whereNotNull('email_verified_at')
-                ->whereIn('role', StockShortages::FIXER_ROLES)->orderBy('name')->get(['id', 'name', 'role'])] : null,
         ]);
     }
 

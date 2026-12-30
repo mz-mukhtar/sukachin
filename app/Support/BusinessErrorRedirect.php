@@ -81,7 +81,7 @@ class BusinessErrorRedirect
             'shop.counts.store', 'shop.counts.show' => ['shop.counts.index', ['inventory.adjust.propose'], null, null],
             'shop.receipts.index', 'shop.counts.index', 'shop.inventory.show', 'shop.movements.index' => ['shop.inventory.index', ['inventory.view'], null, null],
             'shop.inventory.index' => ['shop.home', ['shop.view'], null, null],
-            'shop.staff.store', 'shop.staff.update', 'shop.staff.invitation' => ['shop.staff.index', ['staff.view'], null, null],
+            'shop.staff.store', 'shop.staff.update', 'shop.staff.invitation', 'shop.staff.create', 'shop.staff.show' => ['shop.staff.index', ['staff.view'], null, null],
             'shop.staff.index' => ['shop.home', ['shop.view'], null, null],
             'shop.settings.update' => ['shop.settings', ['shop.settings.update'], null, null],
             default => $this->existingShopTarget($request),

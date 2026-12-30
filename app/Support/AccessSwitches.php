@@ -25,6 +25,9 @@ final class AccessSwitches
         'reports' => ['core' => ['reports.sales', 'reports.financial', 'reports.inventory', 'reports.export'], 'with' => ['costs.view'], 'part' => []],
     ];
 
+    /** What a newly added person starts with beyond their job. */
+    private const PRESETS = ['accountant' => ['check_money' => 'on']];
+
     /** Seeing what the shop paid comes with these two. */
     private const COST_SWITCHES = ['stock', 'reports'];
 
@@ -102,6 +105,23 @@ final class AccessSwitches
 
             return $has === count($group['core']) ? 'on' : ($has > 0 || $part ? 'partly' : 'off');
         }, self::SWITCHES);
+    }
+
+    /**
+     * How a newly added person of this job starts, with the owner's own choices on top.
+     *
+     * @param  array<string, string>  $wanted
+     * @return array{schema_version: 2, added: list<string>, removed: list<string>}|null
+     */
+    public static function start(string $job, array $wanted = []): ?array
+    {
+        return self::set($job, ['added' => [], 'removed' => []], [...(self::PRESETS[$job] ?? []), ...$wanted]);
+    }
+
+    /** @return array<string, array<string, 'on'|'partly'|'off'>> the switches of a newly added person, for each job */
+    public static function jobs(): array
+    {
+        return array_combine(self::JOBS, array_map(fn (string $job): array => self::states($job, self::changes(self::start($job))), self::JOBS));
     }
 
     /**

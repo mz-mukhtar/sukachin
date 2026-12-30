@@ -17,7 +17,7 @@ const icons = {
 const Icon = ({ name }) => <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>;
 
 /** `bare` leaves out the title and the white box, for a screen that draws its own, such as selling. */
-export default function AccountLayout({ title, children, wide = false, bare = false }) {
+export default function AccountLayout({ title, titleValues, children, wide = false, bare = false }) {
     const { t, locale, changeLocale } = useTranslation();
     const { accountRoutes, status, navigation = [], account, workspace, errors = {}, operationRetryAfter } = usePage().props;
     const drawer = useRef(null);
@@ -71,7 +71,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
         const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
         const tab = 'flex min-h-15 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap text-xs leading-tight font-semibold text-muted aria-[current=page]:text-brand';
         return <div className="workspace min-h-screen bg-page text-ink">
-            <Head title={t(title)} />
+            <Head title={t(title, titleValues)} />
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
             <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-stone-200 bg-white px-4 py-4 lg:flex">
                 <Link href={accountRoutes.home} className="mb-4 text-xl font-semibold text-emerald-950">EthioNext Shop</Link>
@@ -93,7 +93,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
                 {bare ? <main id="main-content" className="mx-auto min-w-0 max-w-3xl pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:py-6">{operationError}{children}</main> :
                 <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
                     <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">
-                        <h1 className="mb-5 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title)}</h1>
+                        <h1 className="mb-5 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
                         {!operation && status && <p role="status" className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t(status)}</p>}
                         {page.props.reportUrl && <Link href={page.props.reportUrl} className="mb-3 inline-flex min-h-11 items-center underline">{t('retail.back_report')}</Link>}{operationError}{children}
                     </section>
@@ -132,7 +132,7 @@ export default function AccountLayout({ title, children, wide = false, bare = fa
         </div>;
     }
     return <div className="account-shell min-h-screen bg-stone-50 text-stone-900">
-        <Head title={t(title)} />
+        <Head title={t(title, titleValues)} />
         <header className="border-b border-stone-200 bg-white"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-5">
             <Link href={accountRoutes.home} className="text-xl font-semibold text-emerald-950">EthioNext Shop</Link>
             {language}

@@ -91,6 +91,12 @@ class Capabilities
             || (in_array($capability, ['sales.view', 'cash.entries.view'], true) && ! AccessSwitches::gives($job, $changes, 'sales.history'));
     }
 
+    /** @return list<string> the shop rights a job has by itself */
+    public static function roleList(string $job): array
+    {
+        return array_values(array_keys(array_filter(self::ROLES, fn (array $jobs, string $capability): bool => ! str_starts_with($capability, 'platform.') && in_array($job, $jobs, true), ARRAY_FILTER_USE_BOTH)));
+    }
+
     public function platform(User $actor): bool
     {
         $user = User::query()->when(DB::transactionLevel() > 0, fn (Builder $query) => $query->lockForUpdate())->find($actor->id);

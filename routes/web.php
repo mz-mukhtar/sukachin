@@ -149,6 +149,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::get('/settings', [PortalController::class, 'edit'])->name('settings');
     Route::patch('/settings', [PortalController::class, 'update'])->name('settings.update')->middleware('throttle:administration.write');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::get('/staff/add', [StaffController::class, 'create'])->name('staff.create');
+    Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');
     Route::post('/staff', [StaffController::class, 'store'])->name('staff.store')->middleware('throttle:administration.write');
     Route::patch('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update')->middleware('throttle:administration.write');
     Route::post('/staff/{staff}/invitation', [StaffController::class, 'invitation'])->name('staff.invitation')->middleware('throttle:administration.write');

@@ -19,7 +19,7 @@ class ReturnsController extends Controller
     {
         abort_unless($service->ledger->access->allows($request->user(), 'shop.settings.update'), 403);
 
-        return Inertia::render('Shop/Returns/Settings', ['selected' => $service->settings(), 'staff' => $service->ledger->table('users')->where('is_active', true)->whereNotNull('email_verified_at')->whereIn('role', ['manager', 'storekeeper'])->orderBy('name')->get(['id', 'name', 'role'])]);
+        return Inertia::render('Shop/Returns/Settings', ['selected' => $service->settings(), 'staffUrl' => route('shop.staff.index')]);
     }
 
     public function save(Request $request, CustomerReturns $service): JsonResponse

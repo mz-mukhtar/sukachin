@@ -187,8 +187,12 @@ class ShopAdministrationTest extends TestCase
         $owner = User::factory()->owner()->create(['tenant_id' => $shop->id]);
         $this->signIn($owner)->patchJson('/shop/settings', ['name' => 'Unsafe', 'plan_id' => 999, 'status' => 'active', 'tax_rate' => 99])->assertUnprocessable();
         $this->assertNotSame('Unsafe', $shop->fresh()->name);
-        $this->postJson('/shop/staff', ['name' => 'Cashier', 'email' => 'new@example.test', 'role' => 'cashier', 'current_password' => 'wrong'])->assertUnprocessable()->assertJsonValidationErrors('current_password');
-        $this->assertDatabaseMissing('users', ['email' => 'new@example.test']);
+        // Adding a person asks for a name, an email and a job. Changing what someone can do still asks for the password.
+        $staff = User::factory()->create(['tenant_id' => $shop->id]);
+        $this->patchJson('/shop/staff/'.$staff->id, ['name' => 'Changed', 'role' => 'manager', 'is_active' => true, 'switches' => ['reports' => 'on'], 'current_password' => 'wrong'])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertSame([$staff->name, 'cashier', null], [$staff->fresh()->name, $staff->fresh()->role, $staff->fresh()->permissions_json]);
+        $this->post('/shop/staff', ['name' => 'Cashier', 'email' => 'new@example.test', 'role' => 'cashier'])->assertRedirect('/shop/staff');
+        $this->assertDatabaseHas('users', ['email' => 'new@example.test', 'is_active' => false]);
     }
 
     public function test_plan_downgrade_preserves_accounts_and_blocks_growth_without_replacing_snapshot_from_catalog_edits(): void

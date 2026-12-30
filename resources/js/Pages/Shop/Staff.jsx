@@ -1,28 +1,41 @@
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
-import { ActionForm } from '../../Components/Retail';
-import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
-import { Errors, Password, InvitationActions, useAdminForm } from '../../Components/Administration';
+import AccountLayout from '../../Components/AccountLayout';
+import { SWITCHES } from '../../Components/Rights';
+import { buttonClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
-function EditStaff({ person, roles, canRestrict }) {
+/** Everyone in the shop, what their job is, and in a few words what they can do. */
+export default function Staff({ staff, capacity, createUrl }) {
     const { t } = useTranslation();
-    const form = useAdminForm({ name: person.name, phone: person.phone ?? '', role: person.role, is_active: person.is_active, ...(canRestrict && person.role !== 'owner' ? { denied: person.denied ?? [] } : {}) });
-    return <details className="mt-4"><summary className="cursor-pointer text-sm font-medium text-emerald-900">{t('adminui.edit')}</summary><form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); form.patch(person.updateUrl, { preserveScroll:true,onFinish:()=>form.reset('current_password') }); }}><Errors form={form} /><Field name={`name_${person.id}`} label="adminui.name" required value={form.data.name} onChange={e=>form.setData('name',e.target.value)} /><Field name={`phone_${person.id}`} label="adminui.phone" value={form.data.phone} onChange={e=>form.setData('phone',e.target.value)} /><label className="block text-sm">{t('adminui.role')}<select name={`role_${person.id}`} disabled={person.role==='owner'} value={form.data.role} onChange={e=>form.setData('role',e.target.value)} className="mt-2 w-full rounded-lg border border-stone-300 p-2">{(person.role==='owner'?['owner']:roles).map(role=><option key={role} value={role}>{t(`adminui.role_${role}`)}</option>)}</select></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_active} onChange={e=>form.setData('is_active',e.target.checked)} />{t('adminui.enabled')}</label>{canRestrict && person.role!=='owner' && <fieldset><legend className="mb-2 text-sm">{t('adminui.restrictions')}</legend>{['catalog.view','costs.view','sales.create','reports.financial'].map(key=><label key={key} className="mr-4 inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.denied?.includes(key) ?? false} onChange={e=>form.setData('denied',e.target.checked?[...(form.data.denied??[]),key]:(form.data.denied??[]).filter(item=>item!==key))} />{t(`adminui.deny_${key.replaceAll('.','_')}`)}</label>)}</fieldset>}<Password form={form} /><Submit processing={form.processing} label="adminui.save" /></form></details>;
-}
-function Checkers({ checkers }) {
-    const { t } = useTranslation();
-    const [selected, setSelected] = useState(checkers.selected);
+    function summary(person) {
+        if (person.role === 'owner') return t('staff.owner_all');
+        if (!person.switches) return null;
+        const on = SWITCHES.filter(name => person.switches[name] !== 'off').map(name => t('staff.can_' + name));
 
-    return <section className="mt-6"><h2 className="text-lg font-semibold">{t('pay.who_checks')}</h2><p className="mb-2 text-sm">{t('pay.who_checks_help')}</p>
-        <ActionForm path="/shop/payments/checkers" fixed={{ staff: selected }} label="adminui.save">
-            {checkers.people.map(person => <label key={person.id} className="flex min-h-11 items-center gap-3"><input type="checkbox" name="checker" value={person.id} className="size-6" checked={selected.includes(person.id)}
-                onChange={event => setSelected(event.target.checked ? [...selected, person.id] : selected.filter(id => id !== person.id))} />{person.name} · {t(`adminui.role_${person.role}`)}</label>)}
-            {!checkers.people.length && <p>{t('pay.no_staff_yet')}</p>}
-        </ActionForm></section>;
-}
-export default function Staff({ checkers, staff, roles, capacity, canManage, canRestrict, action }) {
-    const { t } = useTranslation();
-    const form = useAdminForm({ name:'',email:'',role:'cashier' });
-    return <AccountLayout title="adminui.staff" wide>{capacity && <p className="text-sm text-stone-600">{t('adminui.capacity_text',{used:capacity.used,limit:capacity.limit})}</p>}{canManage && <form className="mt-6 grid gap-4 rounded-xl bg-stone-50 p-4 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();form.post(action,{onSuccess:()=>form.reset('name','email','current_password'),onFinish:()=>form.reset('current_password')});}}><div className="sm:col-span-2"><Errors form={form}/></div><Field name="name" label="adminui.name" required value={form.data.name} onChange={e=>form.setData('name',e.target.value)} /><Field name="email" label="authui.email" type="email" required value={form.data.email} onChange={e=>form.setData('email',e.target.value)} /><label className="text-sm">{t('adminui.role')}<select name="role" value={form.data.role} onChange={e=>form.setData('role',e.target.value)} className="mt-2 w-full rounded-lg border border-stone-300 bg-white p-3">{roles.map(role=><option key={role} value={role}>{t(`adminui.role_${role}`)}</option>)}</select></label><Password form={form} /><div className="sm:col-span-2"><Submit processing={form.processing} label="adminui.invite_staff" /></div></form>}{checkers && <Checkers checkers={checkers} />}<ul className="mt-6 grid gap-4 md:grid-cols-2">{staff.data.map(person=><li key={person.id} className="min-w-0 rounded-xl border border-stone-200 p-5"><h2 className="break-words font-semibold">{person.name}</h2><p className="mt-1 break-words text-sm text-stone-600">{person.email}</p><p className="mt-3 text-sm">{t(`adminui.role_${person.role}`)} · {t(person.is_active?'adminui.enabled':'adminui.disabled')}</p>{person.invitation && <p className="mt-2 text-sm">{t(`adminui.${person.invitation_expired && person.invitation==='pending'?'expired':person.invitation}`)} · {t(person.invitation==='accepted'?(person.verified?'adminui.verified':'adminui.unverified'):(person.delivery?`adminui.${person.delivery}`:'adminui.pending'))}</p>}{canManage && (person.invitation==='accepted' || !person.invitation) && <EditStaff person={person} roles={roles} canRestrict={canRestrict}/>}{canManage && person.invitation && person.invitation!=='accepted' && <InvitationActions url={person.invitationUrl}/>}</li>)}</ul><nav className="mt-5 flex justify-between text-sm">{staff.prev_page_url && <Link href={staff.prev_page_url}>{t('home.previous')}</Link>}{staff.next_page_url && <Link href={staff.next_page_url}>{t('home.next')}</Link>}</nav></AccountLayout>;
+        return on.length ? on.join(', ') : t('staff.nothing');
+    }
+    function status(person) {
+        if (person.invitation && person.invitation !== 'accepted') {
+            return t(person.invitation_expired && person.invitation === 'pending' ? 'adminui.expired' : `adminui.${person.invitation}`);
+        }
+
+        return person.is_active ? null : t('adminui.disabled');
+    }
+
+    return <AccountLayout title="adminui.staff">
+        {capacity && <p className="text-sm text-muted">{t('adminui.capacity_text', { used: capacity.used, limit: capacity.limit })}</p>}
+        <ul className="my-3 divide-y divide-line">{staff.data.map(person => {
+            const row = <span className="flex items-center gap-3 py-3">
+                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-tint text-xl font-extrabold text-brand-dark">{[...person.name][0]}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere"><span className="block text-lg font-bold">{person.name}</span>
+                    <span className="block font-semibold">{t(`adminui.role_${person.role}`)}{status(person) && <span className="ml-2 rounded-full bg-amber-100 px-2 text-sm">{status(person)}</span>}</span>
+                    <span className="block text-sm text-muted">{summary(person)}</span></span>
+                {person.url && <span aria-hidden="true" className="text-2xl text-muted">›</span>}</span>;
+
+            return <li key={person.id}>{person.url ? <Link data-person={person.id} href={person.url}>{row}</Link> : row}</li>;
+        })}</ul>
+        <p className="mb-4 text-sm text-muted">{t('staff.own_account')}</p>
+        {createUrl && <Link data-add-person className={buttonClass + ' min-h-15 w-full text-xl'} href={createUrl}>{t('staff.add')}</Link>}
+        <nav className="mt-5 flex justify-between text-sm">{staff.prev_page_url && <Link href={staff.prev_page_url}>{t('home.previous')}</Link>}{staff.next_page_url && <Link href={staff.next_page_url}>{t('home.next')}</Link>}</nav>
+    </AccountLayout>;
 }

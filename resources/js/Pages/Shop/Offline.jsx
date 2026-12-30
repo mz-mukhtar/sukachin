@@ -7,17 +7,6 @@ import { Card, quietClass } from '../../Components/ui';
 import { unitName } from '../../format';
 import { useTranslation } from '../../hooks/useTranslation';
 
-function Fixers({ fixers }) {
-    const { t } = useTranslation();
-    const [selected, setSelected] = useState(fixers.selected);
-
-    return <Card><h2 className="font-extrabold">{t('pay.who_fixes')}</h2>
-        <ActionForm path="/shop/offline/fixers" fixed={{ staff: selected }} label="adminui.save" className="border-0! p-0!">
-            {fixers.people.map(person => <label key={person.id} className="flex min-h-11 items-center gap-3"><input type="checkbox" name="fixer" value={person.id} className="size-6" checked={selected.includes(person.id)}
-                onChange={event => setSelected(event.target.checked ? [...selected, person.id] : selected.filter(id => id !== person.id))} />{person.name} · {t(`adminui.role_${person.role}`)}</label>)}
-            {!fixers.people.length && <p>{t('pay.no_staff_yet')}</p>}
-        </ActionForm></Card>;
-}
 
 /** Sales that were sent after the internet came back, and the stock they sold that was not on record. */
 function AcceptCash({ sale, boxes }) {
@@ -27,7 +16,7 @@ function AcceptCash({ sale, boxes }) {
         {boxes.length > 0 && <ActionForm key={box} path={'/shop/offline/' + sale + '/accept'} fixed={{ session: box }} label="pay.accept_cash" className="border-0! p-0! [&>button]:w-full" />}</div>;
 }
 
-export default function Offline({ sales, shortages, fixers, isOwner, boxes }) {
+export default function Offline({ sales, shortages, isOwner, boxes }) {
     const { t } = useTranslation();
 
     return <AccountLayout title="pay.late_sales"><div className="space-y-4">
@@ -44,6 +33,5 @@ export default function Offline({ sales, shortages, fixers, isOwner, boxes }) {
             {sale.held_minor !== null && <AcceptCash sale={sale.id} boxes={boxes} />}
             {sale.seen ? <p className="text-muted">{t('pay.seen')}</p> : <ActionForm path={'/shop/offline/' + sale.id + '/seen'} label="pay.mark_seen" className="border-0! p-0!" />}
         </Card>)}{!sales.length && <p className="text-muted">{t('pay.none_sent_later')}</p>}</section>}
-        {fixers && <Fixers fixers={fixers} />}
     </div></AccountLayout>;
 }
