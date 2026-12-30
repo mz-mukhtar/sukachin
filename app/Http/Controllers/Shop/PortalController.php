@@ -35,6 +35,7 @@ class PortalController extends Controller
             $session = $ledger->table('cash_sessions')->where('user_id', $actor->id)->whereNull('closed_at')->first(['id', 'opening_minor']);
             $cashAccess = $ledger->access->allows($actor, 'cash.session.open_close', $scope, true);
             $history = Gate::allows('sales.view', $scope);
+            $past = Gate::allows('sales.history', $scope);
 
             return Inertia::render('Shop/Shift', [
                 'open' => (bool) $session, 'canOpen' => Gate::allows('cash.session.open_close', $scope),
@@ -44,10 +45,10 @@ class PortalController extends Controller
                 'soldToday' => $history ? (int) $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')
                     ->where('sold_at', '>=', CarbonImmutable::now(OwnerReports::ZONE)->startOfDay()->utc()->toDateTimeString())->sum('total_minor') : null,
                 'canClose' => $cashAccess && $session, 'canSell' => $history && Gate::allows('sales.create', $scope),
-                'expired' => $plans->expired($tenant), 'history' => $history,
+                'expired' => $plans->expired($tenant), 'history' => $past,
                 'retained' => $session && $ledger->access->allows($actor, 'cash.entries.view', $scope, true)
                     ? (int) $ledger->table('cash_entries')->where('session_id', $session->id)->where('kind', 'sale')->sum('amount_minor') : null,
-                'receipts' => $history ? $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')->latest('id')->limit(5)->get(['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])
+                'receipts' => $past ? $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')->latest('id')->limit(5)->get(['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])
                     ->map(fn (object $sale): array => ['id' => $sale->id, 'number' => Sale::shortNumber($sale->receipt_no === null ? null : (int) $sale->receipt_no, $sale->sold_at) ?? $sale->reference_no, 'total_minor' => $sale->total_minor]) : [],
             ]);
         }

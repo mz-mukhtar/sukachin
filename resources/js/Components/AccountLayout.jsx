@@ -140,7 +140,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             {navigation.filter(link => link.label === 'adminui.platform').map(link => <Link key={link.url} href={link.url} className="text-sm text-emerald-900 underline">{t(link.label)}</Link>)}
             {accountControls}
         </div>}</header>
-        <main className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-5 py-10 sm:py-16`}><section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8"><h1 className="mb-6 text-2xl font-semibold tracking-tight text-emerald-950">{t(title)}</h1>
+        <main className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-5 py-10 sm:py-16`}><section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8"><h1 className="mb-6 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
             {!operation && status && <p role="status" className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t(status)}</p>}
             {operationError}
             {children}

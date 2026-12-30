@@ -29,7 +29,7 @@ export default function Access({ person, editable, states, jobs, back, openBox, 
             {invited ? <section className="space-y-3 rounded-2xl bg-soft p-4"><p className="font-semibold">{t('staff.not_set_up')}</p>
                 {person.invitation === 'pending' ? <form onSubmit={submit} className="space-y-3"><Errors form={form} />
                     <Field name="email" label="authui.email" type="email" required value={form.data.email} onChange={event => form.setData('email', event.target.value)} />
-                    <Password form={form} /><button data-correct-email disabled={form.processing || form.data.email === person.email} className={quietClass + ' w-full bg-white'}>{t('staff.send_to_new')}</button></form>
+                    {form.data.email !== person.email && <><Password form={form} /><button data-correct-email disabled={form.processing} className={quietClass + ' w-full bg-white'}>{t('staff.send_to_new')}</button></>}</form>
                     : <p className="text-sm wrap-anywhere">{person.email}</p>}
                 <InvitationActions url={person.invitationUrl} /></section>
                 : <form onSubmit={submit} className="space-y-4">

@@ -290,8 +290,15 @@ try {
     const returnUrl=await evaluate("document.querySelector('a[href*=\"/shop/returns?reference=\"]').href");
     await navigate('/shop/settings/returns','[name=mode]');
     await evaluate("document.querySelectorAll('main input[type=radio]')[1].click()");
-    await click('main input[type=checkbox]');
     await submit('main form'); await waitFor('document.querySelector("main [role=status]")');
+    // Who may give money back is switched on for the person, on their own page.
+    await navigate('/shop/staff','[data-person]'); await screen('Shop staff list');
+    await evaluate("[...document.querySelectorAll('[data-person]')].find(a=>a.innerText.includes('Counter shopkeeper')).click()");
+    await waitFor('document.querySelector("[data-switch=refunds]")');
+    await click('[data-switch=refunds] [role=switch]'); await waitFor('document.querySelector("[data-switch=refunds][data-state=on]")');
+    await screen('What can they do');
+    await fill('[name=current_password]','Retail-Owner-123'); await click('[data-save]');
+    await waitFor('location.pathname==="/shop/staff"');
     await send('Network.clearBrowserCookies');
     await login('counter-returns@example.test','Counter-Returns-123');
     await navigate('/shop/returns','[name=reference]');

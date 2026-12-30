@@ -11,7 +11,7 @@ import { trimQuantity } from '../../../quantity';
 const rule = 'border-t-2 border-dashed border-stone-400';
 const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="shrink-0 whitespace-nowrap">{value}</span></p>;
 
-export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canAddPhoto, hasPhoto, children }) {
+export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canHistory, canAddPhoto, hasPhoto, children }) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const [photo, setPhoto] = useState(hasPhoto ? 'saved' : 'none');
@@ -71,7 +71,7 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
             </div>}
             {copied && <p role="status" className="text-center font-semibold text-brand">{t('sell.copied')}</p>}
             {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}>{t('sell.refund')}</Link>}
-            <nav className="flex flex-wrap gap-2"><Link className={quietClass} href="/shop/sales/history">{t('sell.past')}</Link><Link className={quietClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
+            <nav className="flex flex-wrap gap-2">{canHistory !== false && <Link className={quietClass} href="/shop/sales/history">{t('sell.past')}</Link>}<Link className={quietClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
         </div>
     </AccountLayout>;
 }

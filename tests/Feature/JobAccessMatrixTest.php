@@ -308,6 +308,10 @@ class JobAccessMatrixTest extends TestCase
                     $costs = $inventory->toArray()['props']['costs'];
                 });
                 $this->assertSame($state === 'on' && in_array($switch, ['stock', 'reports'], true), $costs, $switch.' '.$state.' cost');
+                if ($switch === 'past_sales') {
+                    // The seller's home offers past sales and recent receipts only to someone who may see them.
+                    $this->assertSame($state === 'on', $this->get('/shop')->viewData('page')['props']['history']);
+                }
             }
         }
     }

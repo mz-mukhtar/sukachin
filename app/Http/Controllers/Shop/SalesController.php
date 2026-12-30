@@ -272,6 +272,7 @@ class SalesController extends Controller
         return Inertia::render('Shop/Sales/Receipt', [
             'reportUrl' => $period ? route('shop.reports.index', $reports->parameters($period)) : null,
             'canReturn' => $returns->eligible($request->user(), $returns->settings()['mode']),
+            'canHistory' => $ledger->access->allows($request->user(), 'sales.history', $ledger->scope($request->user())),
             'shop' => $shop->only(['name', 'address', 'phone']),
             'sale' => ['id' => $sale->id, 'reference_no' => $sale->reference_no, 'number' => Sale::shortNumber($sale->receipt_no, $soldAt) ?? $sale->reference_no,
                 'time' => Sale::localTime($soldAt), 'seller' => $ledger->table('users')->where('id', $sale->user_id)->value('name'),

@@ -31,7 +31,7 @@ export default function Add({ jobs, action, back }) {
                 <summary data-change-rights className="cursor-pointer py-3 font-semibold">{t('staff.change_rights')}</summary>
                 <div className="pb-3"><Rights job={form.data.role} states={switches ?? jobs[form.data.role]} start={jobs[form.data.role]} onChange={setSwitches} /></div>
             </details>
-            <button data-save disabled={form.processing} className={buttonClass + ' min-h-15 w-full text-xl'}>{t(form.processing ? 'authui.working' : 'adminui.save')}</button>
+            <button data-save disabled={form.processing} className={buttonClass + ' min-h-15 w-full text-xl'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
             <Link className={quietClass + ' w-full'} href={back}>{t('catalogui.cancel')}</Link>
         </form>
     </AccountLayout>;

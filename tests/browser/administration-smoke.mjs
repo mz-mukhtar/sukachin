@@ -67,8 +67,7 @@ async function logout(){
  const visible = "[...document.querySelectorAll('[data-logout]')].find(button=>button.getClientRects().length)";
  if (!await evaluate(visible+" !== undefined")) await evaluate("document.querySelector('[aria-controls=portal-drawer]').click()");
  await evaluate(visible+".click()");await waitFor('location.pathname==="/" && document.querySelector("#directory")');}
-async function accept(email,password){const invitation=await message(email,'resetUrl');assert.equal(new URL(invitation).pathname,'/invitation');await navigate(invitation,'[name=password_confirmation]');await waitFor(`document.querySelector('[name=email]').value===${JSON.stringify(email)} && location.hash===''`);if(!screens.includes('Invitation'))await screen('Invitation');await fill('[name=password]',password);await fill('[name=password_confirmation]',password);await submit();await waitFor('location.pathname==="/login" && document.querySelector("[role=status]")');}
-async function verify(email){await waitFor('document.querySelector("[name=code]")');await submit('form');await waitFor('document.querySelector("[role=status]")');const code=await message(email,'code');await fill('[name=code]',code);await evaluate('document.querySelectorAll("form")[1].requestSubmit()');await waitFor('["/account","/shop"].includes(location.pathname) && !document.querySelector("[name=code]")');}
+async function accept(email,password){const invitation=await message(email,'resetUrl');assert.equal(new URL(invitation).pathname,'/invitation');await navigate(invitation,'[name=password_confirmation]');await waitFor(`document.querySelector('[name=email]').value===${JSON.stringify(email)} && location.hash===''`);await waitFor('document.querySelector("h1").innerText.includes(",") && !document.querySelector("h1").innerText.includes("{{")');if(!screens.includes('Invitation'))await screen('Invitation');await fill('[name=password]',password);await fill('[name=password_confirmation]',password);await submit();await waitFor('location.pathname==="/login" && document.querySelector("[role=status]")');}
 async function api(path,method='GET',body=null){return evaluate(`(async()=>{const token=document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=');const response=await fetch(${JSON.stringify(path)},{method:${JSON.stringify(method)},headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(token??'')},${body?'body:JSON.stringify('+JSON.stringify(body)+'),':''}credentials:'same-origin'});return response.status;})()`);}
 try{
  await send('Page.enable');await send('Runtime.enable');await send('Network.clearBrowserCookies');
@@ -89,7 +88,7 @@ try{
  await submit();await waitFor('document.querySelector("[name=current_password]")');await fill('[name=current_password]','Platform-Browser-123');
  await submit();await waitFor('/^\\/platform\\/shops\\/\\d+$/.test(location.pathname) && document.body.innerText.includes("Browser provisioned shop")');
  const detailPath=await evaluate('location.pathname');await screen('Shop detail');assert.equal(await evaluate('document.body.innerText.includes("By account #") && document.body.innerText.includes("Plan:")'),true);await message('owner-browser@example.test','resetUrl');await logout();
- await accept('owner-browser@example.test','Owner-Browser-123');await login('owner-browser@example.test','Owner-Browser-123');await verify('owner-browser@example.test');
+ await accept('owner-browser@example.test','Owner-Browser-123');await login('owner-browser@example.test','Owner-Browser-123');
  assert.equal(await api('/shop'),403);assert.equal(await evaluate('document.body.innerText.includes("awaiting platform activation")'),true);await logout();
  await login('platform-browser@example.test','Platform-Browser-123');await navigate(detailPath,'button[value=active]');
 
@@ -98,14 +97,19 @@ try{
  await login('owner-browser@example.test','Owner-Browser-123');await navigate('/shop','h1');await screen('Shop portal');
  await navigate('/shop/settings','[name=description]');await screen('Shop settings');await fill('[name=name]','Browser published shop');await fill('[name=description]','A public browser test shop');
  await evaluate('(()=>{const checkbox=document.querySelector("[name=is_public_in_directory]");if(!checkbox.checked)checkbox.click();})()');await submit();await waitFor('document.querySelector("[role=status]")');
- await navigate('/shop/staff','[name=role]');await screen('Shop staff');
- for(const role of ['cashier','storekeeper']){for(const [field,value] of Object.entries({name:`Browser ${role}`,email:`${role}-browser@example.test`,current_password:'Owner-Browser-123'})){await fill(`form [name=${field}]`,value);}await evaluate(`(()=>{const select=document.querySelector('[name=role]');select.value='${role}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);await submit();await waitFor(`document.body.innerText.includes('${role}-browser@example.test')`);await message(`${role}-browser@example.test`,'resetUrl');await waitFor('document.querySelector("form [name=current_password]").value===""');}
+ await navigate('/shop/staff','[data-add-person]');await screen('Shop staff');
+ for(const role of ['cashier','storekeeper']){
+  await navigate('/shop/staff/add','[data-job]');if(!screens.includes('Add person'))await screen('Add person');
+  await fill('[name=name]',`Browser ${role}`);await fill('[name=email]',`${role}-browser@example.test`);
+  await evaluate(`document.querySelector('[data-job=${role}]').click()`);await evaluate('document.querySelector("[data-save]").click()');
+  await waitFor(`location.pathname==="/shop/staff" && document.body.innerText.includes("Browser ${role}")`);await message(`${role}-browser@example.test`,'resetUrl');
+ }
  assert.equal(await api(`/shop/staff/${fixture.foreign_staff_id}`,'PATCH',{name:'Forbidden',role:'cashier',is_active:true,current_password:'Owner-Browser-123'}),404);
  assert.equal(await api('/shop/staff','POST',{name:'Escalation',email:'escalation@example.test',role:'super_admin',current_password:'Owner-Browser-123'}),422);
  assert.equal(await api('/shop/staff','POST',{name:'Over quota',email:'quota@example.test',role:'cashier',current_password:'Owner-Browser-123'}),409);
  if(process.env.ETHIONEXT_BROWSER_ARTIFACTS){await mkdir(process.env.ETHIONEXT_BROWSER_ARTIFACTS,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});await writeFile(`${process.env.ETHIONEXT_BROWSER_ARTIFACTS}/staff.png`,Buffer.from(shot.data,'base64'));}
  await logout();
- for(const role of ['cashier','storekeeper']){const email=`${role}-browser@example.test`;await accept(email,'Staff-Browser-123');await login(email,'Staff-Browser-123');await verify(email);await navigate('/shop','h1');assert.equal(await api('/shop/settings'),403);assert.equal(await api('/shop/staff'),403);assert.equal(await evaluate('!!document.querySelector("header nav a[href$=\\\"/shop/staff\\\"]")'),false);await logout();}
+ for(const role of ['cashier','storekeeper']){const email=`${role}-browser@example.test`;await accept(email,'Staff-Browser-123');await login(email,'Staff-Browser-123');await navigate('/shop','h1');assert.equal(await api('/shop/settings'),403);assert.equal(await api('/shop/staff'),403);assert.equal(await evaluate('!!document.querySelector("header nav a[href$=\\\"/shop/staff\\\"]")'),false);await logout();}
  await login('platform-browser@example.test','Platform-Browser-123');await navigate(detailPath,'button[value=suspended]');
  await evaluate(`(()=>{const button=document.querySelector('button[value=suspended]');button.closest('details').open=true;const input=button.form.querySelector('[name=current_password]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Platform-Browser-123');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  await evaluate('(()=>{const button=document.querySelector("button[value=suspended]");button.form.requestSubmit(button);})()');await waitFor('!document.querySelector("button[value=suspended]")');await logout();

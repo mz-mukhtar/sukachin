@@ -32,7 +32,7 @@ function BelowCost({ quote, cart }) {
     </section>;
 }
 
-function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
+function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, catalog }) {
     const { t } = useTranslation();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
     const cart = useCart(storage);
@@ -196,7 +196,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
             <div className="flex items-start justify-between gap-2">
                 <div><h1 className="text-2xl font-extrabold">{t('sell.title')}</h1>
                     <Link href="/shop/sales/cash" className="inline-flex min-h-6 items-center gap-1.5 text-sm text-muted underline"><span aria-hidden="true" className="size-2 rounded-full bg-emerald-700" />{t('sell.box_open')}</Link></div>
-                <Link href="/shop/sales/history" className={quietClass}>{t('sell.past')}</Link>
+                {canHistory !== false && <Link href="/shop/sales/history" className={quietClass}>{t('sell.past')}</Link>}
             </div>
             <div className="flex gap-2">
                 <input ref={searchBox} type="search" name="product_id_query" maxLength={100} aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass + ' bg-soft'} value={search} onKeyDown={enter} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
