@@ -863,7 +863,8 @@
         "label_hidden": "Buyers cannot see this product. The label works for your staff.",
         "subtotal": "Subtotal",
         "given_back": "Given back",
-        "scan_out_of_stock": "Out of stock."
+        "scan_out_of_stock": "Out of stock.",
+        "no_internet": "No internet. Try again."
     },
     "unit": {
         "pcs": "pcs",

@@ -23,11 +23,13 @@ use App\Http\Controllers\Shop\ShopRecordsController;
 use App\Http\Controllers\Shop\StaffController;
 use App\Http\Controllers\Shop\StockCountController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireOfflineSelling;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/offline-sell', fn () => view('app', ['page' => ['component' => 'Offline/Sell', 'props' => ['errors' => (object) []], 'url' => '/offline-sell', 'version' => app(HandleInertiaRequests::class)->version(request())]]))->name('offline.shell');
+Route::get('/offline-sell', fn () => view('app', ['page' => ['component' => 'Offline/Sell', 'props' => ['errors' => (object) [], 'offlineSelling' => true], 'url' => '/offline-sell', 'version' => app(HandleInertiaRequests::class)->version(request())]]))
+    ->middleware(RequireOfflineSelling::class)->name('offline.shell');
 // Proof that the server itself answers, not just the phone's Wi-Fi. No session: it is asked often.
-Route::get('/ping', fn () => response()->noContent())->withoutMiddleware('web')->name('ping');
+Route::get('/ping', fn () => response()->noContent())->withoutMiddleware('web')->middleware(RequireOfflineSelling::class)->name('ping');
 Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'])->whereNumber('id')->name('public.product-image');
 Route::get('/media/products/{id}/share.jpg', [ProductMediaController::class, 'publicShareImage'])->whereNumber('id')->name('public.product-share-image');
 
@@ -100,7 +102,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::post('/{sale}/resolve', 'resolve')->whereNumber('sale')->name('resolve');
         Route::post('/{sale}/undo', 'undo')->whereNumber('sale')->name('undo');
     });
-    Route::controller(OfflineController::class)->name('offline.')->group(function (): void {
+    Route::controller(OfflineController::class)->name('offline.')->middleware(RequireOfflineSelling::class)->group(function (): void {
         Route::get('/offline', 'index')->name('index');
         Route::get('/offline/pack', 'priceList')->name('pack');
         Route::post('/offline/sales', 'receive')->name('receive');

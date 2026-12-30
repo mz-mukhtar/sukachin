@@ -73,6 +73,12 @@ export async function markSent(sale) {
 }
 export const removeSale = key => run('queue', 'readwrite', store => store.delete(key));
 
+/** Every price list leaves the phone. Waiting sales are not touched, and a phone that kept nothing gets no storage made. */
+export async function forgetPriceLists() {
+    if (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === 'ethionext')) return;
+    await run('packs', 'readwrite', store => store.clear());
+}
+
 /** The person signed in on this phone. Another person's price list is dropped; their waiting sales are kept. */
 export async function setOwner(key) {
     if (!key || key === owner()) return;

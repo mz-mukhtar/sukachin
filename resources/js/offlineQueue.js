@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { send, uploadPhoto } from './Components/Retail';
+import { offlineSelling } from './offlineSelling';
 import { getPack, markSent, owner, putPack, putSale, removeSale, waiting } from './offlineStore';
 
 export const CHANGED = 'ethionext-queue';
@@ -17,6 +18,7 @@ export async function saveSale(sale) {
 
 /** Fetches this person's prices and stock again, so the phone can sell from them if the internet goes. */
 export async function refreshPack() {
+    if (!offlineSelling()) return;
     try {
         const pack = await send('/shop/offline/pack', undefined, 'GET');
         if (pack.owner === owner()) await keep(pack);
@@ -96,7 +98,7 @@ async function sendAll() {
 
 /** One sender at a time, across every open tab. */
 export async function sendWaiting() {
-    if (busy || !navigator.onLine) return;
+    if (!offlineSelling() || busy || !navigator.onLine) return;
     busy = true;
     try {
         if (navigator.locks) await navigator.locks.request('ethionext-send', { ifAvailable: true }, lock => (lock ? sendAll() : null));
@@ -126,5 +128,6 @@ export function useWaiting() {
         return () => { window.removeEventListener(CHANGED, read); window.removeEventListener('storage', read); };
     }, []);
 
-    return sales;
+    // With selling without internet switched off there is nothing to show or to hold anyone back for.
+    return offlineSelling() ? sales : [];
 }

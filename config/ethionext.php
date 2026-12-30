@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // Selling without internet: the service worker, the price list kept on the phone, and the offline pages.
+    'offline_selling' => (bool) env('OFFLINE_SELLING', false),
     'accounts' => ['reset_ttl_minutes' => 60],
     'otp' => [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 10),

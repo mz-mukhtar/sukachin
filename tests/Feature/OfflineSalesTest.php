@@ -19,6 +19,13 @@ class OfflineSalesTest extends TestCase
 {
     use BuildsPayments, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['ethionext.offline_selling' => true]);
+    }
+
     /** @return array{User, Product, int} an owner, a product with 5 in stock at 100.00, and an open box */
     private function counter(): array
     {

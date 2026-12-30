@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { group } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import scanGate from '../scanGate';
+import { noInternet } from '../offlineSelling';
 import { send } from './Retail';
 import { buttonClass, sellClass } from './ui';
 
@@ -29,7 +30,7 @@ export default function Scan({ lookup = askServer, onItem, onClose, onType, onDo
                 setResult({ item });
                 navigator.vibrate?.(60);
             } catch (error) {
-                if (!stopped) setResult({ error: error.offline ? 'sell.offline' : error.message });
+                if (!stopped) setResult({ error: error.offline ? noInternet() : error.message });
             }
         }
         (async () => {

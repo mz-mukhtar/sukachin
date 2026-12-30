@@ -199,7 +199,7 @@ try {
     await add('Sell tea');
     await waitFor(`document.body.innerText.includes('Try again')`);
     assert.equal(await sellOff(), true);
-    assert.ok((await text()).includes('No connection') && !(await text()).includes('Check the entered values'));
+    assert.ok((await text()).includes('No internet. Try again.') && !(await text()).includes('Check the entered values'));
     await evaluate('window.restore()');
     await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Try again').click()`);
     await settled('741.00');

@@ -302,6 +302,7 @@ class InventoryConcurrencyTest extends TestCase
 
     public function test_saved_sales_arriving_at_the_same_moment_are_each_recorded_once(): void
     {
+        config(['ethionext.offline_selling' => true]);
         $owner = User::factory()->owner()->create();
         $product = $this->stock($owner);
         $this->open($owner, $owner);

@@ -863,7 +863,8 @@
         "label_hidden": "Bitattoonni oomisha kana arguu hin danda’an. Mallattoon kun hojjettoota keetiif ni hojjeta.",
         "subtotal": "Ida’ama gibira duraa",
         "given_back": "Kan deebi’e",
-        "scan_out_of_stock": "Kuusaan dhumeera."
+        "scan_out_of_stock": "Kuusaan dhumeera.",
+        "no_internet": "Interneetiin hin jiru. Irra deebi’ii yaali."
     },
     "unit": {
         "pcs": "lakk.",

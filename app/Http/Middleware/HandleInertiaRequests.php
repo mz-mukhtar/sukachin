@@ -60,7 +60,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             // Whose waiting sales this phone may show and send: only the signed-in shop user's own.
-            'offlineOwner' => $request->user()?->tenant_id ? $request->user()->tenant_id.'-'.$request->user()->id : null,
+            'offlineSelling' => (bool) config('ethionext.offline_selling'),
+            'offlineOwner' => config('ethionext.offline_selling') && $request->user()?->tenant_id ? $request->user()->tenant_id.'-'.$request->user()->id : null,
             'navigation' => function () use ($request): array {
                 $user = $request->user();
                 $links = [];
@@ -97,7 +98,7 @@ class HandleInertiaRequests extends Middleware
                             $navigation[] = ['label' => 'pay.money_out', 'url' => route('shop.money.index')];
                         }
 
-                        if ($user->role === 'owner' || $access->allows($user, 'inventory.shortage')) {
+                        if (config('ethionext.offline_selling') && ($user->role === 'owner' || $access->allows($user, 'inventory.shortage'))) {
                             $navigation[] = ['label' => 'pay.late_sales', 'url' => route('shop.offline.index')];
                         }
 

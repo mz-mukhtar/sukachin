@@ -17,6 +17,13 @@ class TestingFixesTest extends TestCase
 {
     use BuildsPayments, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['ethionext.offline_selling' => true]);
+    }
+
     /** @return array<string, mixed> */
     private function saved(Product $item, string $total = '100.00', array $more = []): array
     {

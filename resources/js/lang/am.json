@@ -863,7 +863,8 @@
         "label_hidden": "ገዢዎች ይህን ምርት ማየት አይችሉም። መለያው ለሠራተኞችዎ ይሠራል።",
         "subtotal": "ከግብር በፊት ድምር",
         "given_back": "የተመለሰ ገንዘብ",
-        "scan_out_of_stock": "አልቋል።"
+        "scan_out_of_stock": "አልቋል።",
+        "no_internet": "ኢንተርኔት የለም። እንደገና ይሞክሩ።"
     },
     "unit": {
         "pcs": "ቁራጭ",

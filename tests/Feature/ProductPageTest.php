@@ -91,6 +91,7 @@ class ProductPageTest extends TestCase
         $this->post('/shop/products/'.$item->id.'/lifecycle', ['archived' => true, 'lock_version' => 1])->assertRedirect();
 
         $this->get('/shop/sales')->assertInertia(fn (Assert $page) => $page->where('catalog.products', []));
+        config(['ethionext.offline_selling' => true]);
         $this->assertSame([], $this->getJson('/shop/offline/pack')->assertOk()->json('products'));
         $this->getJson('/shop/sales/scan?code='.urlencode('https://shop.example'.$public))->assertUnprocessable()->assertJsonPath('message', 'sell.scan_not_for_sale');
         $this->get($public)->assertNotFound();

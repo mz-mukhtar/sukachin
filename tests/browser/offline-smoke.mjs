@@ -18,16 +18,18 @@ await mkdir(`${root}/screenshots`, { recursive: true });
 /** One "phone": its own proxy, so each can lose the internet on its own. */
 async function proxy() {
     const sockets = new Set();
-    let down = false;
+    let down = false, target = server;
     const listener = createServer(client => {
         if (down) return client.destroy();
-        const upstream = connect(Number(server.port), server.hostname);
+        const upstream = connect(Number(target.port), target.hostname);
         for (const socket of [client, upstream]) { sockets.add(socket); socket.on('error', () => {}); socket.on('close', () => { sockets.delete(socket); client.destroy(); upstream.destroy(); }); }
         client.pipe(upstream).pipe(client);
     });
     await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
 
-    return { url: `http://127.0.0.1:${listener.address().port}`, cut: value => { down = value; if (value) sockets.forEach(socket => socket.destroy()); }, close: () => { sockets.forEach(socket => socket.destroy()); listener.close(); } };
+    return { url: `http://127.0.0.1:${listener.address().port}`, cut: value => { down = value; if (value) sockets.forEach(socket => socket.destroy()); },
+        /* The same address, now answered by another server: what a phone sees when the setting changes. */
+        retarget: url => { target = url; sockets.forEach(socket => socket.destroy()); }, close: () => { sockets.forEach(socket => socket.destroy()); listener.close(); } };
 }
 
 async function socket(address) {
@@ -167,7 +169,22 @@ const drained = t => t.run(`(async () => { for (let i = 0; i < 200; i++) {
     if (!left) return true; await new Promise(resolve => setTimeout(resolve, 100)); } throw new Error('sales are still waiting'); })()`);
 const salesOnServer = async t => { await t.go('/shop/sales/history', 'main'); return t.run(`document.querySelectorAll('[data-sale]').length`); };
 
-const one = await phone(), two = await phone();
+/** What the phone holds for selling without internet. */
+const held = t => t.run(`(async () => ({
+    workers: (await navigator.serviceWorker.getRegistrations()).length,
+    files: (await caches.keys()).filter(name => name.startsWith('ethionext')).length,
+    lists: !(await indexedDB.databases()).some(db => db.name === 'ethionext') ? 0 : await new Promise(resolve => { const open = indexedDB.open('ethionext'); open.onsuccess = () => { const count = open.result.transaction('packs').objectStore('packs').count(); count.onsuccess = () => { open.result.close(); resolve(count.result); }; }; }),
+}))()`);
+const nothing = { workers: 0, files: 0, lists: 0 };
+async function emptied(t) {
+    for (let i = 0; i < 100; i++) {
+        if (JSON.stringify(await held(t)) === JSON.stringify(nothing)) return;
+        await pause(100);
+    }
+    assert.deepEqual(await held(t), nothing);
+}
+
+const one = await phone(), two = await phone(), three = await phone(), four = await phone();
 try {
     execFileSync('magick', ['-size', '900x1600', 'xc:#2e7d46', `${root}/offline-payment.jpg`]);
     const owner = await tab(one);
@@ -354,9 +371,81 @@ try {
     assert.ok(!(await seller.text()).includes('Off coffee'));
     passed.push('after signing out the phone shows nobody’s shop');
 
+    // Switched off, as for the launch, on a phone that already has all of it.
+    const off = new URL(process.env.ETHIONEXT_OFF_URL);
+    const upgraded = await tab(three);
+    await login(upgraded, 'offline-owner@example.test', 'Offline-Owner-123');
+    await ready(upgraded);
+    const had = await held(upgraded);
+    assert.ok(had.workers === 1 && had.files === 1 && had.lists === 1, JSON.stringify(had));
+    three.proxy.retarget(off);
+    await upgraded.go('/shop/sales', '[data-product]');
+    await emptied(upgraded);
+    await upgraded.go('/shop/sales', '[data-product]');
+    await pause(1500);
+    assert.deepEqual(await held(upgraded), nothing, 'nothing is put back on the next visit');
+    for (const address of ['/offline-sell', '/shop/offline', '/shop/offline/pack', '/ping']) {
+        assert.equal(await upgraded.run(`fetch(${JSON.stringify(address)}, { headers: { Accept: 'application/json' } }).then(response => response.status)`), 404, address);
+    }
+    assert.equal(await upgraded.run(`document.querySelectorAll('a[href$="/shop/offline"], a[href$="/offline-sell"]').length`), 0);
+    passed.push('switched off: the worker, its files and the price list leave the phone, and the offline pages are gone');
+
+    // Adding the app to the home screen does not depend on the worker.
+    assert.equal(await upgraded.run(`fetch(document.querySelector('link[rel=manifest]').href).then(response => response.ok)`), true);
+    const installable = (await upgraded.page.send('Page.getInstallabilityErrors')).installabilityErrors.map(error => error.errorId).filter(id => id !== 'in-incognito');
+    assert.deepEqual(installable, [], 'can still be added to the home screen');
+    passed.push('switched off: still installable');
+
+    const soldBefore = await salesOnServer(upgraded);
+    await upgraded.go('/shop/sales', '[data-product]');
+    await add(upgraded, 'Off soap'); await upgraded.wait(`document.querySelector('[data-sell]:not([disabled])')`); await upgraded.click('[data-sell]');
+    await upgraded.wait(`document.querySelector('[data-complete]:not([disabled])')`);
+    const refused = async () => {
+        await upgraded.click('[data-complete]');
+        await upgraded.wait(`document.body.innerText.includes('No internet. Try again.') && document.querySelector('[data-complete]:not([disabled])')`);
+        await pause(300);
+        assert.equal(await upgraded.run(`!!document.querySelector('[data-done]')`), false, 'never shown as done');
+        assert.equal(await upgraded.run(`location.pathname`), '/shop/sales');
+        assert.equal(await upgraded.run(`!!document.querySelector('[data-save-on-phone], [data-go-offline], [data-waiting]')`), false);
+        assert.ok(await upgraded.run(`Object.keys(localStorage).some(key => key.startsWith('retail-cart:') && /"rows":\\[\\{|"pending":\\{/.test(localStorage.getItem(key)))`), 'the cart is kept');
+    };
+    await upgraded.signal(false);
+    await refused();
+    await upgraded.screen('no-internet');
+    // Wi-Fi with nothing behind it: the phone believes it is online.
+    await upgraded.page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await refused();
+    await upgraded.signal(true);
+    await upgraded.click('[data-complete]');
+    await upgraded.wait(`document.querySelector('[data-done]')`);
+    await upgraded.click('[data-new-sale]');
+    assert.equal(await salesOnServer(upgraded), soldBefore + 1, 'sold once, after the internet came back');
+    assert.deepEqual(await held(upgraded), nothing);
+    passed.push('switched off: with no internet the sale says so, keeps the cart and is sold once later');
+
+    // Adding an item with no internet says the same, with a way to try again.
+    await upgraded.go('/shop/sales', '[data-product]');
+    await upgraded.signal(false);
+    await add(upgraded, 'Off coffee');
+    await upgraded.wait(`document.body.innerText.includes('No internet. Try again.')`);
+    assert.equal(await upgraded.run(`document.querySelector('[data-sell]').disabled`), true);
+    assert.equal(await upgraded.run(`!!document.querySelector('[data-go-offline]')`), false);
+    await upgraded.signal(true);
+    passed.push('switched off: the Sell screen offers only to try again');
+
+    // A phone that never had it gets nothing.
+    four.proxy.retarget(off);
+    const fresh = await tab(four);
+    await login(fresh, 'offline-cashier@example.test', 'Offline-Cashier-123');
+    await fresh.go('/shop/sales', 'main');
+    await pause(2000);
+    assert.deepEqual(await held(fresh), nothing);
+    assert.equal(await fresh.run(`indexedDB.databases().then(list => list.length)`), 0, 'no storage is made');
+    passed.push('switched off: a new phone keeps nothing');
+
     assert.deepEqual(exceptions, []);
     console.log(JSON.stringify({ passed, javascriptExceptions: exceptions }, null, 2));
 } finally {
-    for (const device of [one, two]) { await browser.send('Target.disposeBrowserContext', { browserContextId: device.context }).catch(() => {}); device.proxy.close(); }
+    for (const device of [one, two, three, four]) { await browser.send('Target.disposeBrowserContext', { browserContextId: device.context }).catch(() => {}); device.proxy.close(); }
     browser.close();
 }

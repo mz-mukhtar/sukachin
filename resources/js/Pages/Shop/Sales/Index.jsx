@@ -13,6 +13,7 @@ import useCart from '../../../hooks/useCart';
 import useQuote, { cartPayload } from '../../../hooks/useQuote';
 import { refreshPack, saveSale, sendWaiting } from '../../../offlineQueue';
 import { getPack, owner } from '../../../offlineStore';
+import { noInternet, offlineSelling } from '../../../offlineSelling';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { trimQuantity } from '../../../quantity';
 
@@ -89,7 +90,9 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     }
     async function complete() {
         if (running.current || (!draft.pending && !quote.token)) return;
-        // With no internet at all, the sale is finished on the screen that can keep it.
+        // With no internet at all, the sale is finished on the screen that can keep it. Where that is switched off,
+        // nothing is sent and the cart stays.
+        if (!navigator.onLine && !offlineSelling()) { setError(noInternet()); return; }
         if (!navigator.onLine && !draft.pending) { window.location.assign('/offline-sell'); return; }
         running.current = true; setBusy(true); setError(''); setUnanswered(false);
         try {
@@ -118,7 +121,9 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
             if (caught.status && caught.status < 500) {
                 setDraft(previous => ({ ...previous, pending: null })); quote.refresh();
             }
-            setError(caught.status ? caught.message : 'retail.uncertain'); requestAnimationFrame(() => alert.current?.focus());
+            // The same sale is asked about again with the same key, so saying only "no internet" cannot sell it twice.
+            setError(caught.status ? caught.message : caught.offline && !offlineSelling() ? noInternet() : 'retail.uncertain');
+            requestAnimationFrame(() => alert.current?.focus());
         } finally { running.current = false; setBusy(false); }
     }
 
@@ -136,11 +141,11 @@ function Selling({ session, scopeKey, canOverride, canCustomers, catalog }) {
     }
 
     const problemMessage = <>
-        {quote.error && <div role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800"><p>{t(quote.error)}</p>
+        {quote.error && <div role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800"><p>{t(quote.error === 'sell.offline' ? noInternet() : quote.error)}</p>
             <button type="button" className={quietClass} onClick={quote.refresh}>{t('sell.retry')}</button></div>}
         {error && <p ref={alert} role="alert" tabIndex={-1} className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t(error)}</p>}
-        {(quote.error === 'sell.offline' || (unanswered && !draft.pending)) && <a data-go-offline className={quietClass + ' w-full'} href="/offline-sell">{t('pay.sell_without_internet')}</a>}
-        {unanswered && draft.pending && <button type="button" data-save-on-phone className={quietClass + ' w-full'} onClick={saveOnPhone}>{t('pay.save_on_phone')}</button>}
+        {offlineSelling() && (quote.error === 'sell.offline' || (unanswered && !draft.pending)) && <a data-go-offline className={quietClass + ' w-full'} href="/offline-sell">{t('pay.sell_without_internet')}</a>}
+        {offlineSelling() && unanswered && draft.pending && <button type="button" data-save-on-phone className={quietClass + ' w-full'} onClick={saveOnPhone}>{t('pay.save_on_phone')}</button>}
     </>;
     const askPanel = askOwner.length > 0 && <div role="alert" data-ask className="rounded-2xl border-3 border-amber-700 bg-amber-100 p-3 text-ink">
         <p className="text-2xl font-extrabold">{t('sell.ask')}</p>

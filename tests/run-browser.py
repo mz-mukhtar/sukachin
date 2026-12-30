@@ -98,6 +98,8 @@ def main():
             "VIEW_COMPILED_PATH": str(root / "storage/framework/views"),
             "ETHIONEXT_BROWSER_FIXTURE": "1",
             "INERTIA_DEVTOOLS_ENABLED": "false",
+            # The launch setting. The offline suite starts a second server with it on.
+            "OFFLINE_SELLING": "false",
         }
         for cache in ["SERVICES", "PACKAGES", "CONFIG", "EVENTS", "ROUTES"]:
             env["APP_" + cache + "_CACHE"] = str(root / "storage/bootstrap" / (cache.lower() + ".php"))
@@ -184,7 +186,21 @@ def main():
                 shutil.rmtree(root / "storage/framework/cache/data")
                 (root / "storage/framework/cache/data").mkdir()
                 subprocess.run(["php", str(base / "tests/fixtures" / f"{name}-browser.php")], cwd=base, env=env, check=True)
-            result = subprocess.run(["node", f"tests/browser/{name}-smoke.mjs"], cwd=base, env=browser_env, capture_output=True, text=True)
+            suite_env = browser_env
+            if name == "offline":
+                # Selling without internet is tested switched on; the main server shows what switching it off does.
+                offline_http = free_port()
+                address = f"http://127.0.0.1:{offline_http}"
+                start(["php", "-d", "variables_order=EGPCS", "-S", f"127.0.0.1:{offline_http}", "-t", str(document_root), str(router)], "server-offline.log",
+                      cwd=document_root, env=http_env | {"OFFLINE_SELLING": "true", "APP_URL": address})
+                for _ in range(100):
+                    try:
+                        with urllib.request.urlopen(address + "/up", timeout=1):
+                            break
+                    except OSError:
+                        time.sleep(0.1)
+                suite_env = browser_env | {"ETHIONEXT_BROWSER_URL": address, "ETHIONEXT_OFF_URL": f"http://127.0.0.1:{http}"}
+            result = subprocess.run(["node", f"tests/browser/{name}-smoke.mjs"], cwd=base, env=suite_env, capture_output=True, text=True)
             output = result.stdout + result.stderr
             (root / f"{name}-result.txt").write_text(output)
             print(output, end="", flush=True)
