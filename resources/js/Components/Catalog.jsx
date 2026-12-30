@@ -20,7 +20,7 @@ export function Input({ name, label, form, type = 'text', multiline = false, chi
             value={form.data[name] ?? ''} onChange={e => form.setData(name, e.target.value)}
             aria-invalid={!!error} aria-describedby={error || hint ? `${id}-help` : undefined} className={`${inputClass} mt-2`} {...props}>{children}</Component>
         {(error || hint) && <p id={`${id}-help`} className={`mt-1 text-sm ${error ? 'text-red-800' : 'text-stone-600'}`}>
-            {t(error ? (error.startsWith('catalogui.') ? error : 'catalogui.invalid') : hint)}</p>}
+            {t(error ? (/^(catalogui|inventory|retail)\.\w+$/.test(error) ? error : 'catalogui.invalid') : hint)}</p>}
     </div>;
 }
 export function Pagination({ links = [] }) {

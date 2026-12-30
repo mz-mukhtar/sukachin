@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AddProductRequest;
 use App\Http\Requests\CatalogRequest;
 use App\Models\Category;
 use App\Models\Product;
@@ -12,6 +13,7 @@ use App\Services\CatalogCsv;
 use App\Services\CatalogPayload;
 use App\Services\CatalogService;
 use App\Services\InventoryQuery;
+use App\Services\ProductIntake;
 use App\Services\ProductMedia;
 use App\Services\PublicDirectoryQuery;
 use App\Support\Exact;
@@ -146,6 +148,14 @@ class CatalogController extends Controller
         return redirect()->route('shop.products.show', $product)->with('status', $this->savedStatus($product));
     }
 
+    public function add(AddProductRequest $request, ProductIntake $intake): RedirectResponse
+    {
+        $result = $intake->add($request->user(), $request->safe()->except(['image', 'operation_key']), $request->file('image'), $request->validated('operation_key'));
+        $product = Product::query()->findOrFail($result['id']);
+
+        return redirect()->route('shop.products.show', $product)->with('status', $this->savedStatus($product));
+    }
+
     public function update(CatalogRequest $request, Product $product, CatalogService $catalog): RedirectResponse
     {
         Gate::authorize('update', $product);
@@ -180,7 +190,9 @@ class CatalogController extends Controller
 
         return Inertia::render('Shop/Products/Form', ['product' => $product ? app(CatalogPayload::class)->product($product, true) : null,
             'categories' => Category::query()->whereNull('archived_at')->orderBy('name')->limit(500)->get(['id', 'name'])->map->only(['id', 'name']),
-            'permissions' => $this->permissions(), 'action' => $product ? route('shop.products.update', $product) : route('shop.products.store'), 'indexUrl' => route('shop.products.index'), 'mediaAvailable' => $media->available()]);
+            'permissions' => $this->permissions(), 'action' => $product ? route('shop.products.update', $product) : route('shop.products.add'), 'indexUrl' => route('shop.products.index'), 'mediaAvailable' => $media->available(),
+            // Whether this person may also say how many are on the shelf and what was paid for them.
+            'canStock' => ! $product && app(ProductIntake::class)->mayReceive(request()->user())]);
     }
 
     /** @return array<string,bool> */

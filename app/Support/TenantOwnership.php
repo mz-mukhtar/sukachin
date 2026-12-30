@@ -41,7 +41,7 @@ class TenantOwnership
         $this->assertOwned($model);
         $model->tenant_id = $this->context->requireId();
         $relations = match (true) {
-            $model instanceof InventoryReceipt => ['supplier_id' => [Supplier::class, false], 'actor_id' => [User::class, false], 'batch_id' => [InventoryBatch::class, true]],
+            $model instanceof InventoryReceipt => ['supplier_id' => [Supplier::class, true], 'actor_id' => [User::class, false], 'batch_id' => [InventoryBatch::class, true]],
             $model instanceof StockMovement => ['product_id' => [Product::class, false], 'batch_item_id' => [InventoryBatchItem::class, false], 'actor_id' => [User::class, false]],
             $model instanceof StockCount => ['actor_id' => [User::class, false], 'reviewer_id' => [User::class, true]],
             $model instanceof StockCountLine => ['stock_count_id' => [StockCount::class, false], 'product_id' => [Product::class, false]],

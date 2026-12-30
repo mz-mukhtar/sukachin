@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\InventoryBatchItem;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Services\InventoryQuery;
+use App\Services\ProductIntake;
 use App\Services\StockCorrectionService;
 use App\Support\Exact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -72,6 +75,30 @@ class InventoryController extends Controller
         return Inertia::render('Shop/Inventory/StockShow', ['product' => ['name' => $product->name, 'sku' => $product->sku, 'unit' => $product->unit],
             'balance' => ['on_hand' => Exact::quantityText($balance['quantity_milli'], $product->unit), 'available' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'quarantined' => Exact::quantityText($balance['quarantined_milli'], $product->unit), 'legacy_pending' => $balance['legacy_pending']],
             'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'correctUrl' => $this->correctUrl($product), 'movementUrl' => route('shop.movements.index', ['product' => $product->id])]);
+    }
+
+    public function restock(Request $request, Product $product, ProductIntake $intake, InventoryQuery $stock): Response
+    {
+        abort_unless($intake->mayReceive($request->user()), 403);
+        abort_unless(! $product->archived_at && in_array($product->unit, ['pcs', 'kg'], true), 409, 'inventory.invalid_product');
+        $balance = $stock->balance($product);
+        abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');
+
+        return Inertia::render('Shop/Products/Stock', ['product' => ['name' => $product->name, 'unit' => $product->unit, 'image_url' => $product->image_path ? route('shop.products.thumb', $product).'?v='.$product->lock_version : null],
+            'current' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'suppliers' => Supplier::query()->whereNull('archived_at')->orderBy('name')->limit(200)->pluck('name'),
+            'action' => route('shop.products.stock.save', $product), 'backUrl' => route('shop.products.show', $product),
+            'fullFormUrl' => route('shop.receipts.create')]);
+    }
+
+    public function saveRestock(Request $request, Product $product, ProductIntake $intake): RedirectResponse
+    {
+        abort_unless($intake->mayReceive($request->user()), 403);
+        $data = $request->validate(['operation_key' => 'required|uuid', 'quantity' => 'required|string|max:20', 'unit_cost' => 'required|string|max:22',
+            'transport' => 'nullable|string|max:20', 'supplier_name' => 'nullable|string|max:255'],
+            ['quantity.*' => 'inventory.invalid_number', 'unit_cost.*' => 'retail.cost_needed']);
+        $intake->restock($request->user(), $product, $data, $data['operation_key']);
+
+        return redirect()->route('shop.products.show', $product)->with('status', 'catalogui.stock_saved');
     }
 
     public function correct(Request $request, Product $product, StockCorrectionService $corrections): Response

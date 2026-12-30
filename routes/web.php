@@ -126,6 +126,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::get('/inventory/{product}', [InventoryController::class, 'show'])->name('inventory.show');
     Route::get('/inventory/{product}/correct', [InventoryController::class, 'correct'])->name('inventory.correct');
     Route::post('/inventory/{product}/correct', [InventoryController::class, 'saveCorrection'])->middleware('throttle:administration.write');
+    Route::get('/products/{product}/stock', [InventoryController::class, 'restock'])->name('products.stock');
+    Route::post('/products/{product}/stock', [InventoryController::class, 'saveRestock'])->name('products.stock.save')->middleware('throttle:administration.write');
     Route::get('/stock-movements', [InventoryController::class, 'movements'])->name('movements.index');
     Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts.index');
     Route::get('/receipts/create', [ReceiptController::class, 'create'])->name('receipts.create');
@@ -151,6 +153,7 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store')->middleware('throttle:administration.write');
+        Route::post('/add', 'add')->name('add')->middleware('throttle:administration.write');
         Route::get('/{product}', 'show')->name('show');
         Route::get('/{product}/label', 'label')->name('label');
         Route::get('/{product}/preview', 'preview')->name('preview');

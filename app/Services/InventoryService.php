@@ -100,41 +100,67 @@ class InventoryService
     public function post(User $actor, int $receiptId, int $version, string $key): InventoryReceipt
     {
         return $this->operation($actor, $key, 'receipt.post', ['receipt_id' => $receiptId, 'version' => $version], function (int $operationId) use ($actor, $receiptId, $version): InventoryReceipt {
-            $receipt = $this->lockedDraft($receiptId, $version);
-            $payload = $receipt->payload_json;
-            $products = $this->validateReferences($payload);
-            $calculated = $this->calculate($payload);
-            $postedAt = now('UTC');
-            $batch = new InventoryBatch;
-            $batch->forceFill(['batch_code' => 'RCPT-'.$receipt->id, 'supplier_id' => $receipt->supplier_id,
-                'received_date' => $payload['received_date'], 'reference_no' => $payload['reference_no'], 'notes' => $payload['notes'],
-                'transport_total' => null, 'labor_total' => null,
-                'transport_total_minor' => intdiv($calculated['transport_cost4'], 100), 'labor_total_minor' => intdiv($calculated['labor_cost4'], 100),
-                'posting_status' => 'posted', 'currency' => 'ETB', 'source_kind' => 'supplier_receipt', 'policy_version' => Exact::POLICY, 'available_at' => $postedAt, 'actor_id' => $actor->id])->save();
-            foreach ($calculated['lines'] as $line) {
-                $balance = $this->stock->balance($products[$line['product_id']], true);
-                abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');
-                Exact::add($balance['quantity_milli'], $line['quantity_milli'], Exact::QUANTITY_MAX);
-                Exact::add($balance['value_cost4'], $line['landed_cost4'], Exact::COST_MAX);
-                $item = new InventoryBatchItem;
-                $values = ['batch_id' => $batch->id, 'product_id' => $line['product_id'], 'unit_snapshot' => $line['unit'], 'stock_status' => $line['stock_status'],
-                    'qty_received' => null, 'qty_remaining' => null, 'qty_received_milli' => $line['quantity_milli'], 'qty_remaining_milli' => $line['quantity_milli'],
-                    'unit_purchase_cost' => null, 'unit_transport_cost' => null, 'unit_labor_cost' => null, 'landed_unit_cost' => null,
-                    'unit_purchase_cost4' => $line['unit_purchase_cost4'], 'landed_unit_cost4' => $line['landed_unit_cost4']];
-                foreach (['purchase', 'transport', 'labor'] as $component) {
-                    $values[$component.'_original_cost4'] = $values[$component.'_remaining_cost4'] = $line[$component.'_cost4'];
-                }
-                $item->forceFill($values)->save();
-                $movement = new StockMovement;
-                $movement->forceFill(['product_id' => $item->product_id, 'batch_item_id' => $item->id, 'operation_id' => $operationId, 'actor_id' => $actor->id,
-                    'reason' => StockMovement::SUPPLIER_RECEIPT, 'quantity_delta_milli' => $line['quantity_milli'], 'purchase_delta_cost4' => $line['purchase_cost4'],
-                    'transport_delta_cost4' => $line['transport_cost4'], 'labor_delta_cost4' => $line['labor_cost4'], 'posted_at' => $postedAt, 'policy_version' => Exact::POLICY])->save();
-                $this->stock->reconcile($item);
-            }
-            $receipt->forceFill(['status' => 'posted', 'batch_id' => $batch->id, 'posted_at' => $postedAt, 'lock_version' => $version + 1])->save();
-
-            return $receipt;
+            return $this->postDraft($actor, $this->lockedDraft($receiptId, $version), $operationId);
         });
+    }
+
+    /**
+     * Stock that has just arrived, in one step: the delivery is written and posted together, with no draft left behind.
+     * `opening` is what a new product already has on the shelf.
+     *
+     * @param  array{product_id: int, unit: string, quantity: string, unit_cost: string, transport: string, supplier_id: ?int, note: ?string}  $arrival
+     */
+    public function receiveNow(User $actor, array $arrival, string $key, bool $opening = false): InventoryReceipt
+    {
+        $payload = ['supplier_id' => $arrival['supplier_id'], 'received_date' => now(OwnerReports::ZONE)->toDateString(), 'reference_no' => null, 'notes' => $arrival['note'],
+            'transport_total' => $arrival['transport'], 'labor_total' => '0', 'lines' => [['product_id' => $arrival['product_id'], 'unit' => $arrival['unit'],
+                'quantity' => $arrival['quantity'], 'unit_purchase_cost' => $arrival['unit_cost'], 'zero_cost_acknowledged' => false, 'stock_status' => 'saleable']]];
+
+        // The date is not part of what was asked, so a retry after midnight is still the same delivery.
+        return $this->operation($actor, $key, 'receipt.quick', [$arrival, $opening], function (int $operationId) use ($actor, $payload, $opening): InventoryReceipt {
+            $receipt = new InventoryReceipt;
+            $receipt->forceFill(['supplier_id' => $payload['supplier_id'], 'actor_id' => $actor->id, 'payload_json' => $payload, 'status' => 'draft', 'lock_version' => 1])->save();
+
+            return $this->postDraft($actor, $receipt, $operationId, $opening);
+        });
+    }
+
+    private function postDraft(User $actor, InventoryReceipt $receipt, int $operationId, bool $opening = false): InventoryReceipt
+    {
+        $payload = $receipt->payload_json;
+        $products = $this->validateReferences($payload);
+        $calculated = $this->calculate($payload);
+        $postedAt = now('UTC');
+        $batch = new InventoryBatch;
+        $batch->forceFill(['batch_code' => 'RCPT-'.$receipt->id, 'supplier_id' => $receipt->supplier_id,
+            'received_date' => $payload['received_date'], 'reference_no' => $payload['reference_no'], 'notes' => $payload['notes'],
+            'transport_total' => null, 'labor_total' => null,
+            'transport_total_minor' => intdiv($calculated['transport_cost4'], 100), 'labor_total_minor' => intdiv($calculated['labor_cost4'], 100),
+            'posting_status' => 'posted', 'currency' => 'ETB', 'source_kind' => $opening ? StockMovement::OPENING_STOCK : StockMovement::SUPPLIER_RECEIPT,
+            'policy_version' => Exact::POLICY, 'available_at' => $postedAt, 'actor_id' => $actor->id])->save();
+        foreach ($calculated['lines'] as $line) {
+            $balance = $this->stock->balance($products[$line['product_id']], true);
+            abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');
+            Exact::add($balance['quantity_milli'], $line['quantity_milli'], Exact::QUANTITY_MAX);
+            Exact::add($balance['value_cost4'], $line['landed_cost4'], Exact::COST_MAX);
+            $item = new InventoryBatchItem;
+            $values = ['batch_id' => $batch->id, 'product_id' => $line['product_id'], 'unit_snapshot' => $line['unit'], 'stock_status' => $line['stock_status'],
+                'qty_received' => null, 'qty_remaining' => null, 'qty_received_milli' => $line['quantity_milli'], 'qty_remaining_milli' => $line['quantity_milli'],
+                'unit_purchase_cost' => null, 'unit_transport_cost' => null, 'unit_labor_cost' => null, 'landed_unit_cost' => null,
+                'unit_purchase_cost4' => $line['unit_purchase_cost4'], 'landed_unit_cost4' => $line['landed_unit_cost4']];
+            foreach (['purchase', 'transport', 'labor'] as $component) {
+                $values[$component.'_original_cost4'] = $values[$component.'_remaining_cost4'] = $line[$component.'_cost4'];
+            }
+            $item->forceFill($values)->save();
+            $movement = new StockMovement;
+            $movement->forceFill(['product_id' => $item->product_id, 'batch_item_id' => $item->id, 'operation_id' => $operationId, 'actor_id' => $actor->id,
+                'reason' => $opening ? StockMovement::OPENING_STOCK : StockMovement::SUPPLIER_RECEIPT, 'quantity_delta_milli' => $line['quantity_milli'], 'purchase_delta_cost4' => $line['purchase_cost4'],
+                'transport_delta_cost4' => $line['transport_cost4'], 'labor_delta_cost4' => $line['labor_cost4'], 'posted_at' => $postedAt, 'policy_version' => Exact::POLICY])->save();
+            $this->stock->reconcile($item);
+        }
+        $receipt->forceFill(['status' => 'posted', 'batch_id' => $batch->id, 'posted_at' => $postedAt, 'lock_version' => $receipt->lock_version + 1])->save();
+
+        return $receipt;
     }
 
     /** @param array<string,mixed> $payload @param Closure(int):InventoryReceipt $callback */
@@ -194,7 +220,8 @@ class InventoryService
     /** @param array<string,mixed> $payload @return \Illuminate\Support\Collection<int,Product> */
     private function validateReferences(array $payload): Collection
     {
-        if (! Supplier::query()->whereNull('archived_at')->whereKey($payload['supplier_id'])->lockForUpdate()->exists()) {
+        // The full delivery form always names a supplier; new stock added in one step may not.
+        if ($payload['supplier_id'] !== null && ! Supplier::query()->whereNull('archived_at')->whereKey($payload['supplier_id'])->lockForUpdate()->exists()) {
             throw ValidationException::withMessages(['supplier_id' => 'inventory.invalid_supplier']);
         }
         $products = Product::query()->whereIn('id', array_column($payload['lines'], 'product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');

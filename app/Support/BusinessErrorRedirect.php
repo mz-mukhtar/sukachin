@@ -72,7 +72,8 @@ class BusinessErrorRedirect
     private function shopTarget(Request $request): ?array
     {
         return match ($request->route()->getName()) {
-            'shop.products.publication', 'shop.products.update', 'shop.products.image.store', 'shop.products.image.delete' => ['shop.products.show', ['catalog.view'], 'product', Product::class],
+            'shop.products.publication', 'shop.products.update', 'shop.products.image.store', 'shop.products.image.delete', 'shop.products.stock.save' => ['shop.products.show', ['catalog.view'], 'product', Product::class],
+            'shop.products.add' => ['shop.products.create', ['catalog.manage'], null, null],
             'shop.receipts.store' => ['shop.receipts.create', ['inventory.receive', 'costs.view'], null, null],
             'shop.receipts.post', 'shop.receipts.update', 'shop.receipts.cancel', 'shop.receipts.edit' => ['shop.receipts.show', ['inventory.view', 'costs.view'], 'receipt', InventoryReceipt::class],
             'shop.receipts.create', 'shop.receipts.show' => ['shop.receipts.index', ['inventory.view', 'costs.view'], null, null],

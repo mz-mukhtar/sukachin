@@ -27,7 +27,7 @@ class ReceiptController extends Controller
 
         return Inertia::render('Shop/Inventory/Receipts', [
             'receipts' => InventoryReceipt::query()->with('supplier:id,name')->latest('id')->paginate(20)->through(fn (InventoryReceipt $receipt): array => [
-                'id' => $receipt->id, 'supplier' => $receipt->supplier->name, 'status' => $receipt->status, 'reference' => $receipt->payload_json['reference_no'], 'url' => route('shop.receipts.show', $receipt),
+                'id' => $receipt->id, 'supplier' => $receipt->supplier?->name, 'status' => $receipt->status, 'reference' => $receipt->payload_json['reference_no'], 'url' => route('shop.receipts.show', $receipt),
             ]), 'createUrl' => Gate::allows('inventory.receive') ? route('shop.receipts.create') : null,
         ]);
     }
@@ -121,7 +121,7 @@ class ReceiptController extends Controller
             }
         }
         $products = Product::query()->whereIn('id', array_column($calculated['lines'], 'product_id'))->get(['id', 'name', 'unit', 'archived_at'])->keyBy('id');
-        $invalidSelection = (bool) $receipt->supplier->archived_at;
+        $invalidSelection = (bool) $receipt->supplier?->archived_at;
         $lines = [];
         foreach ($calculated['lines'] as $line) {
             $product = $products->get($line['product_id']);
@@ -132,7 +132,7 @@ class ReceiptController extends Controller
         }
 
         return Inertia::render('Shop/Inventory/ReceiptShow', ['receipt' => [
-            'id' => $receipt->id, 'status' => $receipt->status, 'supplier' => $receipt->supplier->name, 'reference' => $receipt->payload_json['reference_no'],
+            'id' => $receipt->id, 'status' => $receipt->status, 'supplier' => $receipt->supplier?->name, 'reference' => $receipt->payload_json['reference_no'],
             'received_date' => $receipt->payload_json['received_date'], 'notes' => $receipt->payload_json['notes'], 'lines' => $lines,
             'purchase' => Exact::format($calculated['purchase_cost4'], 4), 'transport' => Exact::format($calculated['transport_cost4'], 4),
             'labor' => Exact::format($calculated['labor_cost4'], 4), 'landed' => Exact::format($calculated['landed_cost4'], 4),
