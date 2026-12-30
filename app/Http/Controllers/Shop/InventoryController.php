@@ -85,7 +85,7 @@ class InventoryController extends Controller
         abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');
 
         return Inertia::render('Shop/Products/Stock', ['product' => ['name' => $product->name, 'unit' => $product->unit, 'image_url' => $product->image_path ? route('shop.products.thumb', $product).'?v='.$product->lock_version : null],
-            'current' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'suppliers' => Supplier::query()->whereNull('archived_at')->orderBy('name')->limit(200)->pluck('name'),
+            'current' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'suppliers' => Gate::allows('suppliers.view') ? Supplier::query()->whereNull('archived_at')->orderBy('name')->limit(200)->pluck('name') : [],
             'action' => route('shop.products.stock.save', $product), 'backUrl' => route('shop.products.show', $product),
             'fullFormUrl' => route('shop.receipts.create')]);
     }

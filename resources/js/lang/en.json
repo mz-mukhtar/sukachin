@@ -572,7 +572,7 @@
         "plan_blocked": "The shop’s plan does not currently allow access. Ask the platform administrator to check the assignment.",
         "read_only": "The plan has expired. You can look up records. Ask the platform administrator to renew the plan before making changes.",
         "denied": "Ask the shop owner or platform administrator to review your workspace access.",
-        "first_product": "Start with a name and price. You can add a photo and review the listing before customers see it.",
+        "first_product": "Start with a name, a price and a photo.",
         "check_stock": "Check stock",
         "catalog_read": "Your role can look up records. Ask a shop owner or manager to add products.",
         "marked": "Marked for publishing",

@@ -41,7 +41,7 @@ export default function ShareBox({ shop, product, sharing, described = false, pr
     const [note, setNote] = useState(null), [shown, setShown] = useState(null), [held, setHeld] = useState(false);
     const qr = useRef(null);
     const inside = insideAnotherApp();
-    const price = priceOn ? group(String(product.price).replace(/\.00$/, '')) + ' ETB' + (product.unit === 'kg' ? ' / ' + unitName(t, 'kg') : '') : null;
+    const price = priceOn && product.price !== null ? group(String(product.price).replace(/\.00$/, '')) + ' ETB' + (product.unit === 'kg' ? ' / ' + unitName(t, 'kg') : '') : null;
     const description = described && product.description ? Array.from(product.description.replace(/\s+/g, ' ').trim()).slice(0, 160).join('') : null;
     const message = [product.name, price, description, shop.name, shop.phone, sharing.link].filter(Boolean).join('\n');
     const key = [product.name, price, shop.name, shop.address, shop.phone, sharing.link, ...sharing.pictures].join('|');

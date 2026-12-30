@@ -47,10 +47,11 @@ class HomeController extends Controller
     private function preview(array $data, array $sharing): array
     {
         [$whole, $cents] = array_pad(explode('.', (string) $data['product']['price']), 2, '00');
-        $price = preg_replace('/\B(?=(\d{3})+$)/', ',', $whole).($cents === '00' ? '' : '.'.$cents).' ETB';
+        $price = $data['product']['price'] === null ? null
+            : preg_replace('/\B(?=(\d{3})+$)/', ',', $whole).($cents === '00' ? '' : '.'.$cents).' ETB'.($data['product']['unit'] === 'kg' ? ' / kg' : '');
         $picture = $sharing['pictures'][0] ?? null;
 
-        return ['title' => $data['product']['name'].' · '.$price.($data['product']['unit'] === 'kg' ? ' / kg' : ''),
+        return ['title' => implode(' · ', array_filter([$data['product']['name'], $price])),
             'description' => implode(' · ', array_filter([$data['shop']['name'], $data['shop']['address']])),
             'url' => $sharing['link'], 'amount' => (string) $data['product']['price'],
             // A path on this site is completed with the same origin as the shared link.

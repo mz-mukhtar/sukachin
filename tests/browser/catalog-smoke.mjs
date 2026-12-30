@@ -136,10 +136,13 @@ try {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await waitFor('!document.querySelector("#portal-drawer").open');
     assert.equal(await evaluate('document.activeElement.getAttribute("aria-controls")'), 'portal-drawer');
-    await click('main a[href$="/products/create"]'); await waitFor('document.querySelector("[name=sku]")');
+    await click('main a[href$="/products/create"]'); await waitFor('document.querySelector("[data-save]")');
     await screen('Create product');
     assert.equal(await evaluate('document.querySelector("[name=selling_price]").value'), '');
     await fill('[name=name]', 'Browser Catalog Product'); await fill('[name=sku]', 'BROWSER-SKU');
+    await attach('[name=image]', `${root}/test-image.png`); await waitFor('document.querySelector("[data-photo] img")');
+    // New products are shown to buyers unless switched off; this one is published later, from its preview.
+    await click('[name=is_published_publicly]');
     await click('summary'); await fill('[name=barcode]', 'BAD CODE'); await click('summary');
     await fill('[name=selling_price]', '-1'); await submit();
     await waitFor('document.activeElement.name === "selling_price" && document.querySelector("details").open');
@@ -148,9 +151,8 @@ try {
     assert.equal(await evaluate('document.querySelector("[name=barcode]").value'), 'BAD CODE');
     await screen('Invalid price');
     await fill('[name=barcode]', 'BROWSER-BARCODE'); await fill('[name=selling_price]', '89.25'); await submit();
-    await waitFor('document.querySelector("[name=image]") && !document.querySelector("[name=sku]")');
+    await waitFor('document.querySelector("[data-history]") && !document.querySelector("[name=sku]")');
     const productPath = await evaluate('location.pathname'); await screen('Product detail');
-    await attach('[name=image]', `${root}/test-image.png`); await waitFor('document.querySelector("form:has([name=image]) button:not([type=button])")'); await submit('form:has([name=image])');
     await waitFor('document.querySelector("main img")?.naturalWidth === 2');
     async function publication(button, status) {
         await click('main a[href$="/preview"]');
@@ -161,55 +163,55 @@ try {
         await waitFor(`location.pathname === ${JSON.stringify(productPath)} && document.querySelector('main').innerText.includes(${JSON.stringify(status)})`);
     }
     assert.equal(await customerSees('Browser Catalog Product'), false);
-    await publication('Publish', 'Published to the directory');
+    await publication('Publish', 'Buyers can see it');
     await screen('Published');
     assert.equal(await customerSees('Browser Catalog Product'), true);
     let printedUrl;
+    async function narrow() {
+        await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 800, deviceScaleFactor: 1, mobile: true });
+        assert.ok(await evaluate('document.documentElement.scrollWidth <= 320'), 'fits the narrowest phone');
+        await send('Emulation.clearDeviceMetricsOverride');
+    }
     if (process.env.ETHIONEXT_LABEL_ORIGIN) {
         await click('main a[href$="/label"]');
         await waitFor('document.querySelector("article svg")');
         const fallback = await evaluate('document.querySelector("article p:last-child").textContent');
         assert.equal(new URL(fallback).origin, process.env.ETHIONEXT_LABEL_ORIGIN);
+        await narrow();
+        await click('[data-stickers]'); await waitFor('document.querySelector("[data-print]:not([disabled])")');
+        await narrow();
         const pdf = await send('Page.printToPDF', { printBackground: true, displayHeaderFooter: false, preferCSSPageSize: true, scale: 1 });
-        const prefix = root + '/screenshots/shelf-label';
+        const prefix = root + '/screenshots/stickers';
         await writeFile(prefix + '.pdf', Buffer.from(pdf.data, 'base64'));
         const pageInfo = execFileSync('pdfinfo', [prefix + '.pdf'], { encoding: 'utf8' });
         assert.match(pageInfo, /Pages:\s+1\b/);
         assert.match(pageInfo, /Page size:.*A4/);
-        const labelWidth = await evaluate('document.querySelector("article").getBoundingClientRect().width');
-        assert.ok(Math.abs(labelWidth - 62 * 96 / 25.4) < 1);
         execFileSync('pdftoppm', ['-r', '200', '-png', prefix + '.pdf', prefix]);
-        printedUrl = execFileSync('zbarimg', ['--quiet', '--raw', prefix + '-1.png'], { encoding: 'utf8' }).trim();
-        assert.equal(printedUrl, fallback);
-        await send('Emulation.setEmulatedMedia', {media:'print'});
-        const dimensions = await evaluate(`(() => {
-            const label=document.querySelector('article'), qr=label.querySelector('svg');
-            label.querySelector('h1').textContent='በአዲስአበባ '+ 'የተጠበሰቡና'.repeat(18);
-            label.querySelector('p').textContent='Buna '+ 'Gabaakofii'.repeat(13);
-            return {fits:label.scrollWidth<=label.clientWidth, controls:getComputedStyle(document.querySelector('header')).display, qr:qr.getBoundingClientRect().width};
-        })()`);
-        assert.ok(dimensions.fits && dimensions.controls==='none' && Math.abs(dimensions.qr-34*96/25.4)<1);
-        const stress = await send('Page.printToPDF', {preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
-        await writeFile(prefix+'-long.pdf',Buffer.from(stress.data,'base64'));
-        assert.match(execFileSync('pdfinfo',[prefix+'-long.pdf'],{encoding:'utf8'}),/Pages:\s+1\b/);
-        await send('Emulation.setEmulatedMedia', {media:''});
+        const codes = execFileSync('zbarimg', ['--quiet', '--raw', prefix + '-1.png'], { encoding: 'utf8' }).trim().split('\n');
+        printedUrl = codes[0];
+        assert.equal(codes.length, 24);
+        assert.ok(codes.every(code => code === fallback));
+        await click('[data-paper=roll]');
+        const roll = await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
+        await writeFile(prefix + '-roll.pdf', Buffer.from(roll.data, 'base64'));
+        assert.match(execFileSync('pdfinfo', [prefix + '-roll.pdf'], { encoding: 'utf8' }), /Pages:\s+24\b/);
         assert.ok(await customerSees('Browser Catalog Product', printedUrl, '89.25'));
-        await navigate(productPath, '[name=image]');
+        await navigate(productPath, '[data-history]');
     }
     async function toggleShopListing() {
         await navigate('/shop/settings', '[name=is_public_in_directory]');
         await click('[name=is_public_in_directory]'); await submit('main form');
         await waitFor('document.querySelector("main [role=status]")');
-        await navigate(productPath, '[name=image]');
+        await navigate(productPath, '[data-history]');
     }
     await toggleShopListing();
-    assert.equal(await evaluate('document.querySelector("main").innerText.includes("Marked for publishing · Shop is hidden")'), true);
+    assert.equal(await evaluate('document.querySelector("main").innerText.includes("Customers cannot see this shop")'), true);
     assert.equal(await customerSees('Browser Catalog Product'), false);
     await toggleShopListing();
-    await publication('Unpublish', 'Unpublished');
+    await publication('Unpublish', 'Only your shop can see it');
     if (printedUrl) assert.equal((await fetch(printedUrl)).status, 404);
     assert.equal(await customerSees('Browser Catalog Product'), false);
-    await publication('Publish', 'Published to the directory');
+    await publication('Publish', 'Buyers can see it');
     if (printedUrl) assert.equal((await fetch(printedUrl)).status, 200);
     await navigate('/shop/categories', 'main h1'); await screen('Categories');
     await click('main section > button'); await waitFor('document.querySelector("dialog[open] [name=name]")');
@@ -220,7 +222,7 @@ try {
     await navigate('/shop/suppliers', 'main h1'); await screen('Suppliers');
     await click('main section > button'); await waitFor('document.querySelector("dialog[open] [name=name]")');
     await fill('dialog[open] [name=name]', 'Browser Supplier'); await fill('dialog[open] [name=email]', 'supplier-ui@example.test'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Supplier")');
-    await navigate(`${productPath}/edit`, '[name=sku]'); await screen('Edit product'); await fill('[name=name]', 'Browser Catalog Product Updated'); await fill('[name=selling_price]', '93.75'); await submit(); await waitFor('!document.querySelector("[name=sku]") && document.body.innerText.includes("Browser Catalog Product Updated")');
+    await navigate(`${productPath}/edit`, '[name=sku]'); await screen('Edit product'); await fill('[name=name]', 'Browser Catalog Product Updated'); await fill('[name=selling_price]', '93.75'); await submit('form:has([name=selling_price])'); await waitFor('!document.querySelector("[name=sku]") && document.body.innerText.includes("Browser Catalog Product Updated")');
     assert.equal(await customerSees('Browser Catalog Product Updated'), true);
     if (printedUrl) assert.ok(await customerSees('Browser Catalog Product Updated', printedUrl, '93.75'));
     await navigate('/shop/products', 'table'); await screen('Product list'); await fill('[name=search]', 'BROWSER-SKU'); await submit(); await waitFor('location.search.includes("search=BROWSER-SKU")'); assert.equal(await evaluate('document.querySelectorAll("tbody tr").length'), 1);
@@ -228,11 +230,11 @@ try {
     await writeFile(`${root}/catalog-ui.csv`, 'sku,barcode,category_slug,name,description,unit,selling_price\nBROWSER-CSV,,,Browser CSV Product,Metadata only,pcs,12.34\n');
     await attach('[name=file]', `${root}/catalog-ui.csv`); await submit(); await waitFor('document.querySelector("[name=confirm]")'); await screen('CSV preview'); await click('[name=confirm]'); await submit('main section section form'); await waitFor('document.body.innerText.includes("Import completed.")');
     assert.equal(await api(`/shop/products/${fixture.foreign_product_id}`), 404);
-    await navigate(productPath, '[name=image]');
-    await evaluate(`Array.from(document.querySelectorAll('main button')).find(b=>b.innerText==='Archive').click()`); await waitFor('document.querySelector("dialog[open]")'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && !document.querySelector("[name=image]")');
+    await navigate(productPath, '[data-history]');
+    await click('[data-lifecycle]'); await waitFor('document.querySelector("dialog[open]")'); await screen('Stop selling'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.querySelector("main").innerText.includes("Not for sale now")');
     assert.equal(await customerSees('Browser Catalog Product Updated'), false);
     await navigate('/', '#directory'); assert.equal(await evaluate('document.querySelector("#directory").innerText.includes("Browser Catalog Product Updated")'), false);
-    await navigate(productPath, 'main h1'); await evaluate(`Array.from(document.querySelectorAll('main button')).find(b=>b.innerText==='Restore').click()`); await waitFor('document.querySelector("dialog[open]")'); await submit('dialog[open] form'); await waitFor('document.querySelector("[name=image]")');
+    await navigate(productPath, 'main h1'); await click('[data-lifecycle]'); await waitFor('document.querySelector("dialog[open]")'); await submit('dialog[open] form'); await waitFor('document.querySelector("main [role=switch]")');
     await click('[aria-controls=portal-drawer]'); await click('dialog[open] nav button'); await waitFor('location.pathname==="/"');
     await login('catalog-cashier@example.test', 'Catalog-Cashier-123'); await navigate('/shop/products', 'table'); await screen('Cashier catalog');
     assert.equal(await api('/shop/suppliers'), 403); assert.equal(await api('/shop/products/create'), 403); assert.equal(await api('/shop/catalog-imports'), 403);
@@ -242,7 +244,7 @@ try {
     await mkdir(`${root}/screenshots`, { recursive: true });
     const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(`${root}/screenshots/catalog-cashier.png`, Buffer.from(shot.data, 'base64'));
-    console.log(JSON.stringify({ screens, printedLabel: printedUrl ? 'PDF decoded and same HTTPS URL opened anonymously before and after rename and price change' : 'optional print tools not selected', widths: [320, 360, 390, 768, 1440], languages: ['en', 'am', 'om'], mobileDrawer: 'focus and Escape verified', catalog: 'verified owner opened a new shop, corrected price and barcode, uploaded a photo, previewed, published, edited, archived and restored', anonymousDirectory: 'draft hidden, published visible, hidden shop absent, unpublished absent, archived absent', media: 'uploaded, decoded and rendered', csv: 'previewed and committed', tenantDenial: 404, cashierRestrictions: 403, javascriptExceptions: exceptions }, null, 2));
+    console.log(JSON.stringify({ screens, printedLabel: printedUrl ? 'PDF decoded and same HTTPS URL opened anonymously before and after rename and price change' : 'optional print tools not selected', widths: [320, 360, 390, 768, 1440], languages: ['en', 'am', 'om'], mobileDrawer: 'focus and Escape verified', catalog: 'verified owner opened a new shop, added a product with a photo after correcting price and barcode, previewed, published, edited, stopped and sold it again', anonymousDirectory: 'draft hidden, published visible, hidden shop absent, unpublished absent, archived absent', media: 'uploaded, decoded and rendered', csv: 'previewed and committed', tenantDenial: 404, cashierRestrictions: 403, javascriptExceptions: exceptions }, null, 2));
 } catch (error) {
     console.error(JSON.stringify({ failed: error.message, exceptions, alerts: await evaluate('Array.from(document.querySelectorAll("[role=alert]")).map(e=>e.innerText)') }));
     throw error;

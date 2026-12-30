@@ -200,12 +200,15 @@ try {
     await login('cash-owner@example.test','Retail-Owner-123');
     const counter=JSON.parse(await readFile(root+'/cash-fixture.json','utf8'));
     if (process.env.ETHIONEXT_LABEL_ORIGIN) {
-        await navigate('/shop/products/'+counter.product+'/label','article svg');
+        await navigate('/shop/products/stickers?product='+counter.product,'[data-print]:not([disabled])');
         const {data}=await send('Page.printToPDF',{printBackground:true,displayHeaderFooter:false,preferCSSPageSize:true,scale:1});
         const file=root+'/screenshots/counter-label';
         await writeFile(file+'.pdf',Buffer.from(data,'base64'));
         execFileSync('pdftoppm',['-r','200','-png',file+'.pdf',file]);
-        const destination=execFileSync('zbarimg',['--quiet','--raw',file+'-1.png'],{encoding:'utf8'}).trim();
+        const codes=execFileSync('zbarimg',['--quiet','--raw',file+'-1.png'],{encoding:'utf8'}).trim().split('\n');
+        assert.equal(codes.length,24,'a full sheet of stickers');
+        const destination=codes[0];
+        assert.ok(codes.every(code=>code===destination));
         assert.equal(destination,process.env.ETHIONEXT_LABEL_ORIGIN+'/shops/'+counter.tenant+'/products/'+counter.product);
         const anonymous=await fetch(destination);
         assert.equal(anonymous.status,200);

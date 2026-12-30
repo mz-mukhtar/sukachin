@@ -126,7 +126,7 @@ try {
     execFileSync('magick', ['-size', '100x100', 'xc:none', `PNG32:${root}/clear.png`]);
     await writeFile(`${root}/broken.jpg`, 'this is not a picture');
     const upload = async file => {
-        await navigate(`/shop/products/${info.product}`, '[name=image]');
+        await navigate(`/shop/products/${info.product}/edit`, '[name=image]');
         await attach('[name=image]', file);
         await waitFor(`document.querySelector('form:has([name=image]) button:not([type=button])')`);
         const before = await evaluate(`document.querySelector('main img')?.src || ''`);
@@ -144,7 +144,7 @@ try {
     picture = await stored();
     assert.ok(picture.top.every(channel => channel > 250), 'transparent areas become white');
     passed.push('transparent areas are white');
-    await navigate(`/shop/products/${info.product}`, '[name=image]');
+    await navigate(`/shop/products/${info.product}/edit`, '[name=image]');
     await attach('[name=image]', `${root}/broken.jpg`);
     await waitFor(`document.body.innerText.includes('cannot read that file')`);
     assert.equal(await evaluate(`!!document.querySelector('form:has([name=image]) button:not([type=button])')`), false);
@@ -155,7 +155,7 @@ try {
     await navigate('/shop/sales', 'main');
     const session = await evaluate(`JSON.parse(document.querySelector('script[data-page]').textContent).props.session`);
     await navigate(`/shop/products/${info.product}`, 'main h2');
-    await clickText('Correct stock');
+    await click('[data-correct]');
     await waitFor(`document.querySelector('[name=count]')`);
     await evaluate(`(async()=>{const post=async(path,body)=>{const response=await fetch(path,{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN=')).slice(11))},body:JSON.stringify(body)});if(!response.ok)throw new Error(path+' '+response.status);return response.json();};const cart={session:${session},lines:[{product_id:${info.product},quantity:'1',unit:'pcs',below_cost:true}]};const quote=await post('/shop/sales/quote',cart);await post('/shop/sales/checkout',{...cart,token:quote.token,tender:'100',operation_key:crypto.randomUUID()});})()`);
     const answer = async count => {
