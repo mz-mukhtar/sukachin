@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\PublicDirectoryQuery;
 use App\Services\ShopAdministration;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -29,6 +30,30 @@ class HomeController extends Controller
             return Inertia::render('Directory/Unavailable')->toResponse($request)->setStatusCode(404);
         }
 
-        return Inertia::render('Directory/Catalog', $data);
+        if ($item === null) {
+            return Inertia::render('Directory/Catalog', $data);
+        }
+        $sharing = $directory->sharing($shop, $data['product']);
+
+        // Telegram and Facebook read the page without running it, so the title, price and photo are written into the HTML.
+        return Inertia::render('Directory/Catalog', $data + ['sharing' => $sharing])->withViewData(['preview' => $this->preview($data, $sharing)]);
+    }
+
+    /**
+     * @param  array{shop: array<string, mixed>, product: array<string, mixed>}  $data
+     * @param  array{link: string, pictures: list<string>}  $sharing
+     * @return array{title: string, description: string, url: string, amount: string, image: ?string}
+     */
+    private function preview(array $data, array $sharing): array
+    {
+        [$whole, $cents] = array_pad(explode('.', (string) $data['product']['price']), 2, '00');
+        $price = preg_replace('/\B(?=(\d{3})+$)/', ',', $whole).($cents === '00' ? '' : '.'.$cents).' ETB';
+        $picture = $sharing['pictures'][0] ?? null;
+
+        return ['title' => $data['product']['name'].' · '.$price.($data['product']['unit'] === 'kg' ? ' / kg' : ''),
+            'description' => implode(' · ', array_filter([$data['shop']['name'], $data['shop']['address']])),
+            'url' => $sharing['link'], 'amount' => (string) $data['product']['price'],
+            // A path on this site is completed with the same origin as the shared link.
+            'image' => $picture !== null && str_starts_with($picture, '/') ? Str::before($sharing['link'], '/shops/').$picture : $picture];
     }
 }

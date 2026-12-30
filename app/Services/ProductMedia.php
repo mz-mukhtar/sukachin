@@ -64,20 +64,31 @@ class ProductMedia
      */
     public function thumbnail(Product $product): ?string
     {
+        return $this->copy($product, 'thumbs', 320);
+    }
+
+    /** The JPEG sent with a shared product: small enough for mobile data, large enough for a link preview. */
+    public function shareCopy(Product $product): ?string
+    {
+        return $this->copy($product, 'shares', 1080);
+    }
+
+    private function copy(Product $product, string $folder, int $longestSide): ?string
+    {
         $tenant = (int) $product->tenant_id;
         $source = $product->image_path;
         $disk = Storage::disk('local');
         if (! $this->ownedPath($source, $tenant)) {
             return null;
         }
-        $thumbnail = $this->thumbnailPath($source);
-        if ($disk->exists($thumbnail)) {
-            return $thumbnail;
+        $copy = $this->copyPath($source, $folder);
+        if ($disk->exists($copy)) {
+            return $copy;
         }
         if (! $this->available() || ! $disk->exists($source)) {
             return null;
         }
-        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', 'png:-', '-resize', '320x320>', '-background', 'white', '-flatten', '-strip', '-quality', '78', 'jpeg:-']);
+        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', 'png:-', '-resize', $longestSide.'x'.$longestSide.'>', '-background', 'white', '-flatten', '-strip', '-quality', '78', 'jpeg:-']);
         $process->setInput($disk->get($source));
         $process->setTimeout(10);
         try {
@@ -85,14 +96,14 @@ class ProductMedia
         } catch (Throwable) {
             return null;
         }
-        $temporary = $thumbnail.'.'.Str::uuid().'.tmp';
+        $temporary = $copy.'.'.Str::uuid().'.tmp';
 
-        return $disk->put($temporary, $process->getOutput()) && $disk->move($temporary, $thumbnail) ? $thumbnail : null;
+        return $disk->put($temporary, $process->getOutput()) && $disk->move($temporary, $copy) ? $copy : null;
     }
 
-    private function thumbnailPath(string $path): string
+    private function copyPath(string $path, string $folder): string
     {
-        return str_replace(['/products/', '.png'], ['/thumbs/', '.jpg'], $path);
+        return str_replace(['/products/', '.png'], ['/'.$folder.'/', '.jpg'], $path);
     }
 
     public function ownedPath(?string $path, int $tenantId): bool
@@ -104,7 +115,7 @@ class ProductMedia
     {
         if ($this->ownedPath($path, $tenantId) && ! DB::table('products')->where('tenant_id', $tenantId)->where('image_path', $path)->exists()) {
             try {
-                Storage::disk('local')->delete([$path, $this->thumbnailPath($path)]);
+                Storage::disk('local')->delete([$path, $this->copyPath($path, 'thumbs'), $this->copyPath($path, 'shares')]);
             } catch (Throwable) {
                 // Cleanup is best-effort after commit; a retained orphan must not roll back a successful edit.
             }

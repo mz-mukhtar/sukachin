@@ -29,6 +29,7 @@ Route::get('/offline-sell', fn () => view('app', ['page' => ['component' => 'Off
 // Proof that the server itself answers, not just the phone's Wi-Fi. No session: it is asked often.
 Route::get('/ping', fn () => response()->noContent())->withoutMiddleware('web')->name('ping');
 Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'])->whereNumber('id')->name('public.product-image');
+Route::get('/media/products/{id}/share.jpg', [ProductMediaController::class, 'publicShareImage'])->whereNumber('id')->name('public.product-share-image');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 

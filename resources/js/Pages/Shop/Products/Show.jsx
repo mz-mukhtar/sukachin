@@ -1,7 +1,9 @@
 import { Link, useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Errors, ProductPicture } from '../../../Components/Catalog';
 import ProductHistory from '../../../Components/ProductHistory';
+import ShareBox from '../../../Components/ShareBox';
 import StopSelling from '../../../Components/StopSelling';
 import Switch from '../../../Components/Switch';
 import { group, unitName } from '../../../format';
@@ -14,9 +16,13 @@ function Action({ href, title, detail, ...props }) {
     </Link>;
 }
 
-export default function Show({ product, listing, permissions, stock, stockUrl, correctUrl, history, indexUrl }) {
+export default function Show({ product, listing, permissions, stock, stockUrl, correctUrl, history, share, indexUrl }) {
     const { t } = useTranslation();
     const publication = useForm({});
+    // Arriving from the list's "Share": show the button, not wherever the list had been scrolled to.
+    useEffect(() => {
+        if (location.hash === '#share') requestAnimationFrame(() => document.getElementById('share')?.scrollIntoView());
+    }, [product.id]);
     const visible = !product.archived && listing.published && !listing.blocker;
     function show(published) {
         publication.transform(() => ({ published, lock_version: product.lock_version }));
@@ -24,6 +30,9 @@ export default function Show({ product, listing, permissions, stock, stockUrl, c
     }
     const state = product.archived ? 'product.not_for_sale' : visible ? 'product.buyers_see' : 'product.only_shop';
     const price = group(product.selling_price.replace(/\.00$/, ''));
+
+    const why = product.archived ? 'share.why_stopped' : !listing.published ? 'share.why_hidden' : listing.blocker ? 'owner.' + listing.blocker : 'share.why_hidden';
+    const publish = !product.archived && listing.action;
 
     return <AccountLayout title="catalogui.product_details">
         <div className="space-y-5">
@@ -39,7 +48,7 @@ export default function Show({ product, listing, permissions, stock, stockUrl, c
             </section>
 
             <section className="divide-y divide-line">
-                {!product.archived && listing.action && <div className="py-1">
+                {publish && <div className="py-1">
                     <Switch name="published" label={t('catalogui.show_buyers')} checked={listing.published} disabled={publication.processing} onChange={show} />
                     {listing.blocker && <p className="pb-2 text-sm">{t('owner.' + listing.blocker)}{listing.settings && <> <Link className="underline" href={listing.settings}>{t('adminui.settings')}</Link></>}</p>}
                 </div>}
@@ -50,6 +59,14 @@ export default function Show({ product, listing, permissions, stock, stockUrl, c
                 {listing.needsOrigin && <p className="py-2 text-sm">{t('directory.origin')}</p>}
                 {listing.preview && !product.archived && <Action href={listing.preview} title={t('owner.preview')} />}
             </section>
+
+            {share ? <ShareBox key={product.id} shop={share.shop} product={share.product} sharing={share.sharing} described preview />
+                : <section id="share" data-share-hidden className="scroll-mt-4 space-y-1 rounded-2xl bg-soft p-4">
+                    <h2 className="text-lg font-extrabold">{t('share.title')}</h2>
+                    <p>{t(why)}</p>
+                    {publish && !listing.published && <Switch name="published_to_share" label={t('catalogui.show_buyers')} checked={false} disabled={publication.processing} onChange={show} />}
+                    {!publish && !product.archived && !listing.published && <p>{t('share.ask_publisher')}</p>}
+                </section>}
 
             <ProductHistory history={history} />
 

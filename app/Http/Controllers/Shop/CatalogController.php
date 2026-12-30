@@ -74,11 +74,15 @@ class CatalogController extends Controller
         Gate::authorize('view', $product);
         $product->load('category:id,name');
         $balance = Gate::allows('inventory.view', $product) ? $inventory->balance($product) : null;
+        // Sharing uses only what a buyer can already see, so it never carries cost and every job may use it.
+        $directory = app(PublicDirectoryQuery::class);
+        $shown = $directory->profile((int) $product->tenant_id, (int) $product->id);
 
         return Inertia::render('Shop/Products/Show', ['product' => $payload->product($product, true), 'listing' => $this->listing($product), 'correctUrl' => Gate::allows('inventory.correct', $product) && ! $product->archived_at ? route('shop.inventory.correct', $product) : null,
             'stock' => $balance && ! $balance['legacy_pending'] ? Exact::quantityText($balance['saleable_milli'], $product->unit) : null,
             'stockUrl' => ! $product->archived_at && in_array($product->unit, ['pcs', 'kg'], true) && $intake->mayReceive($request->user()) ? route('shop.products.stock', $product) : null,
             'history' => $history->recent($request->user(), $product),
+            'share' => $shown ? $shown + ['sharing' => $directory->sharing((int) $product->tenant_id, $shown['product'])] : null,
             'permissions' => $this->permissions(), 'mediaAvailable' => $media->available(), 'indexUrl' => route('shop.products.index')]);
     }
 

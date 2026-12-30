@@ -36,6 +36,15 @@ class ProductMediaController extends Controller
         return $this->image($product, $media);
     }
 
+    /** For link previews and sharing. Kept only briefly, so hiding a product takes effect soon. */
+    public function publicShareImage(int $id, ProductMedia $media, PublicDirectoryQuery $directory): StreamedResponse
+    {
+        $path = $media->shareCopy($directory->visibleProduct($id)->firstOrFail());
+        abort_unless($path, 404);
+
+        return Storage::disk('local')->response($path, 'product.jpg', ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'public, max-age=300', 'Content-Security-Policy' => "default-src 'none'"], 'inline');
+    }
+
     public function store(Request $request, Product $product, ProductMedia $media): RedirectResponse
     {
         Gate::authorize('update', $product);

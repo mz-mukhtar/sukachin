@@ -166,6 +166,23 @@ class PublicDirectoryQuery
         return [...$details, 'q' => $search, 'products' => $products->through($this->productData(...))->toArray()];
     }
 
+    /**
+     * The address to send, and where this phone can fetch the photo, for a product on its public page.
+     * The paths are relative, so the picture is read from the same site the page came from.
+     *
+     * @param  array<string, mixed>  $shown  one product as `profile()` shows it
+     * @return array{link: string, pictures: list<string>}
+     */
+    public function sharing(int $shopId, array $shown): array
+    {
+        $link = $this->canonicalUrl((new Product)->forceFill(['id' => $shown['id'], 'tenant_id' => $shopId])) ?? route('directory.product', [$shopId, $shown['id']]);
+        $stored = $shown['image_url'] === route('public.product-image', $shown['id']);
+
+        return ['link' => $link, 'pictures' => $stored
+            ? [route('public.product-share-image', $shown['id'], false), route('public.product-image', $shown['id'], false)]
+            : array_values(array_filter([$shown['image_url']]))];
+    }
+
     public function canonicalUrl(Product $product): ?string
     {
         $origin = rtrim((string) config('app.url'), '/');

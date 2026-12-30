@@ -1,6 +1,7 @@
 import { group, unitName } from '../../format';
 import { useEffect } from 'react';
 import ShopContact from '../../Components/ShopContact';
+import ShareBox from '../../Components/ShareBox';
 import { Link } from '@inertiajs/react';
 import ListingCard, { ProductImage } from '../../Components/ListingCard';
 import { Availability, MarketPager, Storefront, primary, secondary } from '../../Components/Storefront';
@@ -17,7 +18,7 @@ function Contact({ shop, product }) {
     </section>;
 }
 
-export default function Catalog({ shop, product, products, q }) {
+export default function Catalog({ shop, product, products, q, sharing }) {
     const { t } = useTranslation();
     const shopPath = `/shops/${shop.id}`;
     const lastPath = (key, path) => {
@@ -34,6 +35,7 @@ export default function Catalog({ shop, product, products, q }) {
                     <h1 className="market-title">{product.name}</h1>
                     <p className="text-2xl font-semibold">{group(product.price)} ETB / {unitName(t, product.unit)}</p>
                     <Availability value={product.availability}/><Contact shop={shop} product={product}/>
+                    {sharing && <ShareBox key={product.id} shop={shop} product={product} sharing={sharing}/>}
                     {product.description && <p className="whitespace-pre-line">{product.description}</p>}
                     <Link className={secondary} href={lastPath('directory-search','/')}>{t('home.shops')}</Link>
                 </div>
