@@ -986,6 +986,7 @@
         "flag_short_stock": "More was sold than the record showed.",
         "flag_clock": "The phone’s clock looks wrong.",
         "choose_box": "Choose which cash box gets the money.",
+        "money_comes_from": "The money comes out of",
         "money_goes_to": "The money goes into",
         "your_box": "Your cash box: {{name}}",
         "their_box": "{{seller}}’s cash box: {{name}}",

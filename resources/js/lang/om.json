@@ -986,6 +986,7 @@
         "flag_short_stock": "Galmee irra kan jiru caalaa gurgurameera.",
         "flag_clock": "Sa’aatiin bilbilaa dogoggora fakkaata.",
         "choose_box": "Maallaqni saanduqa kam akka galu filadhu.",
+        "money_comes_from": "Maallaqni kan bahu",
         "money_goes_to": "Maallaqni kan galu",
         "your_box": "Saanduqa kee: {{name}}",
         "their_box": "Saanduqa {{seller}}: {{name}}",

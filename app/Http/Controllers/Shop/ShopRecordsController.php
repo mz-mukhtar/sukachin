@@ -90,19 +90,24 @@ class ShopRecordsController extends Controller
         $this->check($actor, 'expenses.view');
         $detail = $reports->detail($request, 'expense', (int) $request->query('id'));
         $period = $detail ?? $reports->period($request->query());
-        $rows = $this->ledger->table('expenses')->whereBetween('expense_date', [$period['from'], $period['to']])->whereNotNull('policy_version')->select(['id', 'title', 'expense_date', 'notes', 'amount_minor', 'actor_id', 'reversal_of'])
+        $rows = $this->ledger->table('expenses')->whereBetween('expense_date', [$period['from'], $period['to']])->whereNotNull('policy_version')->select(['id', 'title', 'expense_date', 'notes', 'amount_minor', 'actor_id', 'reversal_of', 'cash_entry_id'])
             ->selectSub(DB::table('expenses as reversed')->whereColumn('reversed.tenant_id', 'expenses.tenant_id')->whereColumn('reversed.reversal_of', 'expenses.id')->when($detail, fn ($q) => $q->whereIn('reversed.id', $reports->results($period, 'expense.reverse')))->select('id'), 'reversed_by')
             ->when($request->filled('id'), fn ($q) => $q->where('id', (int) $request->query('id')))->orderByDesc('expense_date')->orderByDesc('id')->simplePaginate(20)->withQueryString();
 
-        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'today' => CarbonImmutable::now(OwnerReports::ZONE)->toDateString(), 'records' => $rows, 'canRecord' => ! $detail && $this->ledger->access->allows($actor, 'expenses.record'), 'canReverse' => ! $detail && $this->ledger->access->allows($actor, 'expenses.reverse'),
-            'canUseBox' => $this->ledger->access->allows($actor, 'cash.move') && $this->ledger->table('cash_sessions')->whereNull('closed_at')->exists()]);
+        $canRecord = ! $detail && $this->ledger->access->allows($actor, 'expenses.record');
+        $canReverse = ! $detail && $this->ledger->access->allows($actor, 'expenses.reverse');
+        $canUseBox = $this->ledger->access->allows($actor, 'cash.move');
+
+        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'today' => CarbonImmutable::now(OwnerReports::ZONE)->toDateString(), 'records' => $rows, 'canRecord' => $canRecord, 'canReverse' => $canReverse,
+            // Names are sent only to someone who can move cash in or out of a box here.
+            'canUseBox' => $canUseBox, 'boxes' => ($canRecord && $canUseBox) || $canReverse ? $this->ledger->openBoxes($actor) : []]);
     }
 
     public function expense(Request $request, ?int $id = null): JsonResponse
     {
         $this->ledger->restoreSubmission($request);
         $today = CarbonImmutable::now(OwnerReports::ZONE)->toDateString();
-        $data = $request->validate($id ? ['reason' => 'required|string|max:240'] : ['title' => 'required|string|max:120', 'reason' => 'required|string|max:240', 'amount' => 'required|string|max:22', 'date' => 'required|date_format:Y-m-d|before_or_equal:'.$today,
+        $data = $request->validate($id ? ['reason' => 'required|string|max:240', 'session' => 'nullable|integer|min:1'] : ['title' => 'required|string|max:120', 'reason' => 'required|string|max:240', 'amount' => 'required|string|max:22', 'date' => 'required|date_format:Y-m-d|before_or_equal:'.$today,
             'source' => 'nullable|string|in:box,other', 'session' => 'nullable|integer|min:1']);
         $kind = $id ? 'expense.reverse' : 'expense.record';
         if ($request->boolean('prepare')) {
@@ -127,7 +132,7 @@ class ShopRecordsController extends Controller
             // Cash leaves the box, or goes back into one that is open now, in the same posting.
             $entry = null;
             if ($original?->cash_entry_id) {
-                $entry = $this->ledger->entry($u, $this->ledger->openBox($u), $operation, 'expense.reversal', (int) $amount, $data['reason']);
+                $entry = $this->ledger->entry($u, $this->ledger->openBox($u, isset($data['session']) ? (int) $data['session'] : null, true), $operation, 'expense.reversal', (int) $amount, $data['reason']);
             } elseif ($fromBox) {
                 $entry = $this->ledger->entry($u, $this->ledger->openBox($u, isset($data['session']) ? (int) $data['session'] : null), $operation, 'expense', -(int) $amount, $data['title']);
             }

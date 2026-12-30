@@ -22,11 +22,9 @@ class MoneyController extends Controller
         $actor = $request->user();
         $can = fn (string $capability): bool => $this->ledger->access->allows($actor, $capability);
         abort_unless($can('expenses.record') || $can('money.owner_take'), 403);
-        $boxes = $can('cash.move') ? DB::table('cash_sessions')->join('cash_tills', 'cash_tills.id', '=', 'cash_sessions.till_id')
-            ->where('cash_sessions.tenant_id', $actor->tenant_id)->whereNull('closed_at')->orderByRaw('CASE WHEN cash_sessions.user_id = ? THEN 0 ELSE 1 END', [$actor->id])->orderBy('cash_sessions.id')
-            ->get(['cash_sessions.id', 'cash_tills.name'])->map(fn (object $box): array => ['id' => (int) $box->id, 'name' => $box->name])->all() : [];
-        $draws = $can('money.owner_take') ? $this->ledger->table('owner_draws')->whereNull('reversal_of')->latest('id')->limit(10)->get(['id', 'amount_minor', 'reason', 'posted_at'])
-            ->map(fn (object $draw): array => ['id' => (int) $draw->id, 'amount_minor' => (int) $draw->amount_minor, 'reason' => $draw->reason,
+        $boxes = $can('cash.move') ? $this->ledger->openBoxes($actor) : [];
+        $draws = $can('money.owner_take') ? $this->ledger->table('owner_draws')->whereNull('reversal_of')->latest('id')->limit(10)->get(['id', 'amount_minor', 'reason', 'cash_entry_id'])
+            ->map(fn (object $draw): array => ['id' => (int) $draw->id, 'amount_minor' => (int) $draw->amount_minor, 'reason' => $draw->reason, 'from_box' => $draw->cash_entry_id !== null,
                 'reversed' => $this->ledger->table('owner_draws')->where('reversal_of', $draw->id)->exists()])->all() : [];
 
         return Inertia::render('Shop/Money', ['scopeKey' => $actor->tenant_id.'-'.$actor->id, 'boxes' => $boxes, 'canOwner' => $can('money.owner_take'),
@@ -37,7 +35,7 @@ class MoneyController extends Controller
     public function owner(Request $request, ?int $id = null): JsonResponse
     {
         $this->ledger->restoreSubmission($request);
-        $data = $request->validate($id ? ['reason' => 'required|string|max:240'] : ['amount' => 'required|string|max:22', 'reason' => 'required|string|max:240',
+        $data = $request->validate($id ? ['reason' => 'required|string|max:240', 'session' => 'nullable|integer|min:1'] : ['amount' => 'required|string|max:22', 'reason' => 'required|string|max:240',
             'source' => 'required|string|in:box,other', 'session' => 'nullable|integer|min:1']);
         $authorize = fn (User $user) => abort_unless($this->ledger->access->allows($user, 'money.owner_take'), 403);
         if ($request->boolean('prepare')) {
@@ -55,7 +53,7 @@ class MoneyController extends Controller
             abort_unless($amount > 0, 422, 'retail.positive');
             $entry = null;
             if ($original?->cash_entry_id) {
-                $entry = $this->ledger->entry($user, $this->ledger->openBox($user), $operation, 'owner.reversal', $amount, $data['reason']);
+                $entry = $this->ledger->entry($user, $this->ledger->openBox($user, isset($data['session']) ? (int) $data['session'] : null, true), $operation, 'owner.reversal', $amount, $data['reason']);
             } elseif (! $original && $data['source'] === 'box') {
                 $entry = $this->ledger->entry($user, $this->ledger->openBox($user, isset($data['session']) ? (int) $data['session'] : null), $operation, 'owner', -$amount, $data['reason']);
             }

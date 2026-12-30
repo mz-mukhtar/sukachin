@@ -986,6 +986,7 @@
         "flag_short_stock": "በመዝገብ ካለው በላይ ተሽጧል።",
         "flag_clock": "የስልኩ ሰዓት ትክክል አይመስልም።",
         "choose_box": "ገንዘቡ የትኛው ሳጥን እንደሚገባ ይምረጡ።",
+        "money_comes_from": "ገንዘቡ የሚወጣበት",
         "money_goes_to": "ገንዘቡ የሚገባው",
         "your_box": "የእርስዎ ሳጥን፦ {{name}}",
         "their_box": "የ{{seller}} ሳጥን፦ {{name}}",

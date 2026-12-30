@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
+import BoxChoice, { useBoxChoice } from '../../Components/BoxChoice';
 import MoneyRecovery from '../../Components/MoneyRecovery';
 import { ActionForm, money } from '../../Components/Retail';
 import { Card, Chip, inputClass } from '../../Components/ui';
@@ -7,12 +8,20 @@ import { useTranslation } from '../../hooks/useTranslation';
 
 const WHAT = ['rent', 'transport', 'food', 'salary', 'me', 'other'];
 
+function PutBack({ draw, boxes }) {
+    const { t } = useTranslation();
+    const [box, setBox] = useBoxChoice(boxes);
+    return <ActionForm recoverable path={'/shop/money/owner/' + draw.id} fixed={{ reason: t('pay.put_back'), ...(draw.from_box && box ? { session: box } : {}) }} label="pay.put_back" className="border-0! p-0!">
+        {draw.from_box && <BoxChoice boxes={boxes} value={box} onChange={setBox} />}
+    </ActionForm>;
+}
+
 /** Money out in one step: a shop expense, or money the owner takes for themselves. */
 export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, today }) {
     const { t } = useTranslation();
     const kinds = WHAT.filter(name => name === 'me' ? canOwner : canExpense);
     const [what, setWhat] = useState(kinds[0]), [source, setSource] = useState(boxes.length ? 'box' : 'other');
-    const [box, setBox] = useState(boxes[0]?.id), [note, setNote] = useState('');
+    const [box, setBox] = useBoxChoice(boxes), [note, setNote] = useState('');
     const mine = what === 'me';
     const from = { source, ...(source === 'box' && box ? { session: box } : {}) };
     const label = t('pay.what_' + what);
@@ -28,13 +37,13 @@ export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, to
                 <Chip data-source="box" pressed={source === 'box'} disabled={!boxes.length} onClick={() => setSource('box')}>{t('retail.till')}</Chip>
                 <Chip data-source="other" pressed={source === 'other'} onClick={() => setSource('other')}>{t('pay.bank_or_telebirr')}</Chip>
             </div>
-            {source === 'box' && boxes.length > 1 && <label className="block font-medium">{t('retail.till')}<select className={inputClass} value={box} onChange={event => setBox(Number(event.target.value))}>{boxes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+            {source === 'box' && <BoxChoice boxes={boxes} value={box} onChange={setBox} label="pay.money_comes_from" />}
             <label className="block font-medium">{t('pay.note_optional')}<input className={inputClass + ' mt-1'} name="note" maxLength={240} value={note} onChange={event => setNote(event.target.value)} /></label>
             <p role="status" className="rounded-2xl bg-soft p-3">{t(source === 'box' ? 'pay.box_less' : 'pay.box_same')} {t(mine ? 'pay.not_expense' : 'pay.is_expense')}</p>
         </ActionForm>
         {draws.length > 0 && <Card><h2 className="text-lg font-extrabold">{t('pay.what_me')}</h2>{draws.map(draw => <div key={draw.id} className="space-y-1 border-b border-line py-2">
             <p className="font-bold">{money(draw.amount_minor)} ETB · {draw.reason}</p>
-            {draw.reversed ? <p>{t('pay.put_back_done')}</p> : <ActionForm recoverable path={'/shop/money/owner/' + draw.id} fixed={{ reason: t('pay.put_back') }} label="pay.put_back" className="border-0! p-0!" />}
+            {draw.reversed ? <p>{t('pay.put_back_done')}</p> : <PutBack draw={draw} boxes={boxes} />}
         </div>)}</Card>}
     </div></MoneyRecovery></AccountLayout>;
 }

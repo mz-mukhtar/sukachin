@@ -65,6 +65,38 @@ class MoneyOutAndClosingTest extends TestCase
         $this->get('/shop/reports')->assertInertia(fn (Assert $page) => $page->where('totals.owner_took', 0));
     }
 
+    public function test_money_put_back_into_another_persons_box_must_name_that_box(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $cashier = $this->staff($owner);
+        $session = $this->open($owner, $owner);
+        $draw = $this->act('money/owner', ['amount' => '40', 'reason' => 'For me', 'source' => 'box'])->assertOk()->json('id');
+        $bank = $this->act('money/owner', ['amount' => '15', 'reason' => 'For me', 'source' => 'other'])->assertOk()->json('id');
+        $expense = $this->act('expenses', $this->expense('10', 'box'))->assertOk()->json('id');
+        $this->act('sales/drawer/cash.close', ['session' => $session, 'amount' => '50'])->assertOk();
+        $this->loginAs($cashier);
+        $theirs = $this->act('sales/drawer/cash.open', ['till' => DB::table('cash_tills')->value('id'), 'amount' => '100'])->assertOk()->json('id');
+        $this->loginAs($owner);
+
+        $box = ['id' => $theirs, 'name' => 'Counter', 'seller' => $cashier->name, 'mine' => false];
+        $this->get('/shop/money')->assertInertia(fn (Assert $page) => $page->where('boxes', [$box])->where('draws.0.from_box', false)->where('draws.1.from_box', true));
+        $this->get('/shop/expenses')->assertInertia(fn (Assert $page) => $page->where('boxes', [$box])->where('records.data.0.cash_entry_id', fn (?int $entry) => $entry !== null));
+        $entries = DB::table('cash_entries')->count();
+
+        $this->act('money/owner/'.$draw, ['reason' => 'Put it back'])->assertConflict()->assertJsonPath('message', 'pay.choose_box');
+        $this->act('expenses/'.$expense, ['reason' => 'Wrong'])->assertConflict()->assertJsonPath('message', 'pay.choose_box');
+        $this->assertDatabaseCount('cash_entries', $entries);
+        $this->act('money/owner/'.$draw, ['reason' => 'Put it back', 'session' => $session])->assertConflict()->assertJsonPath('message', 'retail.open_box_first');
+
+        $this->act('money/owner/'.$draw, ['reason' => 'Put it back', 'session' => $theirs])->assertOk();
+        $this->act('expenses/'.$expense, ['reason' => 'Wrong', 'session' => $theirs])->assertOk();
+        $this->act('money/owner/'.$bank, ['reason' => 'Put it back'])->assertOk();
+
+        $this->assertDatabaseHas('cash_entries', ['session_id' => $theirs, 'kind' => 'owner.reversal', 'amount_minor' => 4000]);
+        $this->assertDatabaseHas('cash_entries', ['session_id' => $theirs, 'kind' => 'expense.reversal', 'amount_minor' => 1000]);
+        $this->assertSame(15000, (int) DB::table('cash_entries')->where('session_id', $theirs)->sum('amount_minor'));
+    }
+
     public function test_the_closing_sum_shows_where_the_money_went_and_adds_up(): void
     {
         $owner = User::factory()->owner()->create();
