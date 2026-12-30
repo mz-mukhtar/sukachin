@@ -139,12 +139,28 @@ const offlineSale = async (t, names, method = 'cash') => {
     await t.wait(`document.querySelector('[data-sell]:not([disabled])')`); await t.click('[data-sell]');
     await t.wait(`document.querySelector('[data-complete]')`);
     if (method !== 'cash') { await t.click(`[data-method="${method}"]`); await t.attach('[name=payment_photo]', `${root}/offline-payment.jpg`); await t.wait(`document.querySelector('[data-preview]')`); }
+    // A second tap can also land after the sale is saved but before the screen has changed. The screen scrolls up
+    // straight after saving, so tap again in that very moment, and note every new write of a sale.
+    await t.run(`(() => {
+        const scroll = window.scrollTo;
+        window.lateTap = false;
+        window.scrollTo = (...where) => { window.scrollTo = scroll; queueMicrotask(() => { const button = document.querySelector('[data-complete]'); window.lateTap = !!button; button?.click(); }); scroll.apply(window, where); };
+        if (!window.written) {
+            const put = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function (value, ...rest) { if (this.name === 'queue') (window.written[value.payload.reference] ??= new Set()).add(value.photoKey); return put.call(this, value, ...rest); };
+        }
+        window.written = {};
+    })()`);
     await t.click('[data-complete]');
     // A second tap while the first is being saved.
     await t.run(`document.querySelector('[data-complete]')?.click()`);
     await t.wait(`document.querySelector('[data-done] [data-reference]')`);
+    const reference = await t.run(`document.querySelector('[data-done] [data-reference]').textContent`);
+    await pause(200);
+    assert.equal(await t.run('window.lateTap'), true, 'the late second tap was made');
+    assert.equal(await t.run(`window.written[${JSON.stringify(reference)}].size`), 1, 'a second tap never saves the sale again');
 
-    return t.run(`document.querySelector('[data-done] [data-reference]').textContent`);
+    return reference;
 };
 const drained = t => t.run(`(async () => { for (let i = 0; i < 200; i++) {
     const left = await new Promise(resolve => { const open = indexedDB.open('ethionext'); open.onsuccess = () => { const all = open.result.transaction('queue').objectStore('queue').count(); all.onsuccess = () => resolve(all.result); }; });

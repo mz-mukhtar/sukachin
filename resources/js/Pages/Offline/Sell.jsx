@@ -39,6 +39,8 @@ function Selling({ pack }) {
     const [view, setView] = useState('sell'), [search, setSearch] = useState(''), [category, setCategory] = useState(null);
     const [photo, setPhoto] = useState(null), [done, setDone] = useState(null), [problem, setProblem] = useState('');
     const running = useRef(false), searchBox = useRef(null);
+    // The sale on screen is already saved. A second tap can arrive before the screen has moved on.
+    const finished = useRef(false);
 
     const pictures = useMemo(() => Object.fromEntries(Object.entries(pack.pictures || {}).map(([url, blob]) => [url, URL.createObjectURL(blob)])), [pack]);
     useEffect(() => () => Object.values(pictures).forEach(URL.revokeObjectURL), [pictures]);
@@ -69,11 +71,12 @@ function Selling({ pack }) {
 
     function goToPayment() {
         if (!ready) return;
+        finished.current = false;
         setDraft(previous => ({ ...previous, tender: '', method: 'cash', phone: '', key: previous.key || crypto.randomUUID() }));
         setPhoto(null); setView('pay'); window.scrollTo(0, 0);
     }
     async function complete() {
-        if (running.current || !ready) return;
+        if (running.current || finished.current || !ready) return;
         running.current = true; setProblem('');
         try {
             const key = draft.key, method = draft.method || 'cash', soldAt = new Date().toISOString();
@@ -82,6 +85,7 @@ function Selling({ pack }) {
             await saveSale({ key, owner: pack.owner, savedAt: soldAt, totalMinor: total, photo: method === 'cash' ? null : photo, photoKey: crypto.randomUUID(),
                 payload: { operation_key: key, reference, price_list: pack.id, sold_at: soldAt, total: money(total), tender, method, phone: method === 'cash' ? null : draft.phone || null,
                     lines: draft.rows.map(row => ({ product_id: row.id, quantity: row.quantity })) } });
+            finished.current = true;
             setDone({ reference, soldAt, total, lines, change: Math.max(0, Math.round(Number(tender) * 100) - total) });
             cart.clear(); setPhoto(null); setView('done'); window.scrollTo(0, 0);
             sendWaiting();
