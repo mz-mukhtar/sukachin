@@ -11,7 +11,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 captureRecoveryLink();
 
 const configuredName = import.meta.env.VITE_APP_NAME;
-const appName = configuredName && configuredName !== 'Laravel' ? configuredName : 'EthioNext Shop';
+const appName = configuredName && configuredName !== 'Laravel' ? configuredName : 'Sukachin';
 
 createInertiaApp({
     title: (title) => (title && title !== appName ? `${title} - ${appName}` : appName),

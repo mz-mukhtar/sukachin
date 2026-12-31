@@ -1,6 +1,6 @@
 {
-    "name": "EthioNext Shop",
-    "short_name": "Shop",
+    "name": "Sukachin",
+    "short_name": "Sukachin",
     "start_url": "/shop",
     "scope": "/",
     "display": "standalone",

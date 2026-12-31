@@ -39,7 +39,7 @@ export default function Write({ counts, shops, shop, action, sent }) {
             </> : <>
                 <h2 className="text-2xl font-extrabold">{t('msg.is_right')}</h2>
                 <p className="font-bold">{form.data.audience === 'one' ? t('msg.one_gets', { shop: chosen?.name ?? '' }) : t('msg.owners_get', { n: count })} · {how}</p>
-                <div data-preview className="space-y-2 rounded-2xl bg-soft p-4 wrap-anywhere"><p className="font-extrabold">{form.data.title}</p><p>Hello {form.data.audience === 'one' ? chosen?.name : 'Selam'},</p><p className="whitespace-pre-line">{form.data.body}</p><p>EthioNext Shop</p></div>
+                <div data-preview className="space-y-2 rounded-2xl bg-soft p-4 wrap-anywhere"><p className="font-extrabold">{form.data.title}</p><p>Hello {form.data.audience === 'one' ? chosen?.name : 'Selam'},</p><p className="whitespace-pre-line">{form.data.body}</p><p>Sukachin</p></div>
                 <p className="text-sm text-muted">{t('msg.private')}</p>
                 <Password form={form} />
                 <button data-send disabled={form.processing || (form.data.audience !== 'one' && !count)} className={buttonClass + ' min-h-15 w-full text-xl'}>{t(form.processing ? 'authui.working' : 'msg.send')}</button>

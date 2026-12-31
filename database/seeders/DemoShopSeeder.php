@@ -55,7 +55,7 @@ class DemoShopSeeder extends Seeder
                 'description' => 'Water pumps, submersibles, and irrigation machinery in Merkato, Addis Ababa.',
                 'category' => 'Machinery & Pumps',
                 'phone' => '+251 900 000 001',
-                'email' => 'abdi@ethionext.et',
+                'email' => 'abdi@sukachin.test',
                 'address' => 'Merkato, Addis Ababa',
                 'working_hours' => [
                     'Mon-Fri' => '8:00 - 18:00',
@@ -186,7 +186,7 @@ class DemoShopSeeder extends Seeder
                 'description' => 'Everyday hardware, tools, and mini-mart goods in Bole, Addis Ababa.',
                 'category' => 'Hardware & Retail',
                 'phone' => '+251 900 000 003',
-                'email' => 'selam@ethionext.et',
+                'email' => 'selam@sukachin.test',
                 'address' => 'Bole Medhanialem, Addis Ababa',
                 'working_hours' => [
                     'Mon-Sat' => '7:30 - 20:30',

@@ -59,9 +59,9 @@ try {
     await send('Page.navigate', { url });
     await waitForLoad(initialLoads);
     await waitFor(emptyExpected ? 'document.querySelector("h1") && document.querySelector("#directory")' : 'document.querySelector("h1") && document.querySelector("#directory [data-item]")');
-    await waitFor('document.title.includes("EthioNext Shop")');
+    await waitFor('document.title.includes("Sukachin")');
     const mounted = await evaluate('({ title: document.title, products: document.querySelectorAll("#directory [data-item]").length, priced: document.querySelector("#directory").innerText.includes("ETB"), unfinished: !!document.querySelector("form[action*=checkout], form[action*=orders]") })');
-    assert.ok(mounted.title.includes('EthioNext Shop'));
+    assert.ok(mounted.title.includes('Sukachin'));
     if (emptyExpected) {
         assert.equal(mounted.products, 0);
         assert.equal(await evaluate('document.body.innerText.includes("No public shops yet")'), true);

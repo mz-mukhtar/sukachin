@@ -16,7 +16,7 @@ export function StoreHeader({ main = 'catalog' }) {
     return <header className="market-header">
         <a href={'#' + main} className="sr-only focus:not-sr-only">{t('home.shops')}</a>
         <div className="market-wrap flex flex-wrap items-center justify-between gap-x-3 py-2">
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold tracking-tight"><span className="market-mark" aria-hidden="true">E</span>EthioNext Shop</Link>
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold tracking-tight"><span className="market-mark" aria-hidden="true">E</span>Sukachin</Link>
             <div className="hidden items-center gap-3 lg:flex">{controls}</div><MobileMenu id="market-menu">{controls}</MobileMenu>
         </div>
     </header>;

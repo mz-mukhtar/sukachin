@@ -81,7 +81,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Head title={t(title, titleValues)} />
             <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
             <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-stone-200 bg-white px-4 py-4 lg:flex">
-                <Link href={accountRoutes.home} className="mb-4 text-xl font-semibold text-emerald-950">EthioNext Shop</Link>
+                <Link href={accountRoutes.home} className="mb-4 text-xl font-semibold text-emerald-950">Sukachin</Link>
                 <nav aria-label={t('adminui.navigation')} className="flex flex-col gap-1">{navigation.filter(link => link.label === 'adminui.portal').map(navLink)}
                     {groups.map(([label, entries]) => {
                         const links = navigation.filter(link => entries.includes(link.label));
@@ -129,7 +129,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Head title={t(title)}/>
             <a href="#main-content" className="sr-only focus:not-sr-only">{t('catalogui.skip')}</a>
             <header className="border-b border-stone-300 bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:px-8">
-                <Link href="/platform" className="inline-flex min-h-11 items-center gap-2 font-semibold"><span aria-hidden="true" className="market-mark">E</span>EthioNext Shop</Link>
+                <Link href="/platform" className="inline-flex min-h-11 items-center gap-2 font-semibold"><span aria-hidden="true" className="market-mark">E</span>Sukachin</Link>
                 <div className="hidden flex-wrap items-center gap-x-4 lg:flex">{tabs}{language}{calendarChoice}{accountControls}</div><MobileMenu>{tabs}{language}{calendarChoice}{accountControls}</MobileMenu>
             </div></header>
             <main id="main-content" className="mx-auto max-w-6xl px-3 py-4 sm:px-8 sm:py-6">
@@ -143,7 +143,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     return <div className="account-shell min-h-screen bg-stone-50 text-stone-900">
         <Head title={t(title, titleValues)} />
         <header className="border-b border-stone-200 bg-white"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-            <Link href={accountRoutes.home} className="text-xl font-semibold text-emerald-950">EthioNext Shop</Link>
+            <Link href={accountRoutes.home} className="text-xl font-semibold text-emerald-950">Sukachin</Link>
             <div className="flex flex-wrap items-center gap-3">{language}{account && calendarChoice}</div>
         </div>{account && <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 px-5">
             {navigation.filter(link => link.label === 'adminui.platform').map(link => <Link key={link.url} href={link.url} className="text-sm text-emerald-900 underline">{t(link.label)}</Link>)}

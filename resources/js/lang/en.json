@@ -45,7 +45,7 @@
         "platform_role": "Site administrator"
     },
     "app": {
-        "title": "EthioNext Shop",
+        "title": "Sukachin",
         "tagline": "Multi-tenant shop management with live inventory.",
         "phaseOne": "Phase 1 Verification"
     },
@@ -1324,9 +1324,9 @@
         "step_4": "Do you like it? Then you pay",
         "step_4_text": "By telebirr, bank or cash. If not, you just stop",
         "try_free": "I have a shop. Try it free",
-        "about_title": "About EthioNext Shop",
+        "about_title": "About Sukachin",
         "slogan": "Your shop, in your phone",
-        "about_intro": "EthioNext Shop helps people find things in real shops, and helps shop owners run their shop.",
+        "about_intro": "Sukachin helps people find things in real shops, and helps shop owners run their shop.",
         "to_buy": "If you want to buy",
         "have_shop": "If you have a shop",
         "see": "See what shops have now",

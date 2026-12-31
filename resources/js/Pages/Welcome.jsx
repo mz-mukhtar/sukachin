@@ -22,9 +22,9 @@ export default function Welcome({ shops, items, filters, shopTypes }) {
     const types = [...new Set([...shopTypes, filters.category].filter(Boolean))];
 
     return <div className="min-h-screen bg-white text-ink">
-        <Head title="EthioNext Shop" />
+        <Head title="Sukachin" />
         <header className="bg-brand text-white"><div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
-            <div className="flex items-center justify-between gap-2"><h1 className="text-xl font-extrabold">EthioNext Shop</h1><Language light /></div>
+            <div className="flex items-center justify-between gap-2"><h1 className="text-xl font-extrabold">Sukachin</h1><Language light /></div>
             <form action="/" role="search" className="flex gap-2">
                 <input type="search" name="q" key={filters.q} defaultValue={filters.q} maxLength={100} aria-label={t('buy.looking_for')} placeholder={t('buy.looking_for')} className="h-12 min-w-0 flex-1 rounded-[14px] bg-white px-4 text-lg text-ink" />
                 {filters.category && <input type="hidden" name="category" value={filters.category} />}

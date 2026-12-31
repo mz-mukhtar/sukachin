@@ -2,4 +2,4 @@ Hello {!! $person !!},
 
 {!! $body !!}
 
-EthioNext Shop
+Sukachin
