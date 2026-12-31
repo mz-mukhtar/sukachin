@@ -28,6 +28,10 @@ jobs:
           extensions: ctype, curl, dom, fileinfo, mbstring, openssl, pcntl, pdo_mysql, pdo_sqlite, xml
           tools: composer:v2
           coverage: none
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
       - name: Select the ImageMagick executable
         run: |
           image_binary="$(command -v magick || command -v convert)"
@@ -70,6 +74,10 @@ jobs:
         with:
           node-version: '24.21.0'
           cache: npm
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
       - name: Install browser prerequisites
         run: |
           command -v chromium || command -v chromium-browser || command -v google-chrome
