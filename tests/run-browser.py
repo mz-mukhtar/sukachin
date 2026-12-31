@@ -156,17 +156,24 @@ def main():
         # A camera that plays whatever picture a suite writes to this file; without the file there is no camera.
         chrome_flags += ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", f"--use-file-for-fake-video-capture={root}/camera.y4m"]
         start([chromium, *chrome_flags, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", f"--remote-debugging-port={cdp}", f"--user-data-dir={root}/chromium", "about:blank"], "chromium.log")
-        for _ in range(100):
+        # A cold browser on a shared CI machine can take far longer to start than on a laptop.
+        deadline = time.monotonic() + 60
+        while True:
             try:
+                waiting = "Chromium"
                 with urllib.request.urlopen(f"http://127.0.0.1:{cdp}/json/version", timeout=1):
                     pass
-                with urllib.request.urlopen(f"http://127.0.0.1:{http}/up", timeout=1):
+                waiting = "the PHP server"
+                with urllib.request.urlopen(f"http://127.0.0.1:{http}/up", timeout=10):
                     pass
                 break
-            except OSError:
+            except OSError as error:
+                if time.monotonic() > deadline:
+                    # The logs hold only this run's synthetic data, and would otherwise be lost with the machine.
+                    for name in ("server.log", "chromium.log"):
+                        print(f"--- end of {name}\n" + (root / name).read_text(errors="replace")[-3000:], flush=True)
+                    raise RuntimeError(f"Isolated browser/server did not become ready: {waiting}: {error}")
                 time.sleep(0.1)
-        else:
-            raise RuntimeError("Isolated browser/server did not become ready.")
         browser_env = os.environ | {
             "CDP_ENDPOINT": f"http://127.0.0.1:{cdp}", "ETHIONEXT_BROWSER_URL": f"http://127.0.0.1:{http}",
             "ETHIONEXT_BROWSER_RUNTIME": str(root), "ETHIONEXT_BROWSER_MAILBOX": str(root / "smtp-messages.json"),
