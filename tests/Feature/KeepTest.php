@@ -81,13 +81,24 @@ class KeepTest extends TestCase
     {
         $this->withMiddleware(ThrottleRequests::class);
 
-        // Eleven minutes of six requests: an unknown code is counted like any other.
-        foreach (range(1, 66) as $request) {
+        // Three minutes of thirty requests: an unknown code is counted like any other.
+        foreach (range(1, 90) as $request) {
             $this->post('/kept/'.str_repeat('a', 40).'/cancel')->assertRedirect();
-            if ($request % 6 === 0) {
+            if ($request % 30 === 0) {
                 $this->travel(61)->seconds();
             }
         }
+    }
+
+    public function test_one_address_is_stopped_after_thirty_requests_in_a_minute(): void
+    {
+        $this->withMiddleware(ThrottleRequests::class);
+        $cancel = fn () => $this->postJson('/kept/'.str_repeat('a', 40).'/cancel');
+
+        foreach (range(1, 30) as $request) {
+            $this->assertNotSame(429, $cancel()->status(), "Request {$request} was stopped.");
+        }
+        $cancel()->assertTooManyRequests();
     }
 
     public function test_when_the_rest_is_kept_others_see_it_and_cannot_keep_it(): void

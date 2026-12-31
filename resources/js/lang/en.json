@@ -1448,7 +1448,7 @@
         "get_ready": "Get ready to sell",
         "steps_done": "{{n}} of 3 steps done",
         "step_shop": "Shop name and phone",
-        "step_shop_help": "Buyers can find and call you",
+        "step_shop_help": "Tick “Buyers may call this number” so buyers can call you",
         "step_product": "Add your first product",
         "step_product_help": "Photo, name, price and how many",
         "step_sale": "Make your first sale",
