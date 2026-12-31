@@ -6,7 +6,7 @@ import { Card, List, Row, quietClass, sellClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useWaiting } from '../../offlineQueue';
 
-export default function Shift({ toCheck, open, start, canClose, canSell, expired, history, name, shop, opening, soldToday, receipts }) {
+export default function Shift({ kept, toCheck, open, start, canClose, canSell, expired, history, name, shop, opening, soldToday, receipts }) {
     const { t } = useTranslation();
     const waiting = useWaiting();
 
@@ -22,6 +22,7 @@ export default function Shift({ toCheck, open, start, canClose, canSell, expired
                 {canClose && (waiting.length ? <p className="font-bold">{t('pay.send_before_close')}</p> : <Link href="/shop/sales/cash#my-drawer" className={quietClass + ' w-full'}>{t('sell.finish')}</Link>)}
             </Card>}
             <Card className="py-1"><List>
+                {canSell && <li><Link href="/shop/kept" className="block"><Row title={t('keep.title')} end={kept || ''} /></Link></li>}
                 {toCheck !== null && <li><Link href="/shop/payments" className="block"><Row title={t('pay.check_title')} end={toCheck} /></Link></li>}
                 {history && <li><Link href="/shop/sales/history" className="block"><Row title={t('sell.my_sales')} /></Link></li>}
                 <li><Link href="/account" className="block"><Row title={t('authui.account')} /></Link></li>

@@ -6,6 +6,7 @@ use App\Services\CustomerReturns;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Support\Capabilities;
+use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,11 +42,15 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        if ($request->routeIs('home', 'directory.*')) {
+        if ($request->routeIs('home', 'directory.*', 'public.*')) {
             Inertia::flushShared();
         }
         if ($request->routeIs('directory.*')) {
             return [];
+        }
+        // Public pages get only the form errors and the message after saving.
+        if ($request->routeIs('public.*')) {
+            return parent::share($request) + ['status' => $request->session()->get('status')];
         }
         if ($request->routeIs('home')) {
             return [
@@ -61,6 +66,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // Whose waiting sales this phone may show and send: only the signed-in shop user's own.
             'offlineSelling' => (bool) config('ethionext.offline_selling'),
+            // A plan that ran out: the owner is told how to pay, and staff whom to ask.
+            'planEnded' => fn (): ?array => $request->is('shop', 'shop/*') && $request->user()?->tenant && app(PlanEligibility::class)->expired($request->user()->tenant)
+                ? ['owner' => $request->user()->role === 'owner', 'pay' => config('ethionext.pay_details'), 'help' => config('ethionext.help_phone')] : null,
             'offlineOwner' => config('ethionext.offline_selling') && $request->user()?->tenant_id ? $request->user()->tenant_id.'-'.$request->user()->id : null,
             'navigation' => function () use ($request): array {
                 $user = $request->user();
@@ -83,6 +91,10 @@ class HandleInertiaRequests extends Middleware
                                     $navigation[] = ['label' => 'catalogui.categories', 'url' => route('shop.categories.index')];
                                 }
                             }
+                        }
+
+                        if ($access->allows($user, 'sales.create')) {
+                            $navigation[] = ['label' => 'keep.title', 'url' => route('shop.kept.index')];
                         }
 
                         if ($access->allows($user, 'activity.view')) {

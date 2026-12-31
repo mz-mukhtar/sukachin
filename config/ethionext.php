@@ -4,6 +4,9 @@ return [
     // Selling without internet: the service worker, the price list kept on the phone, and the offline pages.
     'offline_selling' => (bool) env('OFFLINE_SELLING', false),
     'accounts' => ['reset_ttl_minutes' => 60],
+    // What owners see under "Help" and "how to pay": your phone number, and your telebirr and bank details.
+    'help_phone' => env('HELP_PHONE'),
+    'pay_details' => env('PAY_DETAILS'),
     'otp' => [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 10),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),

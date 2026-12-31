@@ -29,6 +29,7 @@ class Tenant extends Model
         'address',
         'working_hours',
         'publish_working_hours',
+        'open_times',
         'is_public_in_directory',
         'status',
         'tax_mode',
@@ -47,6 +48,9 @@ class Tenant extends Model
     {
         return [
             'working_hours' => 'array',
+            'open_times' => 'array',
+            'kept_plan_json' => 'array',
+            'opens_on_setup' => 'boolean',
             'publish_working_hours' => 'boolean',
             'assignment_starts_at' => 'datetime',
             'assignment_ends_at' => 'datetime',

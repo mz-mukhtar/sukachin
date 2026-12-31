@@ -15,7 +15,7 @@ class SellScreenQuery
 {
     private const TOP = 10;
 
-    public function __construct(private TenantContext $context, private PublicDirectoryQuery $directory) {}
+    public function __construct(private TenantContext $context, private PublicDirectoryQuery $directory, private Keeps $keeps) {}
 
     /** @return array{products: list<array<string, mixed>>, categories: list<array{id: int, name: string}>, top: list<int>, soldBefore: bool} */
     public function catalog(): array
@@ -35,12 +35,16 @@ class SellScreenQuery
             ->pluck('sale_lines.product_id')->map(fn (mixed $id): int => (int) $id)->filter(fn (int $id): bool => isset($sellable[$id]));
         $top = $sold->take(self::TOP)->values()->all();
 
-        $products = $records->map(function (Product $product) use ($stock): array {
+        // Sellers see who each kept item is for.
+        $held = $this->keeps->held($tenant, $records->modelKeys());
+
+        $products = $records->map(function (Product $product) use ($stock, $held): array {
             $saleable = (int) ($stock[$product->id] ?? 0);
 
             return ['id' => $product->id, 'name' => $product->name, 'sku' => $product->sku, 'barcode' => $product->barcode, 'unit' => $product->unit,
                 'selling_price_minor' => (int) $product->selling_price_minor, 'category_id' => $product->category_id,
                 'stock' => Exact::quantityText($saleable, $product->unit),
+                'kept' => array_map(fn (array $keep): array => ['name' => $keep['name'], 'quantity' => Exact::quantityText($keep['milli'], $product->unit)], $held[$product->id] ?? []),
                 'low' => $saleable <= (int) ($product->low_stock_threshold_milli ?? 0),
                 'image' => $product->image_path ? route('shop.products.thumb', $product).'?v='.$product->lock_version : $this->directory->image($product->image_url)];
         });

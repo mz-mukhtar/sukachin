@@ -28,7 +28,8 @@ class StaffSignInMigrationTest extends TestCase
     public function test_existing_rows_are_kept_and_only_usable_numbers_become_sign_in_numbers(): void
     {
         Schema::dropAllTables();
-        [$earlier, $phaseSeven] = collect(glob(database_path('migrations/*.php')))->partition(fn (string $path): bool => basename($path) < self::PHASE_7);
+        // Today's code makes the old data, and selling needs the later tables; only Phase 7's changes are held back.
+        [$phaseSeven, $earlier] = collect(glob(database_path('migrations/*.php')))->partition(fn (string $path): bool => str_starts_with(basename($path), self::PHASE_7));
         $this->assertNotEmpty($phaseSeven);
         $earlier->each(fn (string $path) => (require $path)->up());
         $owner = User::factory()->owner()->create(['phone' => '0911 000-000']);

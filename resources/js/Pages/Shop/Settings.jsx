@@ -74,11 +74,7 @@ export default function Settings({ shop, action, canPublish, contactConfirmed, s
                 <p role="status">{t('adminui.tax_example', { pays: String(form.data.tax_inclusive || !rate ? 100 : Math.round((100 + Number(rate)) * 100) / 100) })}</p>
                 <p className="text-sm text-stone-600">{t('adminui.tax_help')}</p>
             </fieldset>
-            <fieldset className="grid gap-4 sm:grid-cols-2">
-                <legend className="mb-4 font-medium">{t('adminui.hours')}</legend>
-                {days.map(day => <Field key={day} name={`hours_${day}`} label={`adminui.${day}`} value={form.data.working_hours[day]}
-                    onChange={event => form.setData('working_hours', { ...form.data.working_hours, [day]: event.target.value })} />)}
-            </fieldset>
+            <Link data-shop-page className="flex min-h-11 items-center font-semibold underline" href="/shop/page">{t('buy.shop_page')}</Link>
             {canPublish && publicationSettings.map(([name, label]) => <label key={name} className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" name={name} checked={form.data[name]} onChange={event => form.setData(name, event.target.checked)} />
                 {t(label)}

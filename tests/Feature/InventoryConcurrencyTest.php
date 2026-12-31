@@ -184,6 +184,35 @@ class InventoryConcurrencyTest extends TestCase
 
     use BuildsCashSales;
 
+    /** Five in stock: whoever comes second finds too few left, whether it is a buyer keeping or a seller selling. */
+    #[DataProvider('keepRaces')]
+    public function test_the_last_items_go_to_one_person(string $case): void
+    {
+        $owner = User::factory()->owner()->create();
+        $item = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        $keep = fn (string $phone): array => ['action' => 'keep', 'actor' => $owner->id, 'shop' => $owner->tenant_id, 'device' => $phone,
+            'product' => ['id' => $item->id, 'unit' => 'pcs', 'price' => '100.00'], 'buyer' => ['name' => 'Buyer', 'phone' => $phone, 'quantity' => '3']];
+        $first = $keep('0911000001');
+        if ($case === 'sale') {
+            $first = $this->withinTenant($owner->tenant, function () use ($owner, $item, $session): array {
+                $cart = ['session' => $session, 'lines' => [['unit' => 'pcs', 'quantity' => '3', 'product_id' => $item->id]]];
+
+                return ['action' => 'sale', 'actor' => $owner->id, 'payload' => $cart + ['tender' => '300', 'token' => app(CashCheckout::class)->quote($owner, $cart)['token'], 'operation_key' => (string) Str::uuid()]];
+            });
+        }
+
+        $results = $this->race([$first, $keep('0911000002')]);
+
+        $this->assertCount(1, array_filter($results, fn (array $result): bool => $result['ok']));
+        $this->assertSame(3000, (int) DB::table('keeps')->sum('quantity_milli') + (int) DB::table('sale_lines')->sum('qty_milli'));
+    }
+
+    public static function keepRaces(): array
+    {
+        return [['keep'], ['sale']];
+    }
+
     #[DataProvider('refundRaces')]
     public function test_cash_refund_competes_under_tenant_lock(string $case): void
     {

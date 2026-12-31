@@ -100,23 +100,23 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 8: Buyers and new shops
 
-- [ ] Products first, with large photos and in-stock items at the top
-- [ ] Clear prices, such as 41,000 ETB
-- [ ] A shop page with open or closed now, call, and a map
-- [ ] Small photos that load fast on mobile data
-- [ ] Keep an item for 2 hours, with a name and phone number
-- [ ] The shop can say no, and both sides can cancel
-- [ ] A limit on keeps for each phone number
-- [ ] A privacy page
-- [ ] A “Do you have a shop?” line on the home page, with links to About, Prices and Sign in
-- [ ] An About page in simple words, for buyers and for shop owners
-- [ ] Two plans in place of three: Basic for 300 ETB and Premium for 600 ETB, with a Prices page that shows only what each one really gives
-- [ ] A short form to ask for a shop, with a limit against fake requests
-- [ ] Admin: a list of requests to call, free now and said no, with a message when a new one comes
-- [ ] Admin: open the shop with one button. The first month is free, once for each shop and phone number
-- [ ] The owner gets an email to make a password, then sees the first steps
-- [ ] Admin: save a shop’s payment, and the end date moves by itself
-- [ ] When a month ends without payment, selling stops but nothing is deleted
+- [x] Products first, with large photos and in-stock items at the top
+- [x] Clear prices, such as 41,000 ETB
+- [x] A shop page with open or closed now, call, and a map
+- [x] Small photos that load fast on mobile data
+- [x] Keep an item for 2 hours, with a name and phone number
+- [x] The shop can say no, and both sides can cancel
+- [x] A limit on keeps for each phone number
+- [x] A privacy page
+- [x] A “Do you have a shop?” line on the home page, with links to About, Prices and Sign in
+- [x] An About page in simple words, for buyers and for shop owners
+- [x] Two plans in place of three: Basic for 300 ETB and Premium for 600 ETB, with a Prices page that shows only what each one really gives
+- [x] A short form to ask for a shop, with a limit against fake requests
+- [x] Admin: a list of requests to call, free now and said no, with a message when a new one comes
+- [x] Admin: open the shop with one button. The first month is free, once for each shop and phone number
+- [x] The owner gets an email to make a password, then sees the first steps
+- [x] Admin: save a shop’s payment, and the end date moves by itself
+- [x] When a month ends without payment, selling stops but nothing is deleted
 
 ## Phase 9: Messages, reports and admin
 

@@ -76,6 +76,7 @@
     .market-placeholder { @apply grid h-full w-full place-items-center bg-[#e5eade] text-[#72816a]; }
     .market-stock { @apply mt-1 inline-block rounded px-2 py-1 text-xs font-semibold; }
     .market-stock-in_stock { @apply bg-[#dcebdd] text-[#24513b]; }
+    .market-stock-kept { @apply bg-amber-100 text-amber-950; }
     .market-stock-ask_shop, .market-stock-out_of_stock { @apply bg-[#eae5d9] text-[#55462d]; }
     :where(.market-page, .workspace) :focus-visible { @apply outline-2 outline-offset-2 outline-emerald-800; }
 }

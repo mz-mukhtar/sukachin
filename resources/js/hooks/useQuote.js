@@ -3,6 +3,8 @@ import { send } from '../Components/Retail';
 
 export const cartPayload = (session, draft) => ({
     session, customer_id: draft.customer?.id || null,
+    // A kept item is handed over only while its product is still in the sale.
+    ...(draft.keep && draft.rows.some(row => row.id === draft.keep.product_id) ? { keep: draft.keep.id } : {}),
     lines: draft.rows.map(row => ({ product_id: row.id, unit: row.unit, quantity: row.quantity, override: row.override || null, reason: row.reason || '', below_cost: !!row.below })),
 });
 

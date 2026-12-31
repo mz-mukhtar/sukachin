@@ -128,10 +128,11 @@ class AccountLinks
                 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            return [$user->id, $invitation->email, $token, $digest];
+            return [$user->id, $invitation->email, $token, $digest, (int) max(1, ceil(now()->diffInMinutes($invitation->expires_at)))];
         }, 3);
         if ($delivery !== null) {
-            $this->deliver($delivery, 60, 'invite');
+            $minutes = array_pop($delivery);
+            $this->deliver($delivery, $minutes, 'invite');
         }
     }
 
@@ -147,6 +148,11 @@ class AccountLinks
             }
             $user->forceFill(['password' => $password, 'is_active' => true, 'email_verified_at' => now(), 'is_otp_verified' => true])->save();
             DB::table('staff_invitations')->where('user_id', $user->id)->update(['status' => 'accepted', 'accepted_at' => now(), 'updated_at' => now()]);
+            // A shop the site admin opened from a request goes live as soon as its owner can sign in.
+            if ($tenant->opens_on_setup && $user->role === 'owner' && $tenant->status === 'pending') {
+                $tenant->forceFill(['status' => 'active', 'opens_on_setup' => false])->save();
+                DB::table('administration_events')->insert(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'subject_user_id' => null, 'event' => 'shop.status', 'details' => json_encode(['before' => 'pending', 'after' => 'active']), 'created_at' => now()]);
+            }
             DB::table('account_links')->where('user_id', $user->id)->delete();
             DB::table('administration_events')->insert(['tenant_id' => $tenant->id, 'actor_id' => $user->id, 'subject_user_id' => $user->id, 'event' => 'invitation.accepted', 'details' => json_encode(['role' => $user->role]), 'created_at' => now()]);
         });

@@ -20,7 +20,7 @@ export function Errors({ form }) {
 }
 export function PlanReadiness({ plans }) {
     const { t } = useTranslation();
-    const missing = ['Basic','Standard','Business'].filter(name => !plans.some(plan => plan.name === name));
+    const missing = ['Basic','Premium'].filter(name => !plans.some(plan => plan.name === name));
     return missing.length > 0 && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3">{t('work.plan_setup',{tiers:missing.join(', ')})}</p>;
 }
 export function PlanFields({ form, plans }) {

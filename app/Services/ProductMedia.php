@@ -67,6 +67,12 @@ class ProductMedia
         return $this->copy($product, 'thumbs', 320);
     }
 
+    /** The picture buyers see in lists: large on the screen, small to download. */
+    public function cardCopy(Product $product): ?string
+    {
+        return $this->copy($product, 'cards', 600);
+    }
+
     /** The JPEG sent with a shared product: small enough for mobile data, large enough for a link preview. */
     public function shareCopy(Product $product): ?string
     {
@@ -115,7 +121,7 @@ class ProductMedia
     {
         if ($this->ownedPath($path, $tenantId) && ! DB::table('products')->where('tenant_id', $tenantId)->where('image_path', $path)->exists()) {
             try {
-                Storage::disk('local')->delete([$path, $this->copyPath($path, 'thumbs'), $this->copyPath($path, 'shares')]);
+                Storage::disk('local')->delete([$path, $this->copyPath($path, 'thumbs'), $this->copyPath($path, 'cards'), $this->copyPath($path, 'shares')]);
             } catch (Throwable) {
                 // Cleanup is best-effort after commit; a retained orphan must not roll back a successful edit.
             }

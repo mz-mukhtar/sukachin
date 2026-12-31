@@ -18,7 +18,7 @@ use OverflowException;
 
 class CashCheckout
 {
-    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity, private SaleStock $saleStock) {}
+    public function __construct(private RetailLedger $ledger, private InventoryQuery $stock, private FifoAllocation $fifo, private ActivityLog $activity, private SaleStock $saleStock, private Keeps $keeps) {}
 
     /** @return array{0: int, 1: string} tax rate (percent with four decimals) and mode */
     public static function taxTerms(Tenant $tenant): array
@@ -33,7 +33,7 @@ class CashCheckout
 
     public function cart(array $input): array
     {
-        $data = Validator::make($input, ['customer_id' => 'nullable|integer|min:1', 'session' => 'required|integer|min:1', 'lines' => 'required|array|list|min:1|max:100',
+        $data = Validator::make($input, ['customer_id' => 'nullable|integer|min:1', 'keep' => 'nullable|integer|min:1', 'session' => 'required|integer|min:1', 'lines' => 'required|array|list|min:1|max:100',
             'lines.*' => 'array:product_id,quantity,unit,override,reason,below_cost', 'lines.*.product_id' => 'required|integer|min:1|distinct',
             'lines.*.unit' => 'required|in:pcs,kg', 'lines.*.quantity' => 'required|string|max:24', 'lines.*.override' => 'nullable|string|max:22',
             'lines.*.reason' => 'nullable|string|max:180', 'lines.*.below_cost' => 'sometimes|boolean'])->validate();
@@ -48,7 +48,9 @@ class CashCheckout
         }
         usort($lines, fn ($a, $b) => $a['id'] <=> $b['id']);
 
-        return ['customer_id' => isset($data['customer_id']) ? (int) $data['customer_id'] : null, 'session' => (int) $data['session'], 'lines' => $lines];
+        // A kept item being handed over is named only then, so an ordinary cart means what it always did.
+        return ['customer_id' => isset($data['customer_id']) ? (int) $data['customer_id'] : null, 'session' => (int) $data['session'], 'lines' => $lines]
+            + (isset($data['keep']) ? ['keep' => (int) $data['keep']] : []);
     }
 
     /**
@@ -75,6 +77,11 @@ class CashCheckout
         $ids = $products->modelKeys();
         $legacy = array_flip($this->stock->legacyPending($ids));
         $eligible = $this->stock->eligibleFor($ids, $lock);
+        // What is kept for buyers is not for sale to anyone else. The one being handed over does not count against itself.
+        $held = $this->keeps->held((int) $tenant->id, $ids, $cart['keep'] ?? null, $lock);
+        if (isset($cart['keep'])) {
+            abort_unless($this->keeps->toSell((int) $tenant->id, $cart['keep']), 409, 'keep.gone');
+        }
         $allowed = [];
         $may = function (string $capability, Product $product) use ($actor, &$allowed): bool {
             return $allowed[$capability] ??= $this->ledger->access->allows($actor, $capability, $product);
@@ -109,6 +116,13 @@ class CashCheckout
                 continue;
             }
             $lots = $eligible->get($product->id) ?? collect();
+            $kept = array_sum(array_column($held[$product->id] ?? [], 'milli'));
+            $onShelf = $kept > 0 ? (int) array_sum($lots->pluck('qty_remaining_milli')->all()) : 0;
+            if ($kept > 0 && $row['qty'] > $onShelf - $kept && $row['qty'] <= $onShelf) {
+                $refuse($row, 422, 'keep.held', $name + ['available' => Exact::quantityText(max(0, $onShelf - $kept), $product->unit)]);
+
+                continue;
+            }
             try {
                 $allocations = $this->fifo->plan($lots->values()->toArray(), $row['qty']);
             } catch (InvalidArgumentException $exception) {
@@ -239,6 +253,10 @@ class CashCheckout
                 DB::table('cash_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'cash_entry_id' => $entry, 'tender_minor' => $tender, 'change_minor' => $tender - $quote['total'], 'retained_minor' => $quote['total']]);
             }
             DB::table('sale_payments')->insert(['tenant_id' => $tenant->id, 'sale_id' => $sale, 'method' => $method, 'amount_minor' => $quote['total'], 'phone' => $phone, 'status' => $method === 'cash' ? null : 'unchecked']);
+            $keep = isset($cart['keep']) ? $this->keeps->toSell((int) $tenant->id, $cart['keep']) : null;
+            if ($keep && in_array((int) $keep->product_id, array_column($quote['lines'], 'product_id'), true)) {
+                $this->keeps->sold($user, $keep, $sale);
+            }
 
             return $sale;
         });

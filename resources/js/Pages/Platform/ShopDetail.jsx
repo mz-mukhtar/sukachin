@@ -1,8 +1,9 @@
 import AccountLayout, { Submit } from '../../Components/AccountLayout';
 import { Errors, Password, PlanReadiness, PlanFields, InvitationActions, useAdminForm } from '../../Components/Administration';
+import ShopPayments from '../../Components/ShopPayments';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export default function ShopDetail({ shop, owners, invitation, readiness, events, plans, historicalPlans, actions }) {
+export default function ShopDetail({ billing, shop, owners, invitation, readiness, events, plans, historicalPlans, actions }) {
     const { t } = useTranslation();
     const planName = id => historicalPlans[id] ?? String(id ?? '—');
     const eventDetails = event => { try { return JSON.parse(event.details) ?? {}; } catch { return {}; } };
@@ -11,8 +12,13 @@ export default function ShopDetail({ shop, owners, invitation, readiness, events
     const ready = readiness.plan && readiness.owner;
     const inviteState = invitation ? (invitation.expired ? 'expired' : invitation.status) : 'no_invitation';
     const blocker = !readiness.plan ? 'adminui.plan_required' : !readiness.owner ? 'adminui.owner_required' : null;
-    return <AccountLayout title="adminui.shop_details" wide>
-        <h2 className="wrap-anywhere text-2xl font-semibold">{shop.name}</h2>
+    const notSent = invitation?.status === 'pending' && invitation.delivery !== 'sent';
+
+    return <AccountLayout title="adminui.shop_details">
+        <h2 className="mb-3 wrap-anywhere text-2xl font-extrabold">{shop.name}</h2>
+        {notSent && <section role="alert" data-not-sent className="mb-4 rounded-2xl bg-amber-100 p-4"><p className="font-bold">{t('adminui.link_not_sent')}</p>{invitation.can_resend && <InvitationActions url={actions.invitation} canResend canCancel={false} />}</section>}
+        <ShopPayments billing={billing} plans={plans} planId={shop.plan_id} ownerPhone={billing.phone} />
+        <details className="mt-6 border-t border-stone-200"><summary className="min-h-12 cursor-pointer py-3 font-bold">{t('adminui.more_about_shop')}</summary>
         <section className="my-4 rounded-xl border border-[#d1dfcf] bg-[#e9f0e4] p-4">
             <h3 className="font-semibold">{t('adminui.readiness')}</h3>
             <dl className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -26,9 +32,9 @@ export default function ShopDetail({ shop, owners, invitation, readiness, events
             {shop.legacy_plan && <p>{t('work.legacy')} · {shop.assigned_plan}</p>}
             {(!ready || shop.status !== 'active') && <a href={!readiness.plan?'#assignment':!readiness.owner?'#owner':'#access'} className="mt-3 inline-flex min-h-11 items-center font-semibold underline">{t(blocker ?? 'adminui.ready_activate')}</a>}
         </section>
-        <div className="grid gap-7 md:grid-cols-2">
+        <div className="grid gap-7">
             <section id="owner"><h3 className="font-semibold">{t('adminui.owner')}</h3>
-                {owners.map(owner => <div key={owner.email} className="mt-2 wrap-anywhere text-sm"><p>{owner.name} · {owner.email}</p>
+                {owners.map(owner => <div key={owner.email} className="mt-2 wrap-anywhere text-sm"><p>{owner.name} · {owner.email}{owner.phone && ' · ' + owner.phone}</p>
                     <p>{t(owner.active ? 'adminui.enabled' : 'adminui.disabled')} · {t(owner.verified ? 'adminui.verified' : 'adminui.unverified')}</p></div>)}
                 {invitation?.status === 'pending' && <p className="mt-2 text-sm">{t('adminui.delivery')} · {t('adminui.'+(invitation.delivery ?? 'no_attempt'))}</p>}
                 {(invitation?.can_resend || invitation?.can_cancel) && <details><summary className="market-action cursor-pointer border">{t('adminui.invitation')}</summary><InvitationActions url={actions.invitation} canResend={invitation.can_resend} canCancel={invitation.can_cancel}/></details>}
@@ -52,5 +58,5 @@ export default function ShopDetail({ shop, owners, invitation, readiness, events
                     <Errors form={plan}/><PlanFields form={plan} plans={plans}/><Password form={plan}/><Submit processing={plan.processing} label="adminui.assign_plan"/>
                 </form></details>
             </section>
-            <section><h3 className="mb-4 font-semibold">{t('adminui.history')}</h3><ol className="space-y-3 text-sm">{events.map((event, i) => { const details = eventDetails(event); return <li key={i} className="rounded-lg bg-stone-50 p-3"><p>{t(`adminui.event_${event.event.replaceAll('.', '_')}`)}</p><p className="mt-1 text-xs text-stone-600">{t('adminui.by_account', { id: event.actor_id ?? '—' })}{event.subject_user_id ? ` · ${t('adminui.subject_account', { id: event.subject_user_id })}` : ''}</p>{event.event === 'plan.assigned' && details.after && <p className="mt-1 text-xs">{t('adminui.plan_change', { before: planName(details.before?.plan_id), after: planName(details.after.plan_id) })}</p>}{event.event === 'shop.status' && <p className="mt-1 text-xs">{t(`adminui.${details.before}`)} → {t(`adminui.${details.after}`)}</p>}{event.event === 'staff.updated' && details.after && <p className="mt-1 text-xs">{t(`adminui.role_${details.after.role}`)} · {t(details.after.is_active ? 'adminui.enabled' : 'adminui.disabled')}</p>}<time className="text-xs text-stone-500">{event.created_at}</time></li>; })}</ol></section></div></AccountLayout>;
+            <section><h3 className="mb-4 font-semibold">{t('adminui.history')}</h3><ol className="space-y-3 text-sm">{events.map((event, i) => { const details = eventDetails(event); return <li key={i} className="rounded-lg bg-stone-50 p-3"><p>{t(`adminui.event_${event.event.replaceAll('.', '_')}`)}</p><p className="mt-1 text-xs text-stone-600">{t('adminui.by_account', { id: event.actor_id ?? '—' })}{event.subject_user_id ? ` · ${t('adminui.subject_account', { id: event.subject_user_id })}` : ''}</p>{event.event === 'plan.assigned' && details.after && <p className="mt-1 text-xs">{t('adminui.plan_change', { before: planName(details.before?.plan_id), after: planName(details.after.plan_id) })}</p>}{event.event === 'shop.status' && <p className="mt-1 text-xs">{t(`adminui.${details.before}`)} → {t(`adminui.${details.after}`)}</p>}{event.event === 'staff.updated' && details.after && <p className="mt-1 text-xs">{t(`adminui.role_${details.after.role}`)} · {t(details.after.is_active ? 'adminui.enabled' : 'adminui.disabled')}</p>}<time className="text-xs text-stone-500">{event.created_at}</time></li>; })}</ol></section></div></details></AccountLayout>;
 }

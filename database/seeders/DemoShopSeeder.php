@@ -322,7 +322,7 @@ class DemoShopSeeder extends Seeder
     private function assignDemoPlan(Tenant $tenant): void
     {
         app(SubscriptionPlanSeeder::class)->run();
-        $plan = SubscriptionPlan::query()->where('slug', 'standard')->firstOrFail();
+        $plan = SubscriptionPlan::query()->where('slug', 'premium')->firstOrFail();
         $tenant->forceFill(['plan_id' => $plan->id, 'plan_snapshot_json' => app(PlanEligibility::class)->snapshot($plan), 'assignment_starts_at' => now(), 'assignment_ends_at' => null])->save();
     }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\Exact;
+use App\Support\PlanEligibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
@@ -33,6 +34,9 @@ class OwnerReports
     public function snapshot(User $actor, array $input): array
     {
         $period = $this->period($input);
+        // Basic reads up to a month at a time.
+        abort_if(! app(PlanEligibility::class)->has($actor->tenant, 'long_reports')
+            && CarbonImmutable::parse($period['from'])->diffInDays(CarbonImmutable::parse($period['to'])) >= 31, 422, 'retail.longer_premium');
         abort_unless($this->ledger->access->allows($actor, 'reports.sales')
             || $this->ledger->access->allows($actor, 'reports.financial')
             || $this->ledger->access->allows($actor, 'reports.inventory'), 403);

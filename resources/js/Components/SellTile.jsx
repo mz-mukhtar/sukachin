@@ -31,6 +31,7 @@ export default function SellTile({ product, row, flag, onAdd, onTake }) {
             <span className="px-2 pt-0.5 text-base font-extrabold">{price(product.selling_price_minor)} ETB{product.unit === 'kg' && <span className="text-xs font-semibold"> / {t('unit.kg')}</span>}</span>
             {flag ? <span className="px-2 text-[13px] font-bold text-red-800">{flag}</span>
                 : <span className={'px-2 text-[13px] ' + (sold || product.low ? 'text-red-800' : 'text-muted')}>{stock}</span>}
+            {!!product.kept?.length && <span data-kept className="px-2 text-[13px] font-bold text-amber-900 wrap-anywhere">{product.kept.map(item => t('keep.kept_for', { n: group(trimQuantity(item.quantity)), name: item.name })).join(', ')}</span>}
         </button>
         {row && <div className="grid grid-cols-2 gap-px">
             <button type="button" onClick={onTake} aria-label={t('sell.take', { name: product.name })} className="h-11 bg-brand text-2xl font-bold text-white">−</button>

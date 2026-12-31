@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('administration.write', fn (Request $request): array => [Limit::perMinute(20)->by('actor:'.$request->user()?->id), Limit::perMinute(60)->by('ip:'.$request->ip())]);
         RateLimiter::for('account.login', fn (Request $request): Limit => Limit::perMinute(25)->by($request->ip()));
         RateLimiter::for('account.recovery', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('shop.apply', fn (Request $request): array => [Limit::perHour(5)->by('apply-hour:'.$request->ip()), Limit::perDay(10)->by('apply-day:'.$request->ip())]);
+        RateLimiter::for('keep', fn (Request $request): array => [Limit::perMinute(6)->by('keep-minute:'.$request->ip()), Limit::perDay(60)->by('keep-day:'.$request->ip())]);
         RateLimiter::for('account.reset', fn (Request $request): Limit => Limit::perMinute(15)->by($request->ip()));
         RateLimiter::for('otp.send', fn (Request $request): Limit => Limit::perMinutes(10, max(1, (int) config('ethionext.otp.send_per_ip_per_ten_minutes')))->by($request->ip()));
         RateLimiter::for('otp.verify', fn (Request $request): Limit => Limit::perMinutes(10, max(1, (int) config('ethionext.otp.verify_per_ip_per_ten_minutes')))->by($request->ip()));

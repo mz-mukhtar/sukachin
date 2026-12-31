@@ -22,7 +22,7 @@ class ReferencePlanTradingTest extends TestCase
         $this->seed(SubscriptionPlanSeeder::class);
         $admin = User::factory()->superAdmin()->create(['is_platform_admin' => true]);
         $administration = app(ShopAdministration::class);
-        foreach (['basic', 'standard', 'business'] as $slug) {
+        foreach (['basic', 'premium'] as $slug) {
             $plan = SubscriptionPlan::where('slug', $slug)->sole();
             $shop = $administration->provision($admin, ['name' => 'Coffee '.$slug, 'slug' => 'coffee-'.$slug, 'owner_name' => 'Owner', 'owner_email' => $slug.'@example.test', 'plan_id' => $plan->id, 'operation_key' => (string) Str::uuid()]);
             $owner = User::where('tenant_id', $shop->id)->sole();

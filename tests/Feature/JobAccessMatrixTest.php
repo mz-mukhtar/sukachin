@@ -28,7 +28,7 @@ class JobAccessMatrixTest extends TestCase
     private const JOBS = ['O' => 'owner', 'M' => 'manager', 'C' => 'cashier', 'S' => 'storekeeper', 'A' => 'accountant'];
 
     private const TABLES = ['users', 'products', 'categories', 'suppliers', 'customers', 'inventory_receipts', 'inventory_batches', 'inventory_batch_items', 'stock_movements', 'stock_counts', 'stock_corrections',
-        'sales', 'sale_lines', 'sale_payments', 'payment_events', 'payment_photos', 'cash_tills', 'cash_sessions', 'cash_entries', 'expenses', 'owner_draws', 'customer_returns', 'offline_sales', 'staff_invitations', 'shop_activity', 'tenant_operations'];
+        'sales', 'sale_lines', 'sale_payments', 'payment_events', 'payment_photos', 'cash_tills', 'cash_sessions', 'cash_entries', 'expenses', 'owner_draws', 'customer_returns', 'keeps', 'offline_sales', 'staff_invitations', 'shop_activity', 'tenant_operations'];
 
     private function png(): UploadedFile
     {
@@ -82,7 +82,10 @@ class JobAccessMatrixTest extends TestCase
         $closed = DB::table('cash_sessions')->where('tenant_id', $owner->tenant_id)->where('user_id', $owner->id)->value('id');
         $this->act('sales/drawer/cash.close', ['session' => $closed, 'amount' => '900'])->assertOk();
 
-        return compact('owner', 'item', 'seller', 'category', 'supplier', 'customer', 'session', 'closed', 'cashSale', 'problemSale', 'arrivedSale', 'expense', 'draw', 'receipt', 'draft', 'count', 'line', 'return', 'invited', 'offline', 'record', 'shortage', 'list');
+        $keep = DB::table('keeps')->insertGetId(['tenant_id' => $owner->tenant_id, 'product_id' => $item->id, 'number' => 1, 'token_hash' => hash('sha256', 'matrix'.$owner->id), 'name' => 'Hanna', 'phone' => '+251911000000',
+            'device_hash' => str_repeat('a', 64), 'quantity_milli' => 1000, 'unit' => 'pcs', 'price_minor' => 10000, 'status' => 'kept', 'expires_at' => now()->addHours(2), 'created_at' => now()]);
+
+        return compact('owner', 'keep', 'item', 'seller', 'category', 'supplier', 'customer', 'session', 'closed', 'cashSale', 'problemSale', 'arrivedSale', 'expense', 'draw', 'receipt', 'draft', 'count', 'line', 'return', 'invited', 'offline', 'record', 'shortage', 'list');
     }
 
     /**
@@ -106,6 +109,9 @@ class JobAccessMatrixTest extends TestCase
             ['shop.home', 'get', '', [], 'OMCSA'],
             ['shop.activity', 'get', 'activity', [], 'O'],
             ['shop.settings', 'get', 'settings', [], 'O'],
+            ['shop.page', 'get', 'page', [], 'O'],
+            ['shop.kept.index', 'get', 'kept', [], 'OMC'],
+            ['shop.kept.back', 'post', 'kept/'.$s['keep'].'/back', [], 'OMC'],
             ['shop.settings.update', 'patch', 'settings', ['name' => 'New name'], 'O'],
             ['shop.returns.settings', 'get', 'settings/returns', [], 'O'],
             ['shop.', 'post', 'settings/returns', ['mode' => 'two'], 'O'],

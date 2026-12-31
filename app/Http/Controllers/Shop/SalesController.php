@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryQuery;
+use App\Services\Keeps;
 use App\Services\OfflineSales;
 use App\Services\OwnerReports;
 use App\Services\PaymentService;
@@ -42,7 +43,19 @@ class SalesController extends Controller
             'canCustomers' => $can('customers.view'), 'canHistory' => $can('sales.history'), 'canManage' => $can('cash.tills.manage'),
             'start' => $own ? null : $ledger->startOfDay($actor), 'boxes' => $can('cash.tills.manage') ? $ledger->table('cash_tills')->count() : null,
             'catalog' => $own && $canSell ? $screen->catalog() : null,
+            // Arrived from the kept list: the cart starts with what was held for this buyer.
+            'keep' => $own && $canSell && ($wanted = $request->integer('keep')) ? $this->keep($actor, $wanted) : null,
         ]);
+    }
+
+    /** @return ?array<string, mixed> */
+    private function keep(User $actor, int $id): ?array
+    {
+        $keep = app(Keeps::class)->toSell((int) $actor->tenant_id, $id);
+        $product = $keep ? Product::query()->whereNull('archived_at')->whereKey($keep->product_id)->first() : null;
+
+        return $product ? ['id' => (int) $keep->id, 'code' => Keeps::code((int) $keep->number), 'name' => $keep->name, 'product_id' => $product->id, 'product' => $product->name, 'unit' => $product->unit,
+            'selling_price_minor' => (int) $product->selling_price_minor, 'quantity' => Exact::quantityText((int) $keep->quantity_milli, $product->unit)] : null;
     }
 
     /** Cash drawers, their movements and closing, and the list of past sales. */

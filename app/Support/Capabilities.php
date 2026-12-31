@@ -150,6 +150,9 @@ class Capabilities
                 || str_starts_with($capability, 'reports.'));
         }
         $feature = match (true) {
+            $capability === 'reports.export' => 'report_files',
+            str_starts_with($capability, 'customers.') => 'customer_list',
+            $capability === 'catalog.import' => 'bulk_import',
             $capability === 'shop.publish' || $capability === 'catalog.publish' => 'live_showcase',
             str_starts_with($capability, 'sales.') || str_starts_with($capability, 'cash.') || str_starts_with($capability, 'payments.') || str_starts_with($capability, 'money.') || $capability === 'reports.sales' => 'walk_in_pos',
             str_starts_with($capability, 'inventory.') && $capability !== 'inventory.view', $capability === 'reports.inventory' => 'inventory_batches',

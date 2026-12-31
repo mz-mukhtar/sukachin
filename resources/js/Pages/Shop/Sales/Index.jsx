@@ -32,7 +32,7 @@ function BelowCost({ quote, cart }) {
     </section>;
 }
 
-function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, catalog }) {
+function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, catalog, keep }) {
     const { t } = useTranslation();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
     const cart = useCart(storage);
@@ -45,6 +45,13 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
     const [unanswered, setUnanswered] = useState(false);
     // Kept ready so the phone can sell from it if the internet goes.
     useEffect(() => { refreshPack(); }, []);
+    // From the kept list: what was held goes into the sale, under the buyer's name.
+    useEffect(() => {
+        if (!keep || draft.pending || draft.keep?.id === keep.id) return;
+        const row = { id: keep.product_id, name: keep.product, unit: keep.unit, selling_price_minor: keep.selling_price_minor, quantity: String(Number(keep.quantity)) };
+        setDraft(previous => ({ ...previous, done: undefined, keep: { id: keep.id, code: keep.code, name: keep.name, product_id: keep.product_id }, rows: [...previous.rows.filter(item => item.id !== row.id), row] }));
+        setView('sell');
+    }, [keep?.id]);
     const running = useRef(false), alert = useRef(null), searchBox = useRef(null), typing = useRef(false);
     // Coming back from a camera that would not open, the person lands in the search box.
     useEffect(() => { if (view === 'sell' && typing.current) { typing.current = false; searchBox.current?.focus(); } }, [view]);
@@ -61,6 +68,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
     for (const problem of quote.problems) {
         flags[problem.product_id] = problem.problem === 'retail.price_review' ? t('sell.ask')
             : problem.problem === 'inventory.insufficient_stock' ? t('sell.not_enough', { n: group(trimQuantity(problem.available)) })
+            : problem.problem === 'keep.held' ? t('keep.only_free', { n: group(trimQuantity(problem.available)) })
             : t(problem.problem);
     }
     const askOwner = quote.problems.filter(problem => problem.problem === 'retail.price_review');
@@ -141,6 +149,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
     }
 
     const problemMessage = <>
+        {draft.keep && draft.rows.some(row => row.id === draft.keep.product_id) && <p data-keep className="rounded-xl bg-amber-100 p-3 font-bold">{t('keep.selling_for', { code: draft.keep.code, name: draft.keep.name })}</p>}
         {quote.error && <div role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800"><p>{t(quote.error === 'sell.offline' ? noInternet() : quote.error)}</p>
             <button type="button" className={quietClass} onClick={quote.refresh}>{t('sell.retry')}</button></div>}
         {error && <p ref={alert} role="alert" tabIndex={-1} className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t(error)}</p>}

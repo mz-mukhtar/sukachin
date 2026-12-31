@@ -47,7 +47,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     if (workspace) {
         const taskLabels = { 'adminui.portal': 'owner.home', 'retail.sales': 'sell.title', 'catalogui.products': 'catalogui.products', 'inventory.title': 'owner.stock', 'retail.reports': 'sell.reports' };
         const groups = [
-            ['owner.counter', ['retail.sales','retail.returns']],
+            ['owner.counter', ['retail.sales','keep.title','retail.returns']],
             ['owner.stock', ['inventory.title','catalogui.products','catalogui.categories','catalogui.suppliers']],
             ['owner.people', ['retail.customers','adminui.staff','log.title']],
             ['owner.money', ['pay.check_title','pay.money_out','retail.reports','retail.expenses']],
@@ -90,6 +90,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                     <div className="hidden shrink-0 items-center gap-x-4 py-4 lg:flex">{language}{accountControls}</div>
                 </header>
                 <WaitingSales />
+                <PlanEnded />
                 {bare ? <main id="main-content" className="mx-auto min-w-0 max-w-3xl pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:py-6">{operationError}{children}</main> :
                 <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
                     <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">
@@ -112,10 +113,10 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         </div>;
     }
     if (navigation.some(link=>link.label==='adminui.platform') && (page.url.split('?')[0]==='/account' || page.url.startsWith('/platform'))) {
-        const sections = [['/platform','work.overview'],['/platform/shops','work.shops'],['/platform/plans','work.plans'],['/platform/activity','work.activity']];
+        const sections = [['/platform','work.overview'],['/platform/shops','work.shops'],['/platform/requests','adminui.requests'],['/platform/plans','work.plans'],['/platform/activity','work.activity']];
         const path = page.url.split('?')[0];
         const tabs = <nav aria-label={t('adminui.navigation')} className="flex flex-wrap gap-1">{sections.map(([url,label])=>
-            <Link key={url} href={url} aria-current={path===url || (url==='/platform/shops' && path.startsWith(url+'/'))?'page':undefined} className="workspace-tab">{t(label)}</Link>)}</nav>;
+            <Link key={url} href={url} aria-current={path===url || (['/platform/shops','/platform/requests'].includes(url) && path.startsWith(url+'/'))?'page':undefined} className="workspace-tab">{t(label)}</Link>)}</nav>;
         return <div className="workspace min-h-screen bg-page text-ink">
             <Head title={t(title)}/>
             <a href="#main-content" className="sr-only focus:not-sr-only">{t('catalogui.skip')}</a>
@@ -126,7 +127,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <main id="main-content" className="mx-auto max-w-6xl px-3 py-4 sm:px-8 sm:py-6">
                 {path.startsWith('/platform/shops/') && <Link className="mb-2 inline-flex min-h-11 items-center underline" href="/platform/shops">{t('adminui.platform')}</Link>}
                 <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6"><h1 className="mb-4 text-2xl font-semibold">{t(title)}</h1>
-                    {status && !operation && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3">{t(status)}</p>}{operationError}{children}
+                    {status && !operation && <p role="status" className={'mb-4 rounded-lg p-3 ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50')}>{t(status)}</p>}{operationError}{children}
                 </section>
             </main>
         </div>;
@@ -148,9 +149,25 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     </div>;
 }
 
+/** A plan that ran out: the owner is told how to pay, and staff whom to ask. */
+function PlanEnded() {
+    const { t } = useTranslation();
+    const { planEnded } = usePage().props;
+    if (!planEnded) return null;
+
+    return <section role="alert" data-plan-ended className="space-y-1 border-b border-amber-300 bg-amber-100 px-4 py-3 text-ink">
+        <p className="text-lg font-extrabold">{t('buy.plan_ended')}</p>
+        {planEnded.owner ? <>
+            <p>{t('buy.plan_ended_owner')}</p>
+            {planEnded.pay && <p className="font-semibold whitespace-pre-line">{planEnded.pay}</p>}
+            {planEnded.help && <a className="inline-flex min-h-11 items-center font-bold underline" href={'tel:' + planEnded.help}>{t('buy.call_us', { phone: planEnded.help })}</a>}
+        </> : <p>{t('buy.plan_ended_staff')}</p>}
+    </section>;
+}
+
 export function Field({ name, label, error, type = 'text', ...props }) {
     const { t } = useTranslation();
-    return <div><label htmlFor={name} className="mb-2 block text-sm font-medium">{t(label)}</label><input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className="w-full min-w-0 rounded-lg border border-stone-300 px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" {...props} />{error && <p id={`${name}-error`} role="alert" className="mt-2 text-sm text-red-700">{t(/^(authui|catalogui|adminui)\./.test(error) ? error : 'authui.invalid_input')}</p>}</div>;
+    return <div><label htmlFor={name} className="mb-2 block text-sm font-medium">{t(label)}</label><input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className="w-full min-w-0 rounded-lg border border-stone-300 px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" {...props} />{error && <p id={`${name}-error`} role="alert" className="mt-2 text-sm text-red-700">{t(/^(authui|catalogui|adminui|apply|keep)\./.test(error) ? error : 'authui.invalid_input')}</p>}</div>;
 }
 
 export function Submit({ processing, label }) {

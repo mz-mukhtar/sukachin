@@ -37,6 +37,6 @@ export function MarketPager({ page }) {
 
 export function Availability({ value }) {
     const { t } = useTranslation();
-    const labels = { in_stock: 'home.inStock', out_of_stock: 'home.outOfStock', ask_shop: 'home.askShop' };
+    const labels = { in_stock: 'home.inStock', out_of_stock: 'home.outOfStock', ask_shop: 'home.askShop', kept: 'keep.is_kept' };
     return <span className={'market-stock market-stock-'+value}>{t(labels[value])}</span>;
 }

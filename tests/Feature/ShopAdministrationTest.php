@@ -134,7 +134,8 @@ class ShopAdministrationTest extends TestCase
         DB::table('account_links')->where('user_id', $owner->id)->update(['delivery_status' => 'failed']);
         $this->get($detail)->assertInertia(fn (Assert $page) => $page->where('invitation.delivery', 'failed')
             ->where('invitation.can_resend', true)->where('readiness.owner', false)->where('readiness.plan', true));
-        $this->travel(61)->minutes();
+        // An owner's link now lasts seven days.
+        $this->travel(8)->days();
         $this->get($detail)->assertInertia(fn (Assert $page) => $page->where('invitation.expired', true));
         DB::table('staff_invitations')->where('user_id', $owner->id)->update(['status' => 'accepted', 'accepted_at' => now()]);
         $owner->forceFill(['email_verified_at' => now(), 'is_active' => true])->save();

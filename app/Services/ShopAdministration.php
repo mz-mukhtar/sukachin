@@ -11,6 +11,7 @@ use App\Support\Capabilities;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -89,10 +90,11 @@ class ShopAdministration
         }, 3);
     }
 
-    private function assign(User $actor, Tenant $tenant, SubscriptionPlan $plan, ?string $endsAt): void
+    /** Puts a shop on a plan until a date. The caller has checked who is asking and holds the shop locked. */
+    public function assign(User $actor, Tenant $tenant, SubscriptionPlan $plan, ?string $endsAt): void
     {
         $before = ['plan_id' => $tenant->plan_id, 'snapshot' => $tenant->plan_snapshot_json, 'ends_at' => $tenant->assignment_ends_at?->toIso8601String()];
-        $tenant->forceFill(['plan_id' => $plan->id, 'plan_snapshot_json' => $this->plans->snapshot($plan), 'assignment_starts_at' => now(), 'assignment_ends_at' => $endsAt])->save();
+        $tenant->forceFill(['plan_id' => $plan->id, 'plan_snapshot_json' => $this->plans->snapshot($plan, $tenant->kept_plan_json), 'assignment_starts_at' => now(), 'assignment_ends_at' => $endsAt])->save();
         $this->audit($actor, $tenant, 'plan.assigned', ['before' => $before, 'after' => ['plan_id' => $plan->id, 'snapshot' => $tenant->plan_snapshot_json, 'ends_at' => $endsAt]]);
     }
 
@@ -136,9 +138,15 @@ class ShopAdministration
         }, 3);
     }
 
+    /** A new owner may not open their email for days; staff are usually there when they are added. */
+    public static function linkExpiry(string $role): Carbon
+    {
+        return $role === 'owner' ? now()->addDays(7) : now()->addHour();
+    }
+
     private function newInvitation(User $actor, Tenant $tenant, User $user): int
     {
-        $id = DB::table('staff_invitations')->insertGetId(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'created_by' => $actor->id, 'email' => $user->email, 'role' => $user->role, 'status' => 'pending', 'expires_at' => now()->addHour(), 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('staff_invitations')->insertGetId(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'created_by' => $actor->id, 'email' => $user->email, 'role' => $user->role, 'status' => 'pending', 'expires_at' => self::linkExpiry($user->role), 'created_at' => now(), 'updated_at' => now()]);
         $this->audit($actor, $tenant, 'staff.invited', ['role' => $user->role], $user);
 
         return $id;
@@ -167,7 +175,7 @@ class ShopAdministration
                 if ($invitation->status !== 'pending' || now()->greaterThanOrEqualTo($invitation->expires_at)) {
                     $this->plans->assertStaffCapacity($tenant);
                 }
-                DB::table('staff_invitations')->where('id', $invitation->id)->update(['status' => 'pending', 'cancelled_at' => null, 'created_by' => $actor->id, 'expires_at' => now()->addHour(), 'updated_at' => now()]);
+                DB::table('staff_invitations')->where('id', $invitation->id)->update(['status' => 'pending', 'cancelled_at' => null, 'created_by' => $actor->id, 'expires_at' => self::linkExpiry($target->role), 'updated_at' => now()]);
                 DB::afterCommit(fn () => $this->links->sendInvitation($invitation->id));
             }
             $this->audit($actor, $tenant, 'invitation.'.$action, ['invitation_id' => $invitation->id], $target);
@@ -245,7 +253,7 @@ class ShopAdministration
         $target->save();
         $invitation = DB::table('staff_invitations')->where('tenant_id', $tenant->id)->where('user_id', $target->id)->lockForUpdate()->first();
         if ($invitation && $invitation->status === 'pending') {
-            DB::table('staff_invitations')->where('id', $invitation->id)->update(['email' => $email, 'created_by' => $actor->id, 'expires_at' => now()->addHour(), 'updated_at' => now()]);
+            DB::table('staff_invitations')->where('id', $invitation->id)->update(['email' => $email, 'created_by' => $actor->id, 'expires_at' => self::linkExpiry($target->role), 'updated_at' => now()]);
             DB::afterCommit(fn () => $this->links->sendInvitation($invitation->id));
         }
         $this->activity->record($actor, (int) $tenant->id, 'staff.email_changed', ['name' => $target->name, 'old' => $old, 'new' => $email], 'user', $target->id);
@@ -281,7 +289,7 @@ class ShopAdministration
             if (array_key_exists('is_public_in_directory', $data) || array_key_exists('publish_working_hours', $data) || array_key_exists('confirm_public_contact', $data)) {
                 abort_unless($this->access->allows($actor, 'shop.publish', $tenant), 403);
             }
-            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'working_hours', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']));
+            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'working_hours', 'open_times', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']));
             $tax = fn (): array => ['mode' => (string) $tenant->tax_mode, 'included' => (bool) $tenant->tax_inclusive];
             $oldTax = $tax();
             $tenant->fill($safe);

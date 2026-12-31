@@ -9,10 +9,12 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Tenant;
 use App\Services\InventoryQuery;
+use App\Services\Keeps;
 use App\Services\OwnerReports;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
+use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
@@ -46,6 +48,7 @@ class PortalController extends Controller
                     ->where('sold_at', '>=', CarbonImmutable::now(OwnerReports::ZONE)->startOfDay()->utc()->toDateTimeString())->sum('total_minor') : null,
                 'canClose' => $cashAccess && $session, 'canSell' => $history && Gate::allows('sales.create', $scope),
                 'expired' => $plans->expired($tenant), 'history' => $past,
+                'kept' => Gate::allows('sales.create') ? app(Keeps::class)->count((int) $tenant->id) : 0,
                 'retained' => $session && $ledger->access->allows($actor, 'cash.entries.view', $scope, true)
                     ? (int) $ledger->table('cash_entries')->where('session_id', $session->id)->where('kind', 'sale')->sum('amount_minor') : null,
                 'receipts' => $past ? $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')->latest('id')->limit(5)->get(['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])
@@ -79,7 +82,10 @@ class PortalController extends Controller
 
         return Inertia::render('Shop/Home', ['lateToSee' => $lateToSee, 'shop' => $tenant->only(['name', 'status']), 'expired' => $plans->expired($tenant),
             'metrics' => $metrics,
-            'setup' => $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),
+            // A new shop's first day: three steps that tick off as they are done.
+            'setup' => $setup = $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),
+            'steps' => $setup ? ['shop' => filled($tenant->phone), 'product' => $count > 0, 'page' => route('shop.page')] : null,
+            'kept' => Gate::allows('sales.create') && ($held = app(Keeps::class)->count((int) $tenant->id)) ? ['count' => $held, 'url' => route('shop.kept.index')] : null,
             'actions' => [
                 'sell' => Gate::allows('sales.view', $scope) && Gate::allows('sales.create', $scope) ? route('shop.sales.index') : null,
                 'money' => Gate::any(['expenses.record', 'money.owner_take']) ? route('shop.money.index') : null,
@@ -107,12 +113,23 @@ class PortalController extends Controller
             'customRate' => $tenant->tax_mode === 'custom' || in_array('custom', ShopAdministration::taxModes($tenant), true) ? (int) $tenant->tax_rate_percent4 / 10000 : null, 'contactConfirmed' => $tenant->hasConfirmedContact(), 'canPublish' => Gate::allows('shop.publish'), 'action' => route('shop.settings.update')]);
     }
 
+    /** "Shop page and hours": what buyers see, and when the shop is open. */
+    public function page(TenantContext $context): Response
+    {
+        $tenant = Tenant::query()->select('tenants.*')->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->findOrFail($context->requireId());
+        Gate::authorize('update', $tenant);
+
+        return Inertia::render('Shop/ShopPage', ['shop' => $tenant->only(['name', 'phone', 'address', 'open_times', 'working_hours', 'is_public_in_directory']), 'days' => OpeningHours::DAYS,
+            'contactConfirmed' => $tenant->hasConfirmedContact(), 'canPublish' => Gate::allows('shop.publish'), 'action' => route('shop.settings.update'),
+            'publicUrl' => $tenant->is_public_in_directory ? route('directory.shop', $tenant->id) : null]);
+    }
+
     public function update(AdministrationRequest $request, TenantContext $context, ShopAdministration $admin): RedirectResponse
     {
         $tenant = Tenant::query()->findOrFail($context->requireId());
         Gate::authorize('update', $tenant);
         $admin->settings($request->user(), $tenant, $request->validated());
 
-        return redirect()->route('shop.settings')->with('status', 'adminui.saved');
+        return redirect()->route($request->validated('from') === 'page' ? 'shop.page' : 'shop.settings')->with('status', 'adminui.saved');
     }
 }

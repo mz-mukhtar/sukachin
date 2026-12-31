@@ -5,14 +5,18 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\RecoveryController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KeepController;
 use App\Http\Controllers\OtpController;
+use App\Http\Controllers\Platform\RequestController;
 use App\Http\Controllers\Platform\ShopController;
 use App\Http\Controllers\ProductMediaController;
+use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Shop\ActivityController;
 use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CatalogImportController;
 use App\Http\Controllers\Shop\DirectoryResourceController;
 use App\Http\Controllers\Shop\InventoryController;
+use App\Http\Controllers\Shop\KeptController;
 use App\Http\Controllers\Shop\MoneyController;
 use App\Http\Controllers\Shop\OfflineController;
 use App\Http\Controllers\Shop\PaymentController;
@@ -34,7 +38,23 @@ Route::get('/ping', fn () => response()->noContent())->withoutMiddleware('web')-
 Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'])->whereNumber('id')->name('public.product-image');
 Route::get('/media/products/{id}/share.jpg', [ProductMediaController::class, 'publicShareImage'])->whereNumber('id')->name('public.product-share-image');
 
+Route::get('/media/products/{id}/card.jpg', [ProductMediaController::class, 'publicCard'])->whereNumber('id')->name('public.product-card');
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::controller(PublicPageController::class)->group(function (): void {
+    Route::get('/about', 'about')->name('public.about');
+    Route::get('/prices', 'prices')->name('public.prices');
+    Route::get('/privacy', 'privacy')->name('public.privacy');
+    Route::get('/apply', 'apply')->name('public.apply');
+    Route::post('/apply', 'request')->middleware('throttle:shop.apply')->name('public.apply.store');
+});
+Route::controller(KeepController::class)->group(function (): void {
+    Route::get('/shops/{shop}/products/{item}/keep', 'create')->whereNumber(['shop', 'item'])->name('public.keep');
+    Route::post('/shops/{shop}/products/{item}/keep', 'store')->whereNumber(['shop', 'item'])->middleware('throttle:keep')->name('public.keep.store');
+    Route::get('/kept/{token}', 'show')->where('token', '[A-Za-z0-9]{40}')->name('public.kept');
+    Route::post('/kept/{token}/cancel', 'cancel')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:keep')->name('public.kept.cancel');
+});
 
 Route::get('/shops/{shop}', [HomeController::class, 'profile'])->whereNumber('shop')->name('directory.shop');
 Route::get('/shops/{shop}/products/{item}', [HomeController::class, 'profile'])->whereNumber(['shop', 'item'])->name('directory.product');
@@ -70,6 +90,10 @@ Route::middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'
     Route::get('/', [ShopController::class, 'overview'])->name('overview');
     Route::get('/plans', [ShopController::class, 'tiers'])->name('plans');
     Route::get('/activity', [ShopController::class, 'activity'])->name('activity');
+    Route::get('/requests', [RequestController::class, 'index'])->name('requests.index');
+    Route::get('/requests/{shopRequest}', [RequestController::class, 'show'])->whereNumber('shopRequest')->name('requests.show');
+    Route::post('/requests/{shopRequest}/open', [RequestController::class, 'open'])->whereNumber('shopRequest')->name('requests.open')->middleware('throttle:administration.write');
+    Route::post('/requests/{shopRequest}/decline', [RequestController::class, 'decline'])->whereNumber('shopRequest')->name('requests.decline')->middleware('throttle:administration.write');
 });
 
 Route::prefix('platform/shops')->name('platform.shops.')->middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'])->group(function (): void {
@@ -79,6 +103,7 @@ Route::prefix('platform/shops')->name('platform.shops.')->middleware(['auth', 'v
     Route::get('/{tenant}', [ShopController::class, 'show'])->name('show');
     Route::post('/{tenant}/status', [ShopController::class, 'status'])->name('status')->middleware('throttle:administration.write');
     Route::post('/{tenant}/plan', [ShopController::class, 'plan'])->name('plan')->middleware('throttle:administration.write');
+    Route::post('/{tenant}/payments', [ShopController::class, 'pay'])->name('pay')->middleware('throttle:administration.write');
     Route::post('/{tenant}/owner-invitation', [ShopController::class, 'invitation'])->name('invitation')->middleware('throttle:administration.write');
 });
 Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])->group(function (): void {
@@ -154,6 +179,9 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::get('/settings', [PortalController::class, 'edit'])->name('settings');
     Route::patch('/settings', [PortalController::class, 'update'])->name('settings.update')->middleware('throttle:administration.write');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
+    Route::get('/page', [PortalController::class, 'page'])->name('page');
+    Route::get('/kept', [KeptController::class, 'index'])->name('kept.index');
+    Route::post('/kept/{keep}/back', [KeptController::class, 'putBack'])->whereNumber('keep')->name('kept.back');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::get('/staff/add', [StaffController::class, 'create'])->name('staff.create');
     Route::get('/staff/{staff}', [StaffController::class, 'show'])->name('staff.show');

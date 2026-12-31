@@ -1,4 +1,4 @@
-import { group, unitName } from '../../format';
+import { birr, unitName } from '../../format';
 import { useEffect } from 'react';
 import ShopContact from '../../Components/ShopContact';
 import ShareBox from '../../Components/ShareBox';
@@ -7,11 +7,28 @@ import ListingCard, { ProductImage } from '../../Components/ListingCard';
 import { Availability, MarketPager, Storefront, primary, secondary } from '../../Components/Storefront';
 import { useTranslation } from '../../hooks/useTranslation';
 
+/** "Open now, until 22:00", and which days the shop is closed. Said only when the owner has set hours. */
+function OpenNow({ open }) {
+    const { t } = useTranslation();
+    if (!open) return null;
+    const next = open.next_from && (open.next_day ? t('buy.opens_on', { day: t('adminui.' + open.next_day), time: open.next_from }) : t('buy.opens_at', { time: open.next_from }));
+
+    return <div data-open={open.open}>
+        <p className={'font-extrabold ' + (open.open ? 'text-brand-dark' : 'text-red-800')}>{open.open ? t('buy.open_until', { time: open.until }) : t('buy.closed_now')}{!open.open && next && ' · ' + next}</p>
+        {open.closed_days.length > 0 && open.closed_days.length < 7 && <p>{t('buy.closed_on', { days: open.closed_days.map(day => t('adminui.' + day)).join(', ') })}</p>}
+    </div>;
+}
+
 function Contact({ shop, product }) {
     const { t } = useTranslation();
     return <section className="space-y-2 text-sm">
+        <OpenNow open={shop.open}/>
         {shop.address && <p>{shop.address}</p>}
         <ShopContact shop={shop} product={product}/>
+        {shop.map && <a className={secondary} href={shop.map} target="_blank" rel="noreferrer">{t('buy.show_way')}</a>}
+        {shop.times && <details><summary className="min-h-11 cursor-pointer py-3 font-semibold">{t('adminui.hours')}</summary>
+            <dl>{Object.entries(shop.times).map(([day, value]) => <div className="flex gap-3" key={day}><dt>{t('adminui.' + day)}</dt><dd>{value ? value.from + ' – ' + value.to : t('buy.closed_day')}</dd></div>)}</dl>
+        </details>}
         {Object.keys(shop.hours ?? {}).length > 0 && <details><summary className="min-h-11 cursor-pointer py-3 font-semibold">{t('adminui.hours')}</summary>
             <dl>{Object.entries(shop.hours).map(([day, value]) => <div className="flex gap-3" key={day}><dt>{day === 'Mon-Fri' ? t('adminui.Mon') + '–' + t('adminui.Fri') : t('adminui.' + day)}</dt><dd>{value}</dd></div>)}</dl>
         </details>}
@@ -33,13 +50,19 @@ export default function Catalog({ shop, product, products, q, sharing }) {
                 <div className="space-y-3 md:col-start-2 md:row-start-1">
                     <Link className="inline-flex min-h-11 items-center font-semibold underline" href={lastPath('catalog-'+shop.id,shopPath)}>{shop.name}</Link>
                     <h1 className="market-title">{product.name}</h1>
-                    <p className="text-2xl font-semibold">{group(product.price)} ETB / {unitName(t, product.unit)}</p>
-                    <Availability value={product.availability}/><Contact shop={shop} product={product}/>
+                    <p className="text-2xl font-semibold">{birr(product.price)} ETB{product.unit === 'kg' && ' / ' + unitName(t, 'kg')}</p>
+                    <Availability value={product.availability}/>
+                    {product.availability === 'in_stock' && <div className="space-y-1">
+                        <p className="text-sm">{t('keep.offer')}</p>
+                        {shop.open?.open === false ? <p data-keep-closed className="font-semibold">{t('keep.closed')}</p>
+                            : <Link data-keep href={`${shopPath}/products/${product.id}/keep`} className={primary + ' w-full'}>{t('keep.action')}</Link>}
+                    </div>}
+                    <Contact shop={shop} product={product}/>
                     {sharing && <ShareBox key={product.id} shop={shop} product={product} sharing={sharing}/>}
                     {product.description && <p className="whitespace-pre-line">{product.description}</p>}
                     <Link className={secondary} href={lastPath('directory-search','/')}>{t('home.shops')}</Link>
                 </div>
-                <div className={'overflow-hidden rounded-xl md:col-start-1 md:row-start-1 '+(product.image_url?'h-48 sm:h-72 lg:h-80':'h-20 md:h-40')}><ProductImage eager key={product.image_url} url={product.image_url} name={product.name} fallback={t('home.imageUnavailable')}/></div>
+                <div className={'row-start-1 overflow-hidden rounded-xl md:col-start-1 '+(product.image_url?'h-72 sm:h-80':'h-20 md:h-40')}><ProductImage eager key={product.image_url} url={sharing?.pictures?.[0] ?? product.image_url} backup={product.image_url} name={product.name} fallback={t('home.imageUnavailable')}/></div>
             </article> : <>
                 <Link className="workspace-tab mb-2" href={lastPath('directory-search','/')}>{t('home.shops')}</Link>
                 <section className="market-shop grid items-start gap-4 sm:grid-cols-2"><div><h1 className="market-title">{shop.name}</h1>

@@ -28,14 +28,14 @@ class RoleWorkspaceTest extends TestCase
         $snapshot = $shop->plan_snapshot_json;
         $this->seed(SubscriptionPlanSeeder::class);
         $this->seed(SubscriptionPlanSeeder::class);
-        $this->assertSame(['Basic', 'Standard', 'Business'], SubscriptionPlan::offered()->pluck('name')->all());
+        $this->assertSame(['Basic', 'Premium'], SubscriptionPlan::offered()->pluck('name')->all());
         $actor = User::factory()->superAdmin()->create(['is_platform_admin' => true]);
         $this->login($actor)->get('/platform/shops/'.$shop->id)->assertInertia(fn (Assert $page) => $page
-            ->where('shop.assigned_plan', 'Basic 7')->where('shop.legacy_plan', true)->has('plans', 3));
+            ->where('shop.assigned_plan', 'Basic 7')->where('shop.legacy_plan', true)->has('plans', 2));
         $this->postJson('/platform/shops/'.$shop->id.'/plan', ['plan_id' => $old->id, 'current_password' => 'password'])->assertUnprocessable()->assertJsonValidationErrors('plan_id');
-        SubscriptionPlan::where('slug', 'standard')->update(['max_users' => 1]);
-        $this->get('/platform/plans')->assertInertia(fn (Assert $page) => $page->has('plans', 2)->where('plans.1.slug', 'business'));
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('plans', 2));
+        SubscriptionPlan::where('slug', 'premium')->update(['max_users' => 1]);
+        $this->get('/platform/plans')->assertInertia(fn (Assert $page) => $page->has('plans', 1)->where('plans.0.slug', 'basic'));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('plans', 1));
         $this->assertSame($snapshot, $shop->fresh()->plan_snapshot_json);
         $this->assertSame($old->id, $shop->fresh()->plan_id);
     }

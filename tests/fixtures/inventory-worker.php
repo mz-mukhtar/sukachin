@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\CashCheckout;
 use App\Services\CustomerReturns;
 use App\Services\InventoryService;
+use App\Services\Keeps;
 use App\Services\OfflineSales;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
@@ -35,7 +36,10 @@ while (! is_file($data['start'])) {
 }
 try {
     $actor = User::findOrFail($data['actor']);
-    if ($data['action'] === 'suspend') {
+    if ($data['action'] === 'keep') {
+        // A buyer, who has no account and no shop selected.
+        $app->make(Keeps::class)->create($data['shop'], $data['product'], $data['buyer'], $data['device']);
+    } elseif ($data['action'] === 'suspend') {
         $app->make(ShopAdministration::class)->status($actor, Tenant::findOrFail($data['tenant']), 'suspended');
     } else {
         $app->make(TenantContext::class)->runForUser($actor, function () use ($app, $data, $actor): void {

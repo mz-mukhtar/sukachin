@@ -31,7 +31,8 @@ class ReceiptSupplierMigrationTest extends TestCase
     {
         Schema::dropAllTables();
         $all = collect(glob(database_path('migrations/*.php')));
-        $earlier = $all->filter(fn (string $path): bool => basename($path) < self::PHASE_6);
+        // Today's code makes the old data, and selling needs the Phase 8 tables, which do not touch what is tested here.
+        $earlier = $all->filter(fn (string $path): bool => basename($path) < self::PHASE_6 || str_starts_with(basename($path), '2026_12_31'));
         $phaseSix = $all->filter(fn (string $path): bool => str_starts_with(basename($path), self::PHASE_6));
         $earlier->each(fn (string $path) => (require $path)->up());
         $owner = User::factory()->owner()->create();

@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Support\Exact;
+use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
 use App\TenantStatus;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,7 @@ class PublicDirectoryQuery
         $hasPlans = in_array('staff_invitations', $tables, true);
         $catalog = $hasPlans && in_array('catalog_imports', $tables, true);
         $inventory = in_array('stock_movements', $tables, true);
+        $this->keeping = in_array('keeps', $tables, true);
         $shopsQuery = $hasPlans ? $this->shops() : Tenant::query()->whereRaw('1 = 0');
         $pattern = $this->pattern($search);
         if ($search !== '') {
@@ -60,7 +62,26 @@ class PublicDirectoryQuery
         $plans = SubscriptionPlan::offered()
             ->map(fn (SubscriptionPlan $plan): array => ['id' => $plan->id, 'name' => $plan->name, 'tagline' => $plan->tagline, 'price' => $plan->price_monthly])->all();
 
-        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'plans' => $plans, 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products]];
+        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'plans' => $plans, 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
+            'items' => $hasPlans && $inventory ? $this->items($catalog, $search, $category) : null];
+    }
+
+    public const ITEMS_PER_PAGE = 24;
+
+    /** False only while the database is still from before items could be kept. */
+    private bool $keeping = true;
+
+    /** Every shop's products on one page, what is in stock first. A buyer looks for things before shops. */
+    private function items(bool $catalog, string $search, string $category): array
+    {
+        $shops = $this->shops()->when($category !== '', fn (Builder $query) => $query->where('category', $category));
+
+        return $this->productFields(Product::query(), $catalog)->whereIn('tenant_id', (clone $shops)->select('id'))
+            ->selectSub(DB::table('tenants')->select('name')->whereColumn('tenants.id', 'products.tenant_id'), 'shop_name')
+            ->when($search !== '', fn ($query) => $query->whereRaw("products.name like ? escape '!'", [$this->pattern($search)]))
+            ->orderByDesc('has_stock')->orderByDesc('id')->simplePaginate(self::ITEMS_PER_PAGE, pageName: 'items')
+            ->appends(array_filter(['q' => $search, 'category' => $category], fn ($value) => $value !== ''))
+            ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name])->toArray();
     }
 
     private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address'];
@@ -87,7 +108,11 @@ class PublicDirectoryQuery
             ->when($catalog, fn ($query) => $query->addSelect('image_path'))
             ->when($inventory, fn ($query) => $query->addSelect('selling_price_minor'))
             ->selectSub($this->stock($inventory, true), 'unresolved_stock')
-            ->when($inventory, fn ($q) => $q->selectSub($this->stock(true, false), 'has_stock'));
+            ->when($inventory, fn ($q) => $q->selectSub($this->stock(true, false), 'has_stock'))
+            // How much of it other buyers have asked the shop to keep, and how much there is.
+            ->when($inventory && $this->keeping, fn ($q) => $q
+                ->selectSub(DB::table('keeps')->whereColumn('keeps.product_id', 'products.id')->where('keeps.status', 'kept')->where('keeps.expires_at', '>', now())->selectRaw('SUM(keeps.quantity_milli)'), 'held_milli')
+                ->selectSub($this->stock(true, false)->select(DB::raw('SUM(stock.qty_remaining_milli)'))->limit(1), 'saleable_milli'));
     }
 
     private function stock(bool $hasInventorySchema, bool $legacy): QueryBuilder
@@ -119,6 +144,8 @@ class PublicDirectoryQuery
 
     private function productData(Product $product): array
     {
+        $allKept = (int) $product->held_milli > 0 && (int) $product->saleable_milli <= (int) $product->held_milli;
+
         return [
             'id' => $product->id,
             'name' => $product->name,
@@ -126,8 +153,10 @@ class PublicDirectoryQuery
             'unit' => $product->unit,
             'price' => $product->selling_price_minor === null ? $product->selling_price : Exact::format((int) $product->selling_price_minor, 2),
             'image_url' => $product->image_path ? route('public.product-image', $product->id) : $this->image($product->image_url),
-            'availability' => $product->unresolved_stock ? 'ask_shop' : ($product->has_stock ? 'in_stock' : 'out_of_stock'),
-        ];
+        ]
+            // Small copies for slow connections; the address changes with the photo, so a phone may keep them.
+            + ($product->image_path ? ['card' => route('public.product-card', ['id' => $product->id, 'v' => substr(md5($product->image_path), 0, 8)], false)] : [])
+            + ['availability' => $product->unresolved_stock ? 'ask_shop' : (! $product->has_stock ? 'out_of_stock' : ($allKept ? 'kept' : 'in_stock'))];
     }
 
     public function visibleProduct(int $id): Builder
@@ -138,14 +167,17 @@ class PublicDirectoryQuery
 
     public function profile(int $shopId, ?int $productId = null, string $search = ''): ?array
     {
-        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'working_hours', 'publish_working_hours'])
+        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'working_hours', 'publish_working_hours', 'open_times'])
             ->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->first();
         if (! $shop) {
             return null;
         }
         $days = array_flip(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon-Fri']);
-        $hours = $shop->publish_working_hours ? array_filter(array_intersect_key($shop->working_hours ?? [], $days), fn ($value) => is_string($value) && $value !== '') : [];
-        $details = ['shop' => [...$this->shopData($shop), 'hours' => $hours]];
+        // Hours written as text before stay on show until the owner saves opening and closing times.
+        $hours = $shop->publish_working_hours && ! $shop->open_times ? array_filter(array_intersect_key($shop->working_hours ?? [], $days), fn ($value) => is_string($value) && $value !== '') : [];
+        $details = ['shop' => [...$this->shopData($shop), 'hours' => $hours, 'open' => OpeningHours::state($shop->open_times), 'times' => $shop->open_times,
+            // The phone's own map app looks the address up; no key and nothing to pay.
+            'map' => $shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->name.', '.$shop->address) : null]];
         if ($productId !== null) {
             $product = $this->visibleProduct($productId)->where('tenant_id', $shopId)->first();
 
@@ -154,7 +186,7 @@ class PublicDirectoryQuery
 
         $products = $this->productFields($shop->products())
             ->when($search !== '', fn ($query) => $query->whereRaw("products.name like ? escape '!'", [$this->pattern($search)]))
-            ->orderBy('name')->orderBy('id')->paginate(12);
+            ->orderByDesc('has_stock')->orderBy('name')->orderBy('id')->paginate(12);
         if ($products->currentPage() > $products->lastPage()) {
             return null;
         }
