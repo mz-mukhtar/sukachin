@@ -165,6 +165,9 @@ def build(source_commit, output_dir, php, composer):
         subprocess.run([php, composer, "check-platform-reqs", "--no-dev"], cwd=release, env=env, check=True)
         for generated in (release / "bootstrap/cache").glob("*.php"):
             generated.unlink()
+        # Some packages ship their repository settings; a server has no use for them.
+        for metadata in list((release / "vendor").rglob(".github")):
+            shutil.rmtree(metadata)
 
         (source / "vendor").symlink_to(release / "vendor", target_is_directory=True)
         subprocess.run(["npm", "ci"], cwd=source, env=env, check=True)

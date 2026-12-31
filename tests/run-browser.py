@@ -124,10 +124,8 @@ def main():
         document_root = application / "public"
         if args.split_document_root:
             document_root = root / "web"
-            document_root.mkdir()
-            shutil.copytree(application / "public/build", document_root / "build")
-            for filename in [".htaccess", "favicon.ico", "robots.txt"]:
-                shutil.copy2(application / "public" / filename, document_root / filename)
+            # Everything a host's public folder needs, including the service workers, manifest and icons.
+            shutil.copytree(application / "public", document_root, ignore=shutil.ignore_patterns("index.php", "hot", "storage"))
             private_entry = str(application / "public/index.php").replace("\\", "\\\\").replace("'", "\\'")
             (document_root / "index.php").write_text(f"<?php\nrequire '{private_entry}';\n")
 
