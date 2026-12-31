@@ -32,18 +32,6 @@ The optional part of the product form has "Add property" (name and value pairs),
 
 Screens: `resources/js/Components/ProductDetails.jsx`, `resources/js/Pages/Shop/Products/Form.jsx`.
 
-## 5. The two "Today" buttons
-
-The owner's home page has both "Today" (opens reports) and "Today in short" (opens the evening summary). Keep one.
-
-Screen: `resources/js/Pages/Shop/Home.jsx`.
-
-## 6. The shop page's three text options
-
-Buyers see "Text shop" (a message is filled in), "Copy message" and "Text without a draft", next to "Call shop". Keep one way to text.
-
-Screen: `resources/js/Components/ShopContact.jsx`.
-
 ## Ideas for later
 
 - Warn when the same payment photo is uploaded twice.

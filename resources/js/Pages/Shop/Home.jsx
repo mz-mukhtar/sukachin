@@ -38,7 +38,6 @@ function Today({ metrics, actions, firstProduct }) {
             <div className="grid gap-2.5 sm:flex sm:flex-wrap">
                 {firstProduct && <Link href={actions.create} className={sellClass + ' sm:px-8'}><Icon name="plus" />{t('catalogui.create_product')}</Link>}
                 {actions.sell && !firstProduct && <Link href={actions.sell} className={sellClass + ' sm:min-w-52 sm:px-8'}><Icon name="sell" weight={2.3} />{t('owner.sell')}</Link>}
-                {actions.today && <Link href={actions.today} className="hidden min-h-14 items-center justify-center gap-2 rounded-control bg-white/12 px-6 font-semibold hover:bg-white/20 sm:flex"><Icon name="chart" size={20} />{t('retail.today')}</Link>}
             </div>
         </div>
     </section>;
