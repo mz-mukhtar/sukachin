@@ -2,14 +2,15 @@ import { group, unitName } from '../../../format';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { ActionForm, Field, send, uploadPhoto, buttonClass, inputClass } from '../../../Components/Retail';
+import { ActionForm, Field, send, uploadPhoto, buttonClass } from '../../../Components/Retail';
 import SellCart from '../../../Components/SellCart';
 import SellPay, { SellDone } from '../../../Components/SellPay';
 import StartDay from '../../../Components/StartDay';
 import Scan from '../../../Components/Scan';
 import SellTile from '../../../Components/SellTile';
-import { Chip, quietClass, sellClass } from '../../../Components/ui';
+import { Chip, Empty, Etb, Icon, iconClass, Notice, quietClass, sellClass } from '../../../Components/ui';
 import useCart from '../../../hooks/useCart';
+import useWide from '../../../hooks/useWide';
 import useQuote, { cartPayload } from '../../../hooks/useQuote';
 import { refreshPack, saveSale, sendWaiting } from '../../../offlineQueue';
 import { getPack, owner } from '../../../offlineStore';
@@ -23,17 +24,18 @@ const PAGE = 60;
 function BelowCost({ quote, cart }) {
     const { t } = useTranslation();
 
-    return <section role="alert" className="space-y-2 rounded-2xl border-3 border-amber-700 bg-amber-50 p-4">
-        <h2 className="text-xl font-extrabold">{t('retail.below_title')}</h2>
-        {quote.belowCost.map(line => <div key={line.product_id}><p className="text-lg font-bold">{line.name} · {group(line.quantity)} {unitName(t, line.unit)}</p>
-            <p className="text-lg">{t(quote.taxMode === 'off' ? 'retail.below_sell' : 'retail.below_sell_before_tax')} · {group(line.sell)} ETB</p>
-            <p className="text-lg">{t('retail.below_paid')} · {group(line.paid)} ETB</p></div>)}
+    return <section role="alert" className="space-y-3 rounded-panel border-2 border-sun-dark bg-sun-soft p-4">
+        <h2 className="text-xl font-bold">{t('retail.below_title')}</h2>
+        {quote.belowCost.map(line => <div key={line.product_id}><p className="font-semibold">{line.name}, {group(line.quantity)} {unitName(t, line.unit)}</p>
+            <p className="flex justify-between gap-3"><span>{t(quote.taxMode === 'off' ? 'retail.below_sell' : 'retail.below_sell_before_tax')}</span><Etb>{group(line.sell)}</Etb></p>
+            <p className="flex justify-between gap-3"><span>{t('retail.below_paid')}</span><Etb>{group(line.paid)}</Etb></p></div>)}
         <button type="button" className={buttonClass + ' w-full'} onClick={() => cart.setDraft(previous => ({ ...previous, rows: previous.rows.map(row => quote.belowCost.some(line => line.product_id === row.id) ? { ...row, below: true } : row) }))}>{t('retail.sell_anyway')}</button>
     </section>;
 }
 
 function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, catalog, keep }) {
     const { t } = useTranslation();
+    const wide = useWide();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
     const cart = useCart(storage);
     const { draft, setDraft } = cart;
@@ -82,7 +84,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
         // The sale gets its one identity here; every way of sending it, from any tab, uses the same one.
         if (!quote.belowCost.length) { setDraft(previous => ({ ...previous, tender: '', method: 'cash', phone: '', key: previous.key || crypto.randomUUID() })); setPhoto(null); }
         setView(quote.belowCost.length ? 'cart' : 'pay');
-        window.scrollTo(0, 0);
+        top();
     }
     function add(product) {
         cart.step(product, 1);
@@ -117,7 +119,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
                 catch { picture = 'failed'; }
             }
             const done = { rows: [], tender: '', done: { id: result.id, method: result.method, photo: picture, number: result.number, total: result.total, change: result.change, receipt: result.receipt, replay: result.replay } };
-            localStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); window.scrollTo(0, 0);
+            localStorage.setItem(storage, JSON.stringify(done)); setDraft(done); setView('done'); top();
             refreshPack();
         } catch (caught) {
             setUnanswered(!caught.status);
@@ -149,48 +151,64 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
     }
 
     const problemMessage = <>
-        {draft.keep && draft.rows.some(row => row.id === draft.keep.product_id) && <p data-keep className="rounded-xl bg-amber-100 p-3 font-bold">{t('keep.selling_for', { code: draft.keep.code, name: draft.keep.name })}</p>}
-        {quote.error && <div role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800"><p>{t(quote.error === 'sell.offline' ? noInternet() : quote.error)}</p>
-            <button type="button" className={quietClass} onClick={quote.refresh}>{t('sell.retry')}</button></div>}
-        {error && <p ref={alert} role="alert" tabIndex={-1} className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t(error)}</p>}
+        {draft.keep && draft.rows.some(row => row.id === draft.keep.product_id) && <Notice as="p" data-keep className="font-semibold">{t('keep.selling_for', { code: draft.keep.code, name: draft.keep.name })}</Notice>}
+        {quote.error && <Notice tone="bad" role="alert" className="font-semibold"><p>{t(quote.error === 'sell.offline' ? noInternet() : quote.error)}</p>
+            <button type="button" className={quietClass + ' mt-2'} onClick={quote.refresh}>{t('sell.retry')}</button></Notice>}
+        {error && <Notice as="p" ref={alert} tone="bad" role="alert" tabIndex={-1} className="font-semibold">{t(error)}</Notice>}
         {offlineSelling() && (quote.error === 'sell.offline' || (unanswered && !draft.pending)) && <a data-go-offline className={quietClass + ' w-full'} href="/offline-sell">{t('pay.sell_without_internet')}</a>}
         {offlineSelling() && unanswered && draft.pending && <button type="button" data-save-on-phone className={quietClass + ' w-full'} onClick={saveOnPhone}>{t('pay.save_on_phone')}</button>}
     </>;
-    const askPanel = askOwner.length > 0 && <div role="alert" data-ask className="rounded-2xl border-3 border-amber-700 bg-amber-100 p-3 text-ink">
-        <p className="text-2xl font-extrabold">{t('sell.ask')}</p>
-        {askOwner.map(problem => <div key={problem.product_id} className="mt-1 space-y-1"><p className="text-base font-semibold">{t('sell.ask_detail', { name: problem.name })}</p>
+    const askPanel = askOwner.length > 0 && <div role="alert" data-ask className="rounded-panel border-2 border-sun-dark bg-sun-soft p-4 text-ink">
+        <p className="text-xl font-bold">{t('sell.ask')}</p>
+        {askOwner.map(problem => <div key={problem.product_id} className="mt-2 space-y-2"><p>{t('sell.ask_detail', { name: problem.name })}</p>
             <button type="button" data-remove={problem.product_id} className={buttonClass + ' w-full'} onClick={() => cart.remove(problem.product_id)}>{t('sell.remove')}</button></div>)}
     </div>;
+    // On a computer the shelf stays where it was; only the ticket beside it changes.
+    const top = () => { if (!wide) window.scrollTo(0, 0); };
 
-    if (view === 'done' && draft.done) {
-        const keep = picture => setDraft(previous => ({ ...previous, done: { ...previous.done, photo: picture } }));
-        const addLater = async file => {
-            if (!file) return;
-            try { await uploadPhoto(draft.done.id, file, crypto.randomUUID()); keep('saved'); }
-            catch { keep('failed'); }
-        };
+    /** What is happening to this sale: scanning, the lines, the payment, or the finished receipt. */
+    function pane(docked) {
+        if (view === 'done' && draft.done) {
+            const keep = picture => setDraft(previous => ({ ...previous, done: { ...previous.done, photo: picture } }));
+            const addLater = async file => {
+                if (!file) return;
+                try { await uploadPhoto(draft.done.id, file, crypto.randomUUID()); keep('saved'); }
+                catch { keep('failed'); }
+            };
 
-        return <SellDone sale={draft.done} onPhoto={addLater} onNew={() => { cart.clear(); setPhoto(null); setView('sell'); setSearch(''); setCategory(null); router.reload({ only: ['catalog'] }); }} />;
+            return <SellDone docked={docked} sale={draft.done} onPhoto={addLater} onNew={() => { cart.clear(); setPhoto(null); setView('sell'); setSearch(''); setCategory(null); router.reload({ only: ['catalog'] }); }} />;
+        }
+        if (view === 'pay' && (draft.rows.length || draft.pending)) {
+            return <SellPay docked={docked} total={draft.pending ? draft.reviewedTotal : quote.total} count={draft.pending ? 0 : count} tax={quote.tax} tender={draft.pending ? draft.pending.tender : draft.tender}
+                method={(draft.pending ? draft.pending.method : draft.method) || 'cash'} onMethod={method => setDraft(previous => ({ ...previous, method }))}
+                photo={photo} onPhoto={setPhoto} phone={draft.phone || ''} onPhone={phone => setDraft(previous => ({ ...previous, phone }))}
+                onTender={tender => setDraft(previous => ({ ...previous, tender }))} pending={!!draft.pending} busy={busy} ready={ready} onBack={() => setView('sell')} onComplete={complete}>
+                {problemMessage}
+            </SellPay>;
+        }
+        if (view === 'scan') {
+            return <Scan onItem={add} total={quote.total} updating={quote.updating} flags={flags} quantities={Object.fromEntries(draft.rows.map(row => [row.id, row.quantity]))} onClose={() => setView('sell')}
+                onType={() => { typing.current = true; setView('sell'); }} onDone={() => setView(draft.rows.length ? 'cart' : 'sell')}>
+                {askPanel}{problemMessage}
+            </Scan>;
+        }
+        if (docked || (view === 'cart' && draft.rows.length)) {
+            return <SellCart docked={docked} products={products} cart={cart} quote={quote} flags={flags} canOverride={canOverride} canCustomers={canCustomers} ready={ready && !quote.belowCost.length} onBack={docked ? undefined : () => setView('sell')} onSell={goToPayment}>
+                {askPanel}{quote.belowCost.length > 0 && <BelowCost quote={quote} cart={cart} />}{problemMessage}
+            </SellCart>;
+        }
+
+        return null;
     }
-    if (view === 'pay' && (draft.rows.length || draft.pending)) {
-        return <SellPay total={draft.pending ? draft.reviewedTotal : quote.total} count={draft.pending ? 0 : count} tax={quote.tax} tender={draft.pending ? draft.pending.tender : draft.tender}
-            method={(draft.pending ? draft.pending.method : draft.method) || 'cash'} onMethod={method => setDraft(previous => ({ ...previous, method }))}
-            photo={photo} onPhoto={setPhoto} phone={draft.phone || ''} onPhone={phone => setDraft(previous => ({ ...previous, phone }))}
-            onTender={tender => setDraft(previous => ({ ...previous, tender }))} pending={!!draft.pending} busy={busy} ready={ready} onBack={() => setView('sell')} onComplete={complete}>
-            {problemMessage}
-        </SellPay>;
-    }
-    if (view === 'scan') {
-        return <Scan onItem={add} total={quote.total} updating={quote.updating} flags={flags} quantities={Object.fromEntries(draft.rows.map(row => [row.id, row.quantity]))} onClose={() => setView('sell')}
-            onType={() => { typing.current = true; setView('sell'); }} onDone={() => setView(draft.rows.length ? 'cart' : 'sell')}>
-            {askPanel}{problemMessage}
-        </Scan>;
-    }
-    if (view === 'cart' && draft.rows.length) {
-        return <SellCart products={products} cart={cart} quote={quote} flags={flags} canOverride={canOverride} canCustomers={canCustomers} ready={ready && !quote.belowCost.length} onBack={() => setView('sell')} onSell={goToPayment}>
-            {askPanel}{quote.belowCost.length > 0 && <BelowCost quote={quote} cart={cart} />}{problemMessage}
-        </SellCart>;
-    }
+
+    const alone = !wide && pane(false);
+    useEffect(() => {
+        // The tabs would sit under the button that takes the money.
+        document.body.toggleAttribute('data-busy', Boolean(alone));
+
+        return () => document.body.removeAttribute('data-busy');
+    }, [Boolean(alone)]);
+    if (alone) return alone;
 
     const term = search.trim().toLowerCase();
     const matches = catalog.products.filter(product => (category === null || product.category_id === category)
@@ -199,43 +217,54 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
     const others = matches.filter(product => !best.includes(product));
     const groups = [[best.length && (catalog.soldBefore ? 'sell.best' : 'sell.newest'), best], [best.length && others.length && 'sell.others', others.slice(0, shown)]];
     const tile = product => <SellTile key={product.id} product={product} row={rows.get(product.id)} flag={flags[product.id]} onAdd={() => add(product)} onTake={() => cart.step(product, -1)} />;
+    // While money is being taken, the products beside it are out of reach, so the sale cannot change under the total.
+    const settled = view === 'pay' || view === 'done';
 
-    return <div>
-        <div className="space-y-3 bg-white px-4 pt-3 pb-2 lg:rounded-t-2xl">
-            <div className="flex items-start justify-between gap-2">
-                <div><h1 className="text-2xl font-extrabold">{t('sell.title')}</h1>
-                    <Link href="/shop/sales/cash" className="inline-flex min-h-6 items-center gap-1.5 text-sm text-muted underline"><span aria-hidden="true" className="size-2 rounded-full bg-emerald-700" />{t('sell.box_open')}</Link></div>
-                {canHistory !== false && <Link href="/shop/sales/history" className={quietClass}>{t('sell.past')}</Link>}
+    const shelf = <div inert={wide && settled} className={'min-w-0 ' + (wide && settled ? 'opacity-40 transition-opacity' : '')}>
+        <div className="bg-page px-4 pt-3 sm:px-6 lg:px-8 lg:pt-6">
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-4"><h1 className="text-[1.75rem] leading-tight font-bold lg:text-4xl">{t('sell.title')}</h1>
+                    <Link href="/shop/sales/cash" className="inline-flex min-h-8 items-center gap-2 text-[0.9375rem] text-muted hover:text-ink hover:underline"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#2f9a6b]" />{t('sell.box_open')}</Link></div>
+                {canHistory !== false && <Link href="/shop/sales/history" className={quietClass}><Icon name="clock" size={19} />{t('sell.past')}</Link>}
             </div>
+        </div>
+        <div className="sticky top-0 z-10 space-y-3 bg-page/94 px-4 pt-3 pb-2.5 backdrop-blur-md sm:px-6 lg:top-16 lg:px-8">
             <div className="flex gap-2">
-                <input ref={searchBox} type="search" name="product_id_query" maxLength={100} aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass + ' bg-soft'} value={search} onKeyDown={enter} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
-                <button type="button" data-open-scan className="min-h-12 shrink-0 rounded-[14px] bg-ink px-3 text-sm font-bold text-white" onClick={() => { setView('scan'); window.scrollTo(0, 0); }}>{t('sell.scan')}</button>
+                <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-control bg-white pl-3.5 ring-1 ring-line focus-within:ring-2 focus-within:ring-brand"><Icon name="search" size={20} className="text-muted" />
+                    <input ref={searchBox} type="search" name="product_id_query" maxLength={100} aria-label={t('sell.search')} placeholder={t('sell.search')} className="h-12 w-full min-w-0 rounded-control bg-transparent pr-2 text-base placeholder:text-muted focus:outline-none" value={search} onKeyDown={enter} onChange={event => { setSearch(event.target.value); setShown(PAGE); }} />
+                    {search && <button type="button" aria-label={t('directory.clear')} className={iconClass} onClick={() => { setSearch(''); searchBox.current?.focus(); }}><Icon name="close" size={18} /></button>}</label>
+                <button type="button" data-open-scan className="flex min-h-12 shrink-0 items-center gap-2 rounded-control bg-forest px-3.5 font-semibold text-white hover:bg-forest-soft" onClick={() => { setView('scan'); top(); }}><Icon name="scan" /><span className="max-[22rem]:sr-only">{t('sell.scan')}</span></button>
             </div>
-            {!!catalog.categories.length && <div className="flex gap-2 overflow-x-auto pb-1">
+            {!!catalog.categories.length && <div className="rail lg:mx-0 lg:px-0">
                 <Chip pressed={category === null} onClick={() => setCategory(null)}>{t('sell.all')}</Chip>
                 {catalog.categories.map(item => <Chip key={item.id} pressed={category === item.id} onClick={() => setCategory(item.id)}>{item.name}</Chip>)}
             </div>}
         </div>
-        <div className="space-y-3 px-3 py-3">
+        <div className="space-y-6 px-4 pt-2 pb-5 sm:px-6 lg:px-8 lg:pb-12">
             {groups.map(([title, list]) => list.length > 0 && <section key={title || 'found'} aria-label={title ? t(title) : t('sell.search')}>
-                {!!title && <h2 className="mb-2 text-[17px] font-extrabold">{t(title)}</h2>}
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">{list.map(tile)}</ul>
+                {!!title && <h2 className="mb-2.5 text-lg font-bold">{t(title)}</h2>}
+                <ul className="grid grid-cols-3 gap-2 max-[21rem]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-3">{list.map(tile)}</ul>
             </section>)}
             {others.length > shown && <button type="button" className={quietClass + ' w-full'} onClick={() => setShown(shown + PAGE)}>{t('sell.show_more')}</button>}
-            {!matches.length && <p className="py-6 text-center text-muted">{t(catalog.products.length ? 'sell.none' : 'sell.no_products')}</p>}
+            {!matches.length && <Empty icon="search">{t(catalog.products.length ? 'sell.none' : 'sell.no_products')}</Empty>}
         </div>
-        {draft.rows.length > 0 && <div data-total-bar className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 space-y-2 px-3 pb-2 lg:bottom-2">
+        {!wide && draft.rows.length > 0 && <div data-total-bar className="sticky bottom-[calc(var(--tabs)+0.9rem)] z-10 space-y-2 px-3 pb-2">
             {askPanel}{problemMessage}
-            {quote.problems.length > 0 && !askOwner.length && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t('sell.fix')}</p>}
-            <div className="flex items-center gap-2 rounded-[20px] bg-ink p-2 text-white shadow-lg">
-                <button type="button" data-open-cart className="min-w-0 flex-1 py-1 pl-2 text-left" onClick={() => { setView('cart'); window.scrollTo(0, 0); }}>
-                    <span data-total className={'block text-2xl leading-tight font-extrabold ' + (quote.updating ? 'opacity-50' : '')}>{quote.total ? group(quote.total) : '—'} ETB</span>
-                    <span role="status" className="block text-sm text-white/80">{quote.updating ? t('sell.updating') : t(count === 1 ? 'sell.item' : 'sell.items', { n: count })}</span>
+            {quote.problems.length > 0 && !askOwner.length && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('sell.fix')}</Notice>}
+            <div className="on-dark flex items-center gap-2 rounded-panel bg-forest p-2 text-white shadow-xl shadow-forest/30">
+                <button type="button" data-open-cart className="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1 pl-2.5 text-left" onClick={() => { setView('cart'); top(); }}>
+                    <span className="min-w-0 flex-1"><span data-total className={'num block truncate text-[1.7rem] leading-none ' + (quote.updating ? 'opacity-50' : '')}>{quote.total ? group(quote.total) : '—'} <span className="etb">ETB</span></span>
+                        <span role="status" className="mt-1 block text-sm text-white/75">{quote.updating ? t('sell.updating') : t(count === 1 ? 'sell.item' : 'sell.items', { n: count })}</span></span>
                 </button>
-                <button type="button" data-sell className={sellClass + ' px-6'} disabled={!ready} onClick={goToPayment}>{t('sell.button')}</button>
+                <button type="button" data-sell className={sellClass + ' px-7'} disabled={!ready} onClick={goToPayment}>{t('sell.button')}</button>
             </div>
         </div>}
     </div>;
+
+    if (!wide) return shelf;
+
+    return <div className="grid grid-cols-[minmax(0,1fr)_25rem] 2xl:grid-cols-[minmax(0,1fr)_29rem]">{shelf}
+        <aside className="sticky top-16 h-[calc(100dvh-4rem)] border-l border-line bg-white">{pane(true)}</aside></div>;
 }
 
 export default function Index(props) {
@@ -248,13 +277,13 @@ export default function Index(props) {
     }
 
     return <AccountLayout title="sell.title"><div className="space-y-4">
-        <p role="status">{t(props.expired ? 'retail.expired' : !props.canSell ? 'retail.history' : 'retail.closed')}</p>
-        {!props.canInventory && !props.expired && <p>{t('retail.plan_stock')}</p>}
+        <p role="status" className="text-lg text-muted">{t(props.expired ? 'retail.expired' : !props.canSell ? 'retail.history' : 'retail.closed')}</p>
+        {!props.canInventory && !props.expired && <Notice as="p">{t('retail.plan_stock')}</Notice>}
         {start?.can && <StartDay start={start} />}
         {!start?.can && props.canSell && (props.canManage && start
             ? <><p>{t('sell.all_in_use')}</p><ActionForm path={path + 'till.create'} label="sell.add_box" className="[&>button]:w-full">
                 <Field label="retail.till" name="name" required maxLength={80} defaultValue={t('sell.cash_box') + ' ' + (props.boxes + 1)} /></ActionForm></>
-            : <p>{t('work.no_till')}</p>)}
-        <Link href="/shop/sales/cash" className={quietClass}>{t('sell.cash_box')}</Link>
+            : <Notice as="p">{t('work.no_till')}</Notice>)}
+        <Link href="/shop/sales/cash" className={quietClass}><Icon name="cash" size={20} />{t('sell.cash_box')}</Link>
     </div></AccountLayout>;
 }

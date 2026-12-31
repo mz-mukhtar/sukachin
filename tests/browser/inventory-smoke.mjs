@@ -85,13 +85,20 @@ const select = async (selector, value) => {
     await waitFor(`document.querySelector(${JSON.stringify(selector)})?.querySelector('option[value="${value}"]')`);
     return evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});input.value=${JSON.stringify(String(value))};input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
 };
+/** Picks a thing from a search box by its number, as a person tapping the result would. */
+const pick = async (name, value) => {
+    const row = `[data-pick="${name}"] [data-value="${value}"]`;
+    await waitFor(`document.querySelector(${JSON.stringify(row)})`);
+    await evaluate(`document.querySelector(${JSON.stringify(row)}).click()`);
+    await waitFor(`document.querySelector(${JSON.stringify(`[name="${name}"]`)})?.value === ${JSON.stringify(String(value))}`);
+};
 try {
     await send('Page.enable'); await send('Runtime.enable'); await send('Network.clearBrowserCookies');
     await login('catalog-owner@example.test', 'Catalog-Owner-123');
     await navigate('/shop/inventory', 'main nav a[href$="/receipts/create"]');
     await click('main nav a[href$="/receipts/create"]'); await waitFor('document.querySelector("[name=supplier_id]")'); await screen('Receiving form');
-    await select('[name=supplier_id]', inventory.supplier);
-    await select('[name="lines.0.product_id"]', inventory.products[0]);
+    await pick('supplier_id', inventory.supplier);
+    await pick('lines.0.product_id', inventory.products[0]);
     await fill('[name="lines.0.quantity"]', '1.5'); await fill('[name="lines.0.unit_purchase_cost"]', '10.0000');
     await submit('main form'); await waitFor('document.querySelector("[role=alert]")');
     assert.equal(await evaluate('location.pathname'), '/shop/receipts/create');
@@ -99,7 +106,7 @@ try {
     await evaluate(`Array.from(document.querySelectorAll('main button')).find(button=>button.innerText==='Add product').click()`);
     await waitFor('document.querySelector("[name=\\\"lines.1.product_id\\\"]")');
     await fill('[name="lines.1.product_id_query"]', 'CODE-KG');
-    await select('[name="lines.1.product_id"]', inventory.products[1]);
+    await pick('lines.1.product_id', inventory.products[1]);
     await fill('[name="lines.1.quantity"]', '0.125'); await fill('[name="lines.1.unit_purchase_cost"]', '80.0000');
     await select('[name="lines.1.stock_status"]', 'quarantined');
     await fill('[name=transport_total]', '0.01'); await fill('[name=labor_total]', '0.02');
@@ -110,14 +117,14 @@ try {
     await fill('[name="lines.0.quantity"]','3');
     await submit('main form'); await waitFor('location.pathname === ' + JSON.stringify(receiptPath));
     await screen('Receipt preview');
-    assert.equal(await evaluate('document.querySelector("main").innerText.includes("40.0300")'), true);
+    assert.equal(await evaluate('document.querySelector("main").innerText.includes("40.03")'), true);
     await evaluate(`Array.from(document.querySelectorAll('main button')).find(button=>button.innerText==='Post receipt').click()`);
     await waitFor('document.querySelector("dialog[open]")');
     await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && !Array.from(document.querySelectorAll("main button")).some(b=>b.innerText==="Post receipt")');
     await screen('Posted receipt');
     await navigate('/shop/receipts/create','[name=supplier_id]');
-    await select('[name=supplier_id]',inventory.supplier);
-    await select('[name="lines.0.product_id"]',inventory.products[0]);
+    await pick('supplier_id', inventory.supplier);
+    await pick('lines.0.product_id', inventory.products[0]);
     await fill('[name="lines.0.quantity"]','5'); await fill('[name="lines.0.unit_purchase_cost"]','1');
     await submit("main form"); await waitFor("document.querySelector('main a[href$=edit]')");
     await evaluate(`[...document.querySelectorAll('main button')].find(b=>b.innerText==='Cancel draft').click()`);
@@ -173,8 +180,8 @@ try {
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /changed|Reload/i);
     await screen('Storekeeper stale count');
     await navigate('/shop/receipts/create', '[name=supplier_id]');
-    await select('[name=supplier_id]', inventory.supplier);
-    await select('[name="lines.0.product_id"]', inventory.products[0]);
+    await pick('supplier_id', inventory.supplier);
+    await pick('lines.0.product_id', inventory.products[0]);
     await fill('[name="lines.0.quantity"]', '1'); await fill('[name="lines.0.unit_purchase_cost"]', '10');
     // Exhaust the real per-account limiter with invalid requests which cannot mutate stock.
     let limited = false;
@@ -275,8 +282,8 @@ try {
     await fill('[data-line] input[inputmode=decimal]','3');
     await evaluate("document.querySelector('details:has([name=customer_id_query])').open=true");
     await fill('[name=customer_id_query]','Synthetic counter customer');
-    await waitFor('document.querySelector("[name=customer_id] option:nth-child(2)")?.textContent.includes("Synthetic counter customer")');
-    await select('[name=customer_id]',await evaluate('document.querySelector("[name=customer_id] option:nth-child(2)").value'));
+    await waitFor('document.querySelector("[data-pick=customer_id] [data-value]")?.textContent.includes("Synthetic counter customer")');
+    await pick('customer_id', await evaluate('document.querySelector("[data-pick=customer_id] [data-value]").dataset.value'));
     const button = text => evaluate(`[...document.querySelectorAll('main button')].find(b=>b.textContent===${JSON.stringify(text)}).click()`);
     await waitFor('document.querySelector("[data-sell]:not([disabled])") && document.querySelector("[data-cart-total]").innerText.includes("300.00 ETB")');
     await click('[data-sell]'); await waitFor('document.querySelector("[name=tender]") && document.querySelector("main").innerText.includes("300.00 ETB")');
@@ -304,17 +311,17 @@ try {
     await navigate('/shop/returns','[name=reference]');
     await fill('[name=reference]', new URL(returnUrl).searchParams.get('reference'));
     await submit('form:has([name=reference])');
-    await waitFor('document.querySelector("[name=evidence]")');
+    await waitFor('document.querySelector("main fieldset input[inputmode=decimal]")');
     await fill('main fieldset input[inputmode=decimal]','1');
-    await evaluate("var selectDisposition=[...document.querySelectorAll('main select')].find(s=>[...s.options].some(o=>o.value==='resellable'));selectDisposition.value='resellable';selectDisposition.dispatchEvent(new Event('change',{bubbles:true}))");
+    await click('main input[type=radio][value=resellable]');
     await fill('[name=reason]','Shelf return'); await fill('[name=evidence]','Inspected sealed coffee');
     await select('select[name=session]',await evaluate('document.querySelector("select[name=session] option:nth-child(2)").value'));
     await submit('form:has([name=evidence])'); await waitFor('document.body.innerText.includes("Awaiting approval")');
     await button('Approve this proposal'); await waitFor('document.body.innerText.includes("Post return and settle refund")');
-    assert.ok(await evaluate('document.querySelector("main").innerText.includes("Refund cash box · Coffee counter")'));
+    assert.ok(await evaluate('document.querySelector("main").innerText.search(/Refund cash box\\s+Coffee counter/) >= 0'));
     await screen('Return approval'); await button('Post return and settle refund');
     await waitFor('document.body.innerText.includes("Return posted")');
-    assert.ok(await evaluate("document.querySelector('main').innerText.includes('Approved by · Counter shopkeeper')"));
+    assert.ok(await evaluate("document.querySelector('main').innerText.search(/Approved by\\s+Counter shopkeeper/) >= 0"));
     await send('Network.clearBrowserCookies');
     await login('cash-owner@example.test','Retail-Owner-123');
     await navigate('/shop/sales/cash','main details');
@@ -343,7 +350,7 @@ try {
     await screen('Operating expenses');
     await navigate('/shop/reports','main [data-all-figures]');
     await evaluate("document.querySelector('[data-all-figures]').open=true");
-    for (const [label,amount] of [['Gross profit','120.00 ETB'],['Net sales excluding tax','200.00 ETB'],['Cost of goods sold after returns','80.00 ETB'],['Difference in closed cash box','0.00 ETB']]) {
+    for (const [label,amount] of [['Gross profit','120.00 ETB'],['Sales before tax','200.00 ETB'],['Cost of goods sold after returns','80.00 ETB'],['Difference in closed cash box','0.00 ETB']]) {
         assert.ok(await evaluate(`[...document.querySelectorAll('dt')].find(d=>d.innerText===${JSON.stringify(label)})?.nextElementSibling.innerText===${JSON.stringify(amount)}`),label);
     }
     await screen('Owner reports');

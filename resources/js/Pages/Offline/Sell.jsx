@@ -4,7 +4,7 @@ import Scan from '../../Components/Scan';
 import SellPay from '../../Components/SellPay';
 import SellTile, { price } from '../../Components/SellTile';
 import WaitingSales, { clock, day } from '../../Components/WaitingSales';
-import { Chip, inputClass, quietClass, sellClass } from '../../Components/ui';
+import { Chip, Icon, inputClass, Notice, quietClass, sellClass } from '../../Components/ui';
 import { group, unitName } from '../../format';
 import useCart from '../../hooks/useCart';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -19,11 +19,11 @@ function PhoneReceipt({ pack, sale }) {
     const text = [pack.shop.name, pack.shop.phone, `${day(sale.soldAt)} ${clock(sale.soldAt)} · ${sale.reference}`, ...sale.lines.map(line => `${line.name}, ${line.quantity}  ${money(line.total)}`), `${t('sell.total')}: ${money(sale.total)} ETB`, t('sell.not_tax')].filter(Boolean).join('\n');
 
     return <>
-        <article id="cash-receipt" className="space-y-1 rounded-2xl border border-line bg-white p-4 text-ink wrap-anywhere">
-            <h2 className="text-center text-xl font-extrabold">{pack.shop.name}</h2>{pack.shop.address && <p className="text-center">{pack.shop.address}</p>}{pack.shop.phone && <p className="text-center">{pack.shop.phone}</p>}
-            <p className="border-y-2 border-dashed border-stone-400 py-2">{day(sale.soldAt)} {clock(sale.soldAt)} · <strong data-reference>{sale.reference}</strong><br />{t('sell.sold_by', { name: pack.seller })}</p>
+        <article id="cash-receipt" className="torn space-y-1.5 bg-white p-5 text-ink wrap-anywhere">
+            <h2 className="text-center text-xl font-bold">{pack.shop.name}</h2>{pack.shop.address && <p className="text-center">{pack.shop.address}</p>}{pack.shop.phone && <p className="text-center">{pack.shop.phone}</p>}
+            <p className="border-y-2 border-dashed border-edge py-2">{day(sale.soldAt)} {clock(sale.soldAt)} · <strong data-reference>{sale.reference}</strong><br />{t('sell.sold_by', { name: pack.seller })}</p>
             {sale.lines.map(line => <p key={line.name} className="flex justify-between gap-2"><span>{line.name}, {line.quantity} {unitName(t, line.unit)}</span><span>{money(line.total)}</span></p>)}
-            <p className="flex justify-between gap-2 border-t-2 border-dashed border-stone-400 pt-2 text-2xl font-extrabold"><span>{t('sell.total')}</span><span>{money(sale.total)} ETB</span></p>
+            <p className="flex justify-between gap-2 border-t-2 border-dashed border-edge pt-2 num text-2xl"><span>{t('sell.total')}</span><span>{money(sale.total)} ETB</span></p>
             <p className="text-center text-muted">{t('sell.not_tax')}</p>
         </article>
         <div className="grid grid-cols-2 gap-2"><button type="button" className={quietClass} onClick={() => window.print()}>{t('sell.print')}</button>
@@ -107,11 +107,11 @@ function Selling({ pack }) {
     const add = product => cart.step(product, 1);
 
     if (view === 'done' && done) {
-        return <section data-done className="space-y-3 bg-brand p-4 text-white">
-            <h1 className="text-2xl font-extrabold">{t('pay.saved_on_phone')}</h1><p>{t('pay.sends_itself')}</p>
-            {done.change > 0 && <p className="text-4xl font-extrabold">{t('sell.change')}: {money(done.change)} ETB</p>}
+        return <section data-done className="space-y-4 bg-forest p-4 text-white">
+            <h1 className="text-2xl font-bold">{t('pay.saved_on_phone')}</h1><p>{t('pay.sends_itself')}</p>
+            {done.change > 0 && <p className="num text-4xl">{t('sell.change')}: {money(done.change)} ETB</p>}
             <WaitingSales /><PhoneReceipt pack={pack} sale={done} />
-            <button type="button" data-new-sale className="h-16 w-full rounded-2xl bg-white text-xl font-extrabold text-ink" onClick={() => { setDone(null); setView('sell'); }}>{t('sell.new_sale')}</button>
+            <button type="button" data-new-sale className={sellClass + ' w-full'} onClick={() => { setDone(null); setView('sell'); }}>{t('sell.new_sale')}</button>
         </section>;
     }
     if (view === 'pay' && draft.rows.length) {
@@ -120,7 +120,7 @@ function Selling({ pack }) {
         return <SellPay total={money(total)} tax={tax ? money(tax) : null} count={0} tender={draft.tender} onTender={tender => setDraft(previous => ({ ...previous, tender }))}
             method={draft.method || 'cash'} onMethod={method => setDraft(previous => ({ ...previous, method }))} photo={photo} onPhoto={setPhoto}
             phone={draft.phone || ''} onPhone={phone => setDraft(previous => ({ ...previous, phone }))} pending={false} busy={false} ready={ready} onBack={() => setView('sell')} onComplete={complete}>
-            {problem && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-800">{t(problem)}</p>}
+            {problem && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t(problem)}</Notice>}
         </SellPay>;
     }
     if (view === 'scan') {
@@ -134,26 +134,26 @@ function Selling({ pack }) {
     const list = [...best, ...matches.filter(product => !best.includes(product))].slice(0, 90);
 
     return <div>
-        <div className="space-y-3 bg-white px-4 py-3">
-            <h1 className="text-2xl font-extrabold">{t('pay.offline_title')}</h1>
+        <div className="space-y-3 px-4 py-3">
+            <h1 className="text-[1.75rem] leading-tight font-bold">{t('pay.offline_title')}</h1>
             <p className="text-sm text-muted">{pack.shop.name} · {pack.seller}</p>
             <div className="flex gap-2">
-                <input ref={searchBox} type="search" name="product_id_query" aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass + ' bg-soft'} value={search} onChange={event => setSearch(event.target.value)} />
-                <button type="button" data-open-scan className="min-h-12 shrink-0 rounded-[14px] bg-ink px-3 text-sm font-bold text-white" onClick={() => setView('scan')}>{t('sell.scan')}</button>
+                <input ref={searchBox} type="search" name="product_id_query" aria-label={t('sell.search')} placeholder={t('sell.search')} className={inputClass} value={search} onChange={event => setSearch(event.target.value)} />
+                <button type="button" data-open-scan className="flex min-h-12 shrink-0 items-center gap-2 rounded-control bg-forest px-3.5 font-semibold text-white" onClick={() => setView('scan')}><Icon name="scan" />{t('sell.scan')}</button>
             </div>
-            {!!pack.categories.length && <div className="flex gap-2 overflow-x-auto pb-1"><Chip pressed={category === null} onClick={() => setCategory(null)}>{t('sell.all')}</Chip>
+            {!!pack.categories.length && <div className="rail"><Chip pressed={category === null} onClick={() => setCategory(null)}>{t('sell.all')}</Chip>
                 {pack.categories.map(item => <Chip key={item.id} pressed={category === item.id} onClick={() => setCategory(item.id)}>{item.name}</Chip>)}</div>}
         </div>
         <WaitingSales />
         <ul className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">{list.map(product => <SellTile key={product.id} product={show(product)} row={draft.rows.find(row => row.id === product.id)} flag={flags[product.id]} onAdd={() => add(product)} onTake={() => cart.step(product, -1)} />)}</ul>
         {draft.rows.length > 0 && <div data-total-bar className="sticky bottom-0 z-10 space-y-2 px-3 pb-2">
-            {draft.rows.filter(row => flags[row.id]).map(row => <div key={row.id} className="rounded-2xl bg-amber-100 p-3 font-bold"><p>{row.name}: {flags[row.id]}</p>
-                <button type="button" className={quietClass + ' mt-1 w-full bg-white'} onClick={() => cart.remove(row.id)}>{t('sell.remove')}</button></div>)}
-            <div className="rounded-[20px] bg-ink p-3 text-white shadow-lg">
+            {draft.rows.filter(row => flags[row.id]).map(row => <div key={row.id} className="rounded-tile bg-sun-soft p-3 font-semibold"><p>{row.name}: {flags[row.id]}</p>
+                <button type="button" className={quietClass + ' mt-2 w-full'} onClick={() => cart.remove(row.id)}>{t('sell.remove')}</button></div>)}
+            <div className="on-dark rounded-panel bg-forest p-3 text-white shadow-xl shadow-forest/30">
                 <ul>{draft.rows.map(row => <li key={row.id} data-line={row.id} className="flex items-center justify-between gap-2 py-1"><span className="min-w-0 flex-1 wrap-anywhere">{row.name}</span>
-                    <input className="h-11 w-16 rounded-xl bg-white text-center text-lg font-bold text-ink" inputMode="decimal" aria-label={t('sell.quantity', { name: row.name })} value={row.quantity} onChange={event => cart.update(row.id, { quantity: event.target.value })} /></li>)}</ul>
-                <div className="flex items-center justify-between gap-2 pt-1"><span data-total className="text-2xl font-extrabold">{group(money(total))} ETB</span>
-                    <button type="button" data-sell className={sellClass + ' px-6'} disabled={!ready} onClick={goToPayment}>{t('sell.button')}</button></div>
+                    <input className="num h-11 w-16 rounded-control bg-white text-center text-xl text-ink" inputMode="decimal" aria-label={t('sell.quantity', { name: row.name })} value={row.quantity} onChange={event => cart.update(row.id, { quantity: event.target.value })} /></li>)}</ul>
+                <div className="flex items-center justify-between gap-2 pt-1"><span data-total className="num text-3xl leading-none">{group(money(total))} ETB</span>
+                    <button type="button" data-sell className={sellClass + ' px-7'} disabled={!ready} onClick={goToPayment}>{t('sell.button')}</button></div>
             </div>
         </div>}
     </div>;
@@ -181,14 +181,14 @@ export default function Sell() {
         return () => { stopped = true; clearInterval(timer); window.removeEventListener(CHANGED, load); window.removeEventListener('online', check); window.removeEventListener('offline', lost); };
     }, []);
 
-    return <div className="mx-auto min-h-screen max-w-3xl bg-page text-ink">
+    return <div className="mx-auto min-h-screen max-w-3xl">
         <Head title={t('pay.offline_title')} />
         <header className="flex items-center justify-between gap-2 px-4 py-2">
-            {online ? <a data-back-online className={quietClass} href="/shop/sales">{t('pay.back_online')}</a> : <p role="status" className="font-bold text-red-800">{t('pay.no_internet')}</p>}
-            <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className="min-h-11 rounded-lg border border-stone-300 bg-white px-2">
+            {online ? <a data-back-online className={quietClass} href="/shop/sales">{t('pay.back_online')}</a> : <p role="status" className="font-semibold text-berbere">{t('pay.no_internet')}</p>}
+            <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className="min-h-11 rounded-control bg-white shadow-card px-2.5">
                 <option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select>
         </header>
         {pack === undefined ? <p className="p-4">{t('authui.working')}</p> : pack ? <Selling pack={pack} />
-            : <><WaitingSales /><p role="alert" data-no-pack className="m-4 rounded-2xl bg-white p-4 text-lg font-bold">{t('pay.open_online_first')}</p></>}
+            : <><WaitingSales /><p role="alert" data-no-pack className="m-4 rounded-panel bg-white p-5 text-lg font-semibold">{t('pay.open_online_first')}</p></>}
     </div>;
 }

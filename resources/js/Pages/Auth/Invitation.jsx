@@ -26,14 +26,14 @@ export default function Invitation() {
 
     return <AccountLayout title={who ? 'authui.welcome' : 'authui.set_up'} titleValues={who ? { name: who.name } : undefined}>
         <form onSubmit={submit} className="space-y-5">
-            {who && <p className="font-semibold">{t('authui.added_you', { shop: who.shop, job: t('adminui.role_' + who.role) })}</p>}
-            {form.errors.token && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{t(form.errors.token)}</p>}
+            {who && <p className="text-lg">{t('authui.added_you', { shop: who.shop, job: t('adminui.role_' + who.role) })}</p>}
+            {form.errors.token && <p role="alert" className="rounded-tile bg-berbere-soft p-3 text-berbere">{t(form.errors.token)}</p>}
             <Field name="email" label="authui.email" type="email" required readOnly value={form.data.email} onChange={() => {}} error={form.errors.email} />
-            {who && <p className="-mt-3 text-sm text-emerald-800">{t('authui.email_confirmed')}</p>}
+            {who && <p className="-mt-3 text-sm font-medium text-brand">{t('authui.email_confirmed')}</p>}
             <div><Field name="phone" label="authui.your_phone" type="tel" maxLength={40} autoComplete="tel" value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} error={form.errors.phone} />
-                <p className="mt-1 text-sm text-stone-600">{t('authui.phone_help')}</p></div>
+                <p className="mt-1.5 text-sm text-muted">{t('authui.phone_help')}</p></div>
             <PasswordField name="password" label="authui.choose_password" required maxLength={128} autoComplete="new-password" value={form.data.password} onChange={value => form.setData('password', value)} error={form.errors.password} />
-            <p className="-mt-3 text-sm text-stone-600">{t('authui.password_rules')}</p>
+            <p className="-mt-3 text-sm text-muted">{t('authui.password_rules')}</p>
             <PasswordField name="password_confirmation" label="authui.confirm_password" required maxLength={128} autoComplete="new-password" value={form.data.password_confirmation} onChange={value => form.setData('password_confirmation', value)} />
             <Submit processing={form.processing} label="authui.start" />
         </form>

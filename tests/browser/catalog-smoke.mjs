@@ -229,13 +229,13 @@ try {
     await publication('Publish', 'Buyers can see it');
     if (printedUrl) assert.equal((await fetch(printedUrl)).status, 200);
     await navigate('/shop/categories', 'main h1'); await screen('Categories');
-    await click('main section > button'); await waitFor('document.querySelector("dialog[open] [name=name]")');
+    await click('main [data-create]'); await waitFor('document.querySelector("dialog[open] [name=name]")');
     await fill('dialog[open] [name=name]', 'Browser Category'); await fill('dialog[open] [name=description]', 'Catalog category description'); await submit('dialog[open] form');
     await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Category")');
     await evaluate(`Array.from(document.querySelectorAll('article button')).find(b=>b.innerText==='Edit').click()`);
     await fill('dialog[open] [name=name]', 'Browser Category Updated'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Category Updated")');
     await navigate('/shop/suppliers', 'main h1'); await screen('Suppliers');
-    await click('main section > button'); await waitFor('document.querySelector("dialog[open] [name=name]")');
+    await click('main [data-create]'); await waitFor('document.querySelector("dialog[open] [name=name]")');
     await fill('dialog[open] [name=name]', 'Browser Supplier'); await fill('dialog[open] [name=email]', 'supplier-ui@example.test'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Supplier")');
     await navigate(`${productPath}/edit`, '[name=sku]'); await screen('Edit product'); await fill('[name=name]', 'Browser Catalog Product Updated'); await fill('[name=selling_price]', '93.75'); await submit('form:has([name=selling_price])'); await waitFor('!document.querySelector("[name=sku]") && document.body.innerText.includes("Browser Catalog Product Updated")');
     assert.equal(await customerSees('Browser Catalog Product Updated'), true);
@@ -243,7 +243,7 @@ try {
     await navigate('/shop/products', 'table'); await screen('Product list'); await fill('[name=search]', 'BROWSER-SKU'); await submit(); await waitFor('location.search.includes("search=BROWSER-SKU")'); assert.equal(await evaluate('document.querySelectorAll("tbody tr").length'), 1);
     await navigate('/shop/catalog-imports', '[name=file]'); await screen('CSV import');
     await writeFile(`${root}/catalog-ui.csv`, 'sku,barcode,category_slug,name,description,unit,selling_price\nBROWSER-CSV,,,Browser CSV Product,Metadata only,pcs,12.34\n');
-    await attach('[name=file]', `${root}/catalog-ui.csv`); await submit(); await waitFor('document.querySelector("[name=confirm]")'); await screen('CSV preview'); await click('[name=confirm]'); await submit('main section section form'); await waitFor('document.body.innerText.includes("Import completed.")');
+    await attach('[name=file]', `${root}/catalog-ui.csv`); await submit(); await waitFor('document.querySelector("[name=confirm]")'); await screen('CSV preview'); await click('[name=confirm]'); await submit('main section form'); await waitFor('document.body.innerText.includes("Import completed.")');
     assert.equal(await api(`/shop/products/${fixture.foreign_product_id}`), 404);
     await navigate(productPath, '[data-history]');
     await click('[data-lifecycle]'); await waitFor('document.querySelector("dialog[open]")'); await screen('Stop selling'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.querySelector("main").innerText.includes("Not for sale now")');

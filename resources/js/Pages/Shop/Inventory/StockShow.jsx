@@ -1,9 +1,24 @@
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Pagination, buttonClass, quietClass } from '../../../Components/Catalog';
-import { InventoryLinks, InventoryTable, LegacyNotice, cell } from '../../../Components/Inventory';
+import { InventoryTable, LegacyNotice } from '../../../Components/Inventory';
+import { stamp } from '../../../dates';
+import { group } from '../../../format';
+import { trimQuantity } from '../../../quantity';
+import { Badge, Card, Icon, List, Pairs } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
-export default function StockShow({ product, balance, batches, costs, links, movementUrl, correctUrl }) {
+
+export default function StockShow({ product, balance, batches, costs, movementUrl, correctUrl }) {
     const { t } = useTranslation();
-    return <AccountLayout title="inventory.stock" wide><InventoryLinks links={links} /><h2 className="text-xl font-semibold">{product.name}</h2><p className="my-2 text-sm">{product.sku} · {t(`catalogui.${product.unit}`)}</p>{balance.legacy_pending && <LegacyNotice />}<div className="my-5 grid gap-3 sm:grid-cols-3">{['on_hand', 'available', 'quarantined'].map(key => <div key={key} className="rounded-lg bg-stone-50 p-4"><p>{t(`inventory.${key}`)}</p><strong>{balance[key]}</strong></div>)}</div><div className="flex flex-wrap gap-2">{correctUrl && <Link href={correctUrl} className={buttonClass}>{t('retail.correct_stock')}</Link>}<Link href={movementUrl} className={quietClass}>{t('inventory.movements')}</Link></div><InventoryTable headings={['inventory.batch', 'inventory.status', 'inventory.remaining', 'inventory.available_at', ...(costs ? ['inventory.purchase', 'inventory.transport', 'inventory.labor'] : [])]}>{batches.data.map(batch => <tr key={batch.id}><td className={cell}>{batch.batch_code}</td><td className={cell}>{t(`inventory.${batch.status}`)}</td><td className={cell}>{batch.remaining ?? '—'}</td><td className={cell}>{batch.available_at || '—'}</td>{costs && ['purchase', 'transport', 'labor'].map(key => <td key={key} className={cell}>{batch[key] ?? '—'}</td>)}</tr>)}</InventoryTable><Pagination links={batches.links} /></AccountLayout>;
+    const when = time => (time ? stamp(time) : '—');
+
+    return <AccountLayout title="inventory.stock" back="/shop/inventory" wide actions={<><Link href={movementUrl} className={quietClass}><Icon name="swap" size={19} />{t('inventory.movements')}</Link>{correctUrl && <Link href={correctUrl} className={buttonClass}><Icon name="clipboard" size={19} />{t('retail.correct_stock')}</Link>}</>}>
+        <Card><h2 className="text-2xl font-bold wrap-anywhere">{product.name}</h2><p className="text-[0.9375rem] text-muted">{product.sku}, {t(`catalogui.${product.unit}`)}</p>
+            <dl className="mt-5 grid grid-cols-3 gap-4">{['available', 'on_hand', 'quarantined'].map((key, index) => <div key={key} className="flex flex-col-reverse justify-end"><dt className="text-[0.9375rem] leading-snug text-muted">{t(`inventory.${key}`)}</dt><dd className={'num leading-none ' + (index ? 'pt-2 pb-1 text-3xl text-muted sm:text-4xl' : 'pb-1 text-5xl sm:text-6xl')}>{group(trimQuantity(String(balance[key])))}</dd></div>)}</dl></Card>
+        {balance.legacy_pending && <LegacyNotice />}
+        <Card flush className="mt-5 px-4 md:hidden"><List>{batches.data.map(batch => <li key={batch.id} className="py-3.5"><p className="flex items-center justify-between gap-3"><span className="font-semibold">{batch.batch_code}</span><span className="num text-2xl">{batch.remaining ?? '—'}</span></p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted"><Badge tone={batch.status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${batch.status}`)}</Badge>{when(batch.available_at)}</p>
+            {costs && <Pairs className="mt-1 text-sm" rows={['purchase', 'transport', 'labor'].map(key => [t('inventory.' + key), batch[key] ?? '—'])} />}</li>)}</List></Card>
+        <InventoryTable className="mt-5 hidden md:block" headings={['inventory.batch', 'inventory.status', 'inventory.remaining', 'inventory.available_at', ...(costs ? ['inventory.purchase', 'inventory.transport', 'inventory.labor'] : [])]}>{batches.data.map(batch => <tr key={batch.id}><td className="font-semibold">{batch.batch_code}</td><td><Badge tone={batch.status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${batch.status}`)}</Badge></td><td className="num text-lg">{batch.remaining ?? '—'}</td><td className="whitespace-nowrap text-muted">{when(batch.available_at)}</td>{costs && ['purchase', 'transport', 'labor'].map(key => <td key={key} className="text-muted tabular-nums">{batch[key] ?? '—'}</td>)}</tr>)}</InventoryTable>
+        <Pagination links={batches.links} /></AccountLayout>;
 }

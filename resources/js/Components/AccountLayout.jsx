@@ -1,30 +1,54 @@
+import { BRAND } from '../brand';
+import { PublicMenu } from './Public';
 import MobileMenu from './MobileMenu';
+import Jump from './Jump';
 import WaitingSales from './WaitingSales';
 import { useWaiting } from '../offlineQueue';
 import { forgetOwner } from '../offlineStore';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { turnOff } from '../phoneMessages';
+import { day, weekday } from '../dates';
 import { useTranslation } from '../hooks/useTranslation';
+import { bigClass, buttonClass, Icon, iconClass, inputClass, linkClass, Mark, Notice } from './ui';
 
 const icons = {
-    'adminui.portal': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
-    'retail.sales': 'M4 5h2l2 11h10l2-8H7M10 20h.01M17 20h.01',
-    'catalogui.products': 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
-    'inventory.title': 'M4 4h16v16H4zM4 12h16M10 8h4M10 16h4',
-    'retail.reports': 'M5 20V11M12 20V4M19 20v-6',
-    more: 'M5 7h14M5 12h14M5 17h14',
+    'adminui.portal': 'home', 'retail.sales': 'sell', 'catalogui.products': 'box', 'inventory.title': 'layers', 'retail.reports': 'chart',
+    'keep.title': 'hold', 'retail.returns': 'undo', 'catalogui.categories': 'tag', 'catalogui.suppliers': 'truck', 'retail.customers': 'person', 'adminui.staff': 'people',
+    'log.title': 'list', 'pay.check_title': 'shield', 'pay.money_out': 'out', 'retail.expenses': 'bill', 'adminui.settings': 'settings', 'msg.title': 'bell',
 };
-const Icon = ({ name }) => <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>;
+const taskLabels = { 'adminui.portal': 'owner.home', 'retail.sales': 'sell.title', 'inventory.title': 'owner.stock', 'retail.reports': 'sell.reports' };
+const groups = [
+    ['owner.counter', ['retail.sales', 'keep.title', 'retail.returns']],
+    ['owner.stock', ['catalogui.products', 'inventory.title', 'catalogui.categories', 'catalogui.suppliers']],
+    ['owner.money', ['retail.reports', 'pay.check_title', 'pay.money_out', 'retail.expenses']],
+    ['owner.people', ['retail.customers', 'adminui.staff', 'log.title']],
+    ['adminui.settings', ['adminui.settings', 'msg.title']],
+];
+const adminPlaces = [['/platform', 'work.overview', 'home'], ['/platform/shops', 'work.shops', 'store'], ['/platform/requests', 'adminui.requests', 'phone'],
+    ['/platform/write', 'msg.write', 'message'], ['/platform/plans', 'work.plans', 'tag'], ['/platform/activity', 'work.activity', 'list']];
+const quickSale = 'hidden min-h-10 items-center gap-2 rounded-control bg-sun px-4 text-[0.9375rem] font-bold whitespace-nowrap text-ink shadow-sun hover:bg-sun-dark xl:flex';
+const quiet = 'min-h-10 max-w-36 rounded-control bg-white shadow-card px-2.5 text-[0.9375rem] font-medium';
+const sideLink = 'flex min-h-10 items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-muted hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-card';
+/** In the phone's menu every place is a tile, so the whole shop fits on one screen. */
+const tile = 'flex min-h-14 items-center gap-1.5 rounded-tile bg-page px-2 py-2 text-[0.8125rem] leading-tight min-[23rem]:gap-2.5 min-[23rem]:px-3 min-[23rem]:text-[0.9375rem] font-medium aria-[current=page]:bg-tint aria-[current=page]:font-semibold aria-[current=page]:text-brand-dark [&>svg]:text-muted';
+const drawerLink = 'flex min-h-12 items-center gap-3 rounded-control px-3 font-medium hover:bg-soft aria-[current=page]:bg-tint aria-[current=page]:font-semibold aria-[current=page]:text-brand-dark';
 
-/** `bare` leaves out the title and the white box, for a screen that draws its own, such as selling. */
-export default function AccountLayout({ title, titleValues, children, wide = false, bare = false }) {
+/**
+ * The frame around every signed-in screen, and around signing in.
+ *
+ * On a phone: a slim top bar, the screen, and tabs under the thumb. On a computer: a sidebar, a top bar and a wide screen.
+ * `wide` gives the screen the whole width, for tables and two columns; without it the screen is one comfortable column.
+ * `bare` leaves out the title, for a screen that draws its own, such as selling. `back` and `actions` sit beside the title.
+ */
+export default function AccountLayout({ title, titleValues, children, wide = false, bare = false, back, actions, intro }) {
     const { t, locale, changeLocale, calendar, changeCalendar } = useTranslation();
     const { accountRoutes, status, navigation = [], account, workspace, errors = {}, operationRetryAfter } = usePage().props;
     const drawer = useRef(null);
     const failure = useRef(null);
     const operation = errors.operation ?? Object.values(errors).find(error => error && typeof error === 'object' && error.operation)?.operation;
     const page = usePage();
+    const path = page.url.split('?')[0];
     const waiting = useWaiting();
     // Signing out would strand sales that exist only on this phone.
     function signOut(event) {
@@ -38,134 +62,204 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     useEffect(() => { drawer.current?.close(); }, [page.url]);
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
     useEffect(() => { if (operation) failure.current?.focus(); }, [operation, page.url, operationRetryAfter]);
-    const operationError = operation && <div ref={failure} role="alert" tabIndex={-1} className="mb-5 break-words rounded-lg bg-red-50 p-4 text-sm text-red-800 focus:outline-2 focus:outline-offset-2 focus:outline-red-700"><p>{t(operation)}</p>{operationRetryAfter && <p className="mt-2">{t('authui.retry_after', { seconds: operationRetryAfter })}</p>}</div>;
-    const language = <label className="flex items-center gap-2 text-sm">{t('switcher.label')}
-        <select aria-label={t('home.language')} value={locale} onChange={e => changeLocale(e.target.value)} className="min-h-11 max-w-40 rounded-lg border border-stone-300 bg-white px-2">
-            <option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option>
-        </select></label>;
-    const calendarChoice = <label className="flex items-center gap-2 text-sm">{t('msg.calendar')}
-        <select name="calendar" value={calendar} onChange={e => { changeCalendar(e.target.value); router.reload(); }} className="min-h-11 max-w-40 rounded-lg border border-stone-300 bg-white px-2">
-            <option value="ethiopian">{t('msg.ethiopian')}</option><option value="gregorian">{t('msg.gregorian')}</option>
-        </select></label>;
-    const accountControls = <nav aria-label={t('authui.account')} className="flex flex-wrap gap-x-4 text-sm text-emerald-900">
-        <Link href={accountRoutes.account} aria-current={page.url==='/account' ? 'page' : undefined} className="workspace-tab">{t('authui.account')}</Link>
-        <Link data-logout href={accountRoutes.logout} method="post" as="button" className="min-h-11 underline" onClick={signOut}>{t('authui.logout')}</Link>
+    const operationError = operation && <Notice ref={failure} tone="bad" role="alert" tabIndex={-1} className="mb-5"><p>{t(operation)}</p>{operationRetryAfter && <p className="mt-1">{t('authui.retry_after', { seconds: operationRetryAfter })}</p>}</Notice>;
+    const said = !operation && status && <Notice as="div" role="status" tone={status.endsWith('not_sent') ? 'wait' : 'good'} className="mb-5 font-medium">{t(status)}</Notice>;
+    const language = <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className={quiet}>
+        <option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option>
+    </select>;
+    const calendarChoice = <select name="calendar" aria-label={t('msg.calendar')} value={calendar} onChange={event => { changeCalendar(event.target.value); router.reload(); }} className={quiet}>
+        <option value="ethiopian">{t('msg.ethiopian')}</option><option value="gregorian">{t('msg.gregorian')}</option>
+    </select>;
+    const accountLinks = <nav aria-label={t('authui.account')} className="flex items-center gap-1">
+        <Link href={accountRoutes.account} title={t('authui.account')} aria-current={path === '/account' ? 'page' : undefined} className="flex min-h-10 items-center gap-2 rounded-control px-2.5 text-[0.9375rem] font-medium hover:bg-soft aria-[current=page]:bg-tint"><Icon name="person" size={19} /><span className="whitespace-nowrap max-2xl:sr-only">{t('authui.account')}</span></Link>
+        <Link data-logout title={t('authui.logout')} href={accountRoutes.logout} method="post" as="button" onClick={signOut} className="flex min-h-10 items-center gap-2 rounded-control px-2.5 text-[0.9375rem] font-medium text-muted hover:bg-soft hover:text-ink"><Icon name="leave" size={19} /><span className="whitespace-nowrap max-2xl:sr-only">{t('authui.logout')}</span></Link>
     </nav>;
+    /** The bottom of the phone's menu: how the app looks, the account, and leaving. */
+    const menuEnd = <div className="space-y-3 border-t border-line pt-4">
+        <div className="grid gap-2">{[['globe', 'switcher.label', language], ['calendar', 'msg.calendar', calendarChoice]].map(([icon, label, control]) =>
+            <div key={label} className="flex items-center gap-3 px-3"><Icon name={icon} size={20} className="text-muted" /><span className="flex-1 text-[0.9375rem]">{t(label)}</span>{control}</div>)}</div>
+        <nav aria-label={t('authui.account')} className="grid">
+            <Link href={accountRoutes.account} aria-current={path === '/account' ? 'page' : undefined} className={drawerLink}><Icon name="person" size={20} />{t('authui.account')}</Link>
+            {workspace && <Link href={accountRoutes.home} className={drawerLink}><Icon name="store" size={20} />{t('authui.directory')}</Link>}
+            <Link data-logout href={accountRoutes.logout} method="post" as="button" onClick={signOut} className={drawerLink + ' text-berbere'}><Icon name="leave" size={20} />{t('authui.logout')}</Link>
+        </nav><Help />
+    </div>;
+    const heading = <div className={'mb-5 flex flex-wrap items-center gap-x-3 gap-y-3 lg:mb-7 ' + (actions ? 'justify-between' : '')}>
+        <div className="flex min-w-0 items-center gap-1">{back && <Link href={back} aria-label={t('buy.back')} className={iconClass + ' -ml-2.5'}><Icon name="back" size={26} /></Link>}
+            <h1 className="min-w-0 text-[1.75rem] leading-[1.12] font-bold wrap-anywhere lg:text-4xl">{t(title, titleValues)}</h1></div>
+        {actions && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&>*]:basis-[40%]">{actions}</div>}
+        {intro && <div className="-mt-1.5 basis-full"><p className="max-w-2xl text-muted">{intro}</p></div>}
+    </div>;
+    const column = wide ? 'max-w-7xl' : 'max-w-2xl';
+
     if (workspace) {
-        const taskLabels = { 'adminui.portal': 'owner.home', 'retail.sales': 'sell.title', 'catalogui.products': 'catalogui.products', 'inventory.title': 'owner.stock', 'retail.reports': 'sell.reports' };
-        const groups = [
-            ['owner.counter', ['retail.sales','keep.title','retail.returns']],
-            ['owner.stock', ['inventory.title','catalogui.products','catalogui.categories','catalogui.suppliers']],
-            ['owner.people', ['retail.customers','adminui.staff','log.title']],
-            ['owner.money', ['pay.check_title','pay.money_out','retail.reports','retail.expenses']],
-            ['adminui.settings', ['adminui.settings','msg.title']],
-        ];
         const has = label => navigation.some(link => link.label === label);
-        const mobileLabels = ['adminui.portal', 'retail.sales', 'catalogui.products', has('retail.reports') ? 'retail.reports' : 'inventory.title'].filter(has);
-        const path = page.url.split('?')[0];
-        function isCurrent(link) {
+        const mobileLabels = ['adminui.portal', 'catalogui.products', 'retail.sales', has('retail.reports') ? 'retail.reports' : 'inventory.title'].filter(has);
+        const isCurrent = link => {
             const destination = new URL(link.url).pathname;
             if (path === destination) return true;
             if (link.label === 'adminui.portal') return false;
             if (link.label === 'inventory.title' && /^\/shop\/(receipts|stock-counts|stock-movements)(\/|$)/.test(path)) return true;
             return path.startsWith(destination + '/');
-        }
-        function navLink(link) {
-            return <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined}
-                className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-1 text-center text-sm font-semibold text-emerald-950 hover:bg-emerald-50 aria-[current=page]:bg-emerald-100 lg:justify-start lg:px-3">
-                {t(taskLabels[link.label] || link.label)}</Link>;
-        }
+        };
+        const navLink = look => link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={look}><Icon name={icons[link.label]} size={20} className="opacity-90" /><span className="min-w-0 wrap-anywhere">{t(taskLabels[link.label] || link.label)}</span></Link>;
+        const sections = (look, name, skip = []) => groups.map(([label, entries]) => {
+            const links = entries.map(entry => navigation.find(link => link.label === entry)).filter(link => link && !skip.includes(link.label));
+
+            return links.length > 0 && <div key={label} className="mt-4"><p className={name}>{t(label)}</p>{links.map(navLink(look))}</div>;
+        });
         const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
-        const tab = 'flex min-h-15 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap text-xs leading-tight font-semibold text-muted aria-[current=page]:text-brand';
-        return <div className="workspace min-h-screen bg-page text-ink">
+        const messages = navigation.find(link => link.label === 'msg.title');
+        const selling = navigation.find(link => link.label === 'retail.sales' && !isCurrent(link) && path !== '/shop');
+        const tab = 'relative flex min-h-16 min-w-11 flex-1 flex-col items-center justify-end gap-1 pb-2 text-[0.75rem] leading-tight font-medium whitespace-nowrap max-[25rem]:flex-auto max-[22rem]:text-[0.6875rem] text-muted aria-[current=page]:font-semibold aria-[current=page]:text-brand';
+
+        return <div className="workspace flex min-h-screen flex-col lg:pl-62">
             <Head title={t(title, titleValues)} />
-            <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:p-4">{t('catalogui.skip')}</a>
-            <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto border-r border-stone-200 bg-white px-4 py-4 lg:flex">
-                <Link href={accountRoutes.home} className="mb-4 text-xl font-semibold text-emerald-950">Sukachin</Link>
-                <nav aria-label={t('adminui.navigation')} className="flex flex-col gap-1">{navigation.filter(link => link.label === 'adminui.portal').map(navLink)}
-                    {groups.map(([label, entries]) => {
-                        const links = navigation.filter(link => entries.includes(link.label));
-                        return links.length > 0 && <div key={label} className="mt-3 border-t border-stone-200 pt-2">
-                            <p className="px-3 text-xs font-semibold text-stone-600">{t(label)}</p>{links.map(navLink)}
-                        </div>;
-                    })}</nav>
-                <div className="mt-auto pt-6"><Help /></div>
-                <Link href={accountRoutes.home} className="pt-3 text-sm text-emerald-800 underline">{t('authui.directory')}</Link>
+            <Skip />
+            <aside className="stays-side fixed inset-y-0 left-0 z-20 hidden w-62 flex-col border-r border-line bg-page lg:flex">
+                <Brand href={accountRoutes.home} />
+                <nav aria-label={t('adminui.navigation')} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
+                    {navigation.filter(link => link.label === 'adminui.portal').map(navLink(sideLink))}
+                    {sections(sideLink, 'px-3 pb-1 text-[0.8125rem] text-muted')}</nav>
+                <div className="space-y-1 border-t border-line p-3"><Help side />
+                    <Link href={accountRoutes.home} className={sideLink}><Icon name="store" size={20} />{t('authui.directory')}</Link></div>
             </aside>
-            <div className="min-w-0 lg:ml-60">
-                <header className={(bare ? 'max-lg:hidden ' : '') + 'flex items-center justify-between gap-4 border-b border-stone-200 bg-white px-4 py-3 sm:px-8'}>
-                    <span className="min-w-0 wrap-anywhere font-semibold text-emerald-950">{workspace.name}</span>
-                    <div className="hidden shrink-0 flex-wrap items-center justify-end gap-x-4 py-4 lg:flex">{language}{calendarChoice}{accountControls}</div>
-                </header>
-                <WaitingSales />
-                <PlanEnded />
-                {bare ? <main id="main-content" className="mx-auto min-w-0 max-w-3xl pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:py-6">{operationError}{children}</main> :
-                <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
-                    <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">
-                        <h1 className="mb-5 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
-                        {!operation && status && <p role="status" className={'mb-5 rounded-lg p-3 text-sm ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50 text-emerald-900')}>{t(status)}</p>}
-                        {page.props.reportUrl && <Link href={page.props.reportUrl} className="mb-3 inline-flex min-h-11 items-center underline">{t('retail.back_report')}</Link>}{operationError}{children}
-                    </section>
+            <header className={(bare ? 'max-lg:hidden ' : '') + 'stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden'}>
+                <Who icon="store" name={workspace.name} />
+                <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
+                <div className="flex shrink-0 lg:hidden">{messages && <Link href={messages.url} aria-label={t('msg.title')} className={iconClass}><Icon name="bell" /></Link>}
+                    <Link href={accountRoutes.account} aria-label={t('authui.account')} className={iconClass + ' -mr-2'}><Icon name="person" /></Link></div>
+            </header>
+            <WaitingSales />
+            <PlanEnded />
+            {bare ? <main id="main-content" className="min-w-0 pb-(--tabs)">{operationError}{children}</main>
+                : <main id="main-content" className={'mx-auto w-full min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9 lg:pb-16 ' + column}>
+                    {page.props.reportUrl && <Link href={page.props.reportUrl} className={linkClass + ' mb-1'}><Icon name="back" size={18} />{t('retail.back_report')}</Link>}
+                    {heading}{said}{operationError}{children}
                 </main>}
-            </div>
-            <nav aria-label={t('adminui.navigation')} className="fixed inset-x-0 bottom-0 z-10 flex justify-between gap-1 px-1 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-                {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={link.label} />{t(taskLabels[link.label])}</Link>)}
+            {!bare && <AppFooter />}
+            <nav aria-label={t('adminui.navigation')} className="stays-tabs fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+                {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => link.label === 'retail.sales'
+                    ? <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab + ' min-w-14! text-ink!'}><span className="-mb-0.5 grid h-8 w-13 place-items-center rounded-full bg-sun text-ink shadow-sun"><Icon name="sell" size={21} weight={2} /></span>{t(taskLabels[link.label])}</Link>
+                    : <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={icons[link.label]} size={24} />{t(taskLabels[link.label] || link.label)}</Link>)}
                 <button type="button" aria-haspopup="dialog" aria-controls="portal-drawer" aria-current={secondary.some(isCurrent) ? 'page' : undefined}
-                    onClick={() => drawer.current.showModal()} className={tab}><Icon name="more" />{t('owner.more')}</button>
+                    onClick={() => drawer.current.showModal()} className={tab}><Icon name="menu" size={24} />{t('owner.more')}</button>
             </nav>
-            <dialog id="portal-drawer" ref={drawer} aria-label={t('work.menu')} className="overflow-y-auto fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-72 max-w-[calc(100%-2rem)] border-r border-stone-300 bg-white p-5 backdrop:bg-stone-900/40">
-                <div className="mb-5 flex items-center justify-between"><strong>{t('work.menu')}</strong><button onClick={() => drawer.current.close()} className="min-h-11 rounded-lg border px-3">{t('catalogui.close')}</button></div>
-                <nav className="mb-4 grid gap-1">{secondary.map(navLink)}</nav>{language}{calendarChoice}{accountControls}<Help />
-                <Link href={accountRoutes.home} className="inline-flex min-h-11 items-center text-sm underline">{t('authui.directory')}</Link>
+            <dialog id="portal-drawer" ref={drawer} aria-label={t('work.menu')} onClick={event => event.target === drawer.current && drawer.current.close()} className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0">
+                <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                    <div className="sticky top-0 z-10 flex items-center justify-between bg-white"><strong className="px-3 text-xl">{t('work.menu')}</strong><button type="button" aria-label={t('catalogui.close')} onClick={() => drawer.current.close()} className={iconClass}><Icon name="close" /></button></div>
+                    <nav className="mt-1 mb-4 grid grid-cols-2 gap-2">{groups.flatMap(([, entries]) => entries).map(entry => navigation.find(link => link.label === entry)).filter(link => link && !mobileLabels.includes(link.label)).map(navLink(tile))}</nav>{menuEnd}
+                </div>
             </dialog>
         </div>;
     }
-    if (navigation.some(link=>link.label==='adminui.platform') && (page.url.split('?')[0]==='/account' || page.url.startsWith('/platform'))) {
-        const sections = [['/platform','work.overview'],['/platform/shops','work.shops'],['/platform/requests','adminui.requests'],['/platform/write','msg.write'],['/platform/plans','work.plans'],['/platform/activity','work.activity']];
-        const path = page.url.split('?')[0];
-        const tabs = <nav aria-label={t('adminui.navigation')} className="flex flex-wrap gap-1">{sections.map(([url,label])=>
-            <Link key={url} href={url} aria-current={path===url || (['/platform/shops','/platform/requests','/platform/write'].includes(url) && path.startsWith(url+'/'))?'page':undefined} className="workspace-tab">{t(label)}</Link>)}</nav>;
-        return <div className="workspace min-h-screen bg-page text-ink">
-            <Head title={t(title)}/>
-            <a href="#main-content" className="sr-only focus:not-sr-only">{t('catalogui.skip')}</a>
-            <header className="border-b border-stone-300 bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:px-8">
-                <Link href="/platform" className="inline-flex min-h-11 items-center gap-2 font-semibold"><span aria-hidden="true" className="market-mark">E</span>Sukachin</Link>
-                <div className="hidden flex-wrap items-center gap-x-4 lg:flex">{tabs}{language}{calendarChoice}{accountControls}</div><MobileMenu>{tabs}{language}{calendarChoice}{accountControls}</MobileMenu>
-            </div></header>
-            <main id="main-content" className="mx-auto max-w-6xl px-3 py-4 sm:px-8 sm:py-6">
-                {path.startsWith('/platform/shops/') && <Link className="mb-2 inline-flex min-h-11 items-center underline" href="/platform/shops">{t('adminui.platform')}</Link>}
-                <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6"><h1 className="mb-4 text-2xl font-semibold">{t(title)}</h1>
-                    {status && !operation && <p role="status" className={'mb-4 rounded-lg p-3 ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50')}>{t(status)}</p>}{operationError}{children}
-                </section>
-            </main>
+    if (navigation.some(link => link.label === 'adminui.platform') && (path === '/account' || path.startsWith('/platform'))) {
+        const places = look => adminPlaces.map(([url, label, icon]) => <Link key={url} href={url} aria-current={path === url || (['/platform/shops', '/platform/requests', '/platform/write'].includes(url) && path.startsWith(url + '/')) ? 'page' : undefined} className={look}><Icon name={icon} size={20} />{t(label)}</Link>);
+
+        return <div className="workspace flex min-h-screen flex-col lg:pl-62">
+            <Head title={t(title)} />
+            <Skip />
+            <aside className="stays-side fixed inset-y-0 left-0 z-20 hidden w-62 flex-col border-r border-line bg-page lg:flex"><Brand href="/" />
+                <nav aria-label={t('adminui.navigation')} className="grid gap-0.5 px-3">{places(sideLink)}</nav></aside>
+            <header className="stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden">
+                <Link href="/platform" className="flex min-h-11 min-w-0 items-center"><Who icon="shield" name={t('work.platform_role')} /></Link>
+                <div className="hidden items-center gap-2 lg:flex"><Jump places={adminPlaces.map(([url, label, icon]) => ({ url, label, icon }))} />{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
+                <MobileMenu><nav aria-label={t('adminui.navigation')} className="mb-4 grid gap-0.5">{places(drawerLink)}</nav>{menuEnd}</MobileMenu>
+            </header>
+            <main id="main-content" className={'mx-auto w-full min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9 lg:pb-16 ' + column}>{heading}{said}{operationError}{children}</main>
+            <AppFooter />
         </div>;
     }
-    return <div className="account-shell min-h-screen bg-stone-50 text-stone-900">
+
+    // The account of someone who works in a shop: no menu of its own, so a way back to the shop.
+    if (account && path === '/account') {
+        return <div className="account-shell flex min-h-screen flex-col">
+            <Head title={t(title, titleValues)} />
+            <header className="sticky top-0 z-20 border-b border-line bg-white/92 backdrop-blur-md"><div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-8 lg:min-h-16">
+                <Link href="/shop" className="flex min-h-11 items-center gap-2.5 font-bold"><Mark size={30} />{BRAND}</Link>
+                <div className="hidden items-center gap-2 lg:flex">{language}{calendarChoice}{accountLinks}</div>
+                <MobileMenu>{menuEnd}</MobileMenu>
+            </div></header>
+            <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9">{heading}{said}{operationError}{children}</main>
+            <AppFooter />
+        </div>;
+    }
+
+    // Signing in, a new password, a first visit: the form on one side and, where there is room, one deep surface on the other.
+    return <div className="account-shell min-h-screen bg-white lg:grid lg:grid-cols-[minmax(26rem,5fr)_6fr]">
         <Head title={t(title, titleValues)} />
-        <header className="border-b border-stone-200 bg-white"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-            <Link href={accountRoutes.home} className="text-xl font-semibold text-emerald-950">Sukachin</Link>
-            <div className="flex flex-wrap items-center gap-3">{language}{account && calendarChoice}</div>
-        </div>{account && <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 px-5">
-            {navigation.filter(link => link.label === 'adminui.platform').map(link => <Link key={link.url} href={link.url} className="text-sm text-emerald-900 underline">{t(link.label)}</Link>)}
-            {accountControls}
-        </div>}</header>
-        <main className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-5 py-10 sm:py-16`}><section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8"><h1 className="mb-6 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
-            {!operation && status && <p role="status" className={'mb-5 rounded-lg p-3 text-sm ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50 text-emerald-900')}>{t(status)}</p>}
-            {operationError}
-            {children}
-        </section><Link href={accountRoutes.home} className="mt-6 inline-block text-sm text-emerald-800 underline">{t('authui.directory')}</Link></main>
+        <div className="flex min-h-screen flex-col">
+            <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-10">
+                <Link href={accountRoutes.home} className="flex min-h-11 items-center gap-2.5 text-lg font-bold"><Mark />{BRAND}</Link>
+                {account ? <div className="flex items-center gap-2">{language}{calendarChoice}</div>
+                    : <><div className="hidden lg:block">{language}</div><PublicMenu /></>}
+            </header>
+            {account && <div className="flex flex-wrap items-center gap-x-2 px-3 sm:px-8">
+                {navigation.filter(link => link.label === 'adminui.platform').map(link => <Link key={link.url} href={link.url} className={linkClass + ' px-2'}>{t(link.label)}</Link>)}{accountLinks}</div>}
+            <main className={'mx-auto w-full flex-1 px-5 pt-8 pb-12 sm:px-10 lg:flex lg:flex-col lg:justify-center lg:pt-4 ' + (wide ? 'max-w-3xl' : 'max-w-lg')}>
+                <h1 className="mb-7 text-3xl leading-tight font-bold wrap-anywhere lg:text-4xl">{t(title, titleValues)}</h1>{said}{operationError}{children}
+            </main>
+            <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line px-5 py-3 text-[0.9375rem] text-muted sm:px-10">
+                <span>© {BRAND}</span>
+                <span className="flex gap-x-5">{[['/about', 'buy.about'], ['/privacy', 'public.privacy_title']].map(([href, label]) => <Link key={href} href={href} className="flex min-h-11 items-center hover:text-ink hover:underline">{t(label)}</Link>)}</span>
+            </footer>
+        </div>
+        <aside className="deep on-dark hidden flex-col justify-end lg:flex">
+            <div className="p-12 xl:p-16"><p className="max-w-md text-5xl leading-[1.05] font-bold tracking-tight text-balance">{t('public.slogan')}</p>
+                <p className="mt-5 max-w-md text-lg text-white/75">{t('public.about_intro')}</p>
+                <Link href={accountRoutes.home} className="mt-7 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white"><Icon name="store" size={20} />{t('authui.directory')}</Link></div>
+        </aside>
     </div>;
 }
 
-/** "Need help?": a call or a text message to EthioNext. */
-function Help() {
+function Skip() {
+    const { t } = useTranslation();
+
+    return <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-white focus:p-4 focus:font-semibold">{t('catalogui.skip')}</a>;
+}
+
+function Brand({ href }) {
+    return <Link href={href} className="mb-3 flex min-h-16 items-center gap-2.5 px-5 text-lg font-bold"><Mark size={30} />{BRAND}</Link>;
+}
+
+/** Whose pages these are, and today's date in the calendar chosen on this phone. */
+function Who({ icon, name }) {
+    const { t } = useTranslation();
+    const now = new Date().toISOString();
+
+    return <span className="flex min-w-0 items-center gap-2.5"><span className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-forest text-sun"><Icon name={icon} size={21} /></span>
+        <span className="min-w-0 leading-tight"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted">{t('adminui.' + weekday(now))}, {day(now)}</span></span></span>;
+}
+
+/** The foot of a signed-in page: where else to go, and how to reach Sukachin. */
+function AppFooter() {
+    const { t } = useTranslation();
+    const { accountRoutes, help } = usePage().props;
+    const look = 'flex min-h-11 items-center gap-2 hover:text-ink hover:underline';
+
+    return <footer className="border-t border-line bg-white px-4 pt-6 pb-[calc(var(--tabs)+1.5rem)] sm:px-8 print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-col gap-x-10 gap-y-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex items-center gap-3"><Mark size={36} /><p className="leading-tight"><span className="block font-bold">{BRAND}</span><span className="block text-sm text-muted">{t('public.slogan')}</span></p></div>
+            <nav aria-label={t('public.company')} className="flex flex-wrap gap-x-6 text-[0.9375rem] font-medium text-muted">
+                <Link href={accountRoutes.home} className={look}><Icon name="store" size={18} />{t('authui.directory')}</Link>
+                <Link href="/about" className={look}><Icon name="info" size={18} />{t('buy.about')}</Link>
+                <Link href="/privacy" className={look}><Icon name="shield" size={18} />{t('public.privacy_title')}</Link>
+                {help && <><a href={'tel:' + help} className={look}><Icon name="phone" size={18} />{t('msg.call_us')}: {help}</a><a href={'sms:' + help} className={look}><Icon name="message" size={18} />{t('msg.text_us')}</a></>}
+            </nav>
+        </div>
+    </footer>;
+}
+
+/** "Need help?": a call or a text message to Sukachin. */
+function Help({ side = false }) {
     const { t } = useTranslation();
     const { help } = usePage().props;
     if (!help) return null;
+    const look = 'flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-control px-2 text-center text-sm leading-tight font-semibold ' + 'bg-white shadow-card hover:bg-soft';
 
-    return <section data-help className="rounded-xl bg-soft p-3"><p className="font-bold">{t('msg.need_help')}</p>
-        <p className="flex gap-4"><a className="inline-flex min-h-11 items-center font-semibold underline" href={'tel:' + help}>{t('msg.call_us')}</a>
-            <a className="inline-flex min-h-11 items-center font-semibold underline" href={'sms:' + help}>{t('msg.text_us')}</a></p>
+    return <section data-help className={side ? 'px-1 pb-2' : 'rounded-panel bg-soft p-3'}><p className={'px-2 pb-2 text-[0.9375rem] ' + (side ? 'text-muted' : 'font-semibold')}>{t('msg.need_help')}</p>
+        <p className="flex gap-2"><a className={look} href={'tel:' + help}>{!side && <Icon name="phone" size={17} />}{t('msg.call_us')}</a>
+            <a className={look} href={'sms:' + help}>{!side && <Icon name="message" size={17} />}{t('msg.text_us')}</a></p>
     </section>;
 }
 
@@ -178,7 +272,7 @@ export function PlanEndedSteps() {
     return planEnded.owner ? <>
         <p>{t('buy.plan_ended_owner')}</p>
         {planEnded.pay && <p className="font-semibold whitespace-pre-line">{planEnded.pay}</p>}
-        {planEnded.help && <a className="inline-flex min-h-11 items-center font-bold underline" href={'tel:' + planEnded.help}>{t('buy.call_us', { phone: planEnded.help })}</a>}
+        {planEnded.help && <a className="inline-flex min-h-11 items-center font-bold underline underline-offset-4" href={'tel:' + planEnded.help}>{t('buy.call_us', { phone: planEnded.help })}</a>}
     </> : <p>{t('buy.plan_ended_staff')}</p>;
 }
 
@@ -188,18 +282,24 @@ function PlanEnded() {
     // The "plan ended" screen says this itself, so the strip would repeat it.
     if (!page.props.planEnded || page.component === 'Shop/PlanEnded') return null;
 
-    return <section role="alert" data-plan-ended className="space-y-1 border-b border-amber-300 bg-amber-100 px-4 py-3 text-ink">
-        <p className="text-lg font-extrabold">{t('buy.plan_ended')}</p>
+    return <section role="alert" data-plan-ended className="border-b border-sun-dark bg-sun-soft"><div className="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-8">
+        <p className="text-lg font-bold">{t('buy.plan_ended')}</p>
         <PlanEndedSteps />
-    </section>;
+    </div></section>;
 }
 
-export function Field({ name, label, error, type = 'text', ...props }) {
+/** A labelled box with the server's complaint under it. */
+export function Field({ name, label, error, hint, type = 'text', ...props }) {
     const { t } = useTranslation();
-    return <div><label htmlFor={name} className="mb-2 block text-sm font-medium">{t(label)}</label><input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className="w-full min-w-0 rounded-lg border border-stone-300 px-3 py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700" {...props} />{error && <p id={`${name}-error`} role="alert" className="mt-2 text-sm text-red-700">{t(/^(authui|catalogui|adminui|apply|keep)\./.test(error) ? error : 'authui.invalid_input')}</p>}</div>;
+
+    return <div className="min-w-0"><label htmlFor={name} className="mb-1.5 block text-[0.9375rem] font-semibold">{t(label)}</label>
+        <input id={name} name={name} type={type} aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined} className={inputClass} {...props} />
+        {hint && <p className="mt-1.5 text-sm text-muted">{t(hint)}</p>}
+        {error && <p id={`${name}-error`} role="alert" className="mt-1.5 text-sm font-medium text-berbere">{t(/^(authui|catalogui|adminui|apply|keep)\./.test(error) ? error : 'authui.invalid_input')}</p>}</div>;
 }
 
 export function Submit({ processing, label }) {
     const { t } = useTranslation();
-    return <button type="submit" disabled={processing} className="w-full rounded-lg bg-emerald-900 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-700 disabled:opacity-50">{t(processing ? 'authui.working' : label)}</button>;
+
+    return <button type="submit" disabled={processing} className={buttonClass + bigClass}>{t(processing ? 'authui.working' : label)}</button>;
 }

@@ -1,3 +1,4 @@
+import { BRAND } from './brand';
 import '../css/app.css';
 import './uuid';
 import { createRoot } from 'react-dom/client';
@@ -11,11 +12,15 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 captureRecoveryLink();
 
 const configuredName = import.meta.env.VITE_APP_NAME;
-const appName = configuredName && configuredName !== 'Laravel' ? configuredName : 'Sukachin';
+const appName = configuredName && configuredName !== 'Laravel' ? configuredName : BRAND;
 
 createInertiaApp({
     title: (title) => (title && title !== appName ? `${title} - ${appName}` : appName),
     resolve: (name) => resolvePageComponent(`./Pages/${name}.jsx`, import.meta.glob('./Pages/**/*.jsx')),
+    defaults: {
+        // Moving to another screen cross-fades it while the bars around it stay still. Sending a form does not.
+        visitOptions: (href, options) => ({ ...options, viewTransition: options.viewTransition ?? ((options.method ?? 'get') === 'get' && !options.only?.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) }),
+    },
     setup({ el, App, props }) {
         setOfflineSelling(props.initialPage.props.offlineSelling);
         if (offlineSelling()) {

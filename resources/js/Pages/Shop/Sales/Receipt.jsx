@@ -4,13 +4,13 @@ import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import PaymentPhoto from '../../../Components/PaymentPhoto';
 import { money, uploadPhoto } from '../../../Components/Retail';
-import { quietClass, sellClass } from '../../../Components/ui';
+import { buttonClass, Card, Icon, linkClass, Notice, quietClass } from '../../../Components/ui';
 import { group, unitName } from '../../../format';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { trimQuantity } from '../../../quantity';
 
-const rule = 'border-t-2 border-dashed border-stone-400';
-const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="shrink-0 whitespace-nowrap">{value}</span></p>;
+const rule = 'border-t-2 border-dashed border-edge';
+const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="num shrink-0 font-semibold whitespace-nowrap">{value}</span></p>;
 
 export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canHistory, canAddPhoto, hasPhoto, children }) {
     const { t } = useTranslation();
@@ -48,31 +48,37 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
         } catch { /* The person closed the share sheet. */ }
     }
 
-    return <AccountLayout title="retail.receipt">
-        <style media="print">{'body * {visibility:hidden} #cash-receipt, #cash-receipt * {visibility:visible} #cash-receipt {position:absolute;inset:0 auto auto 0;width:100%;border:0}'}</style>
-        <div className="space-y-4">
-            {new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.replayed')}</p>}
-            <article id="cash-receipt" className="space-y-3 rounded-2xl border border-line bg-white p-4 wrap-anywhere">
-                <div className="text-center"><h2 className="text-2xl font-extrabold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{shop.phone}</p>}</div>
-                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={shown(sale.time)} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
-                    {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: shown(offline.sold), sent: shown(offline.sent) })}</p>}</div>
-                {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
-                <div className={rule + ' space-y-1 pt-2'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'text-2xl font-extrabold' : ''} />)}
-                    {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>
-                <p className="pt-2 text-center">{t('sell.thanks')}</p><p className="text-center text-[15px] text-muted">{t('sell.not_tax')}</p>
-            </article>
-            <div className="grid grid-cols-2 gap-2">
-                <button type="button" data-print className={quietClass + (canShare || canCopy ? '' : ' col-span-2')} onClick={() => window.print()}>{t('sell.print')}</button>
-                {(canShare || canCopy) && <button type="button" data-share className={sellClass} onClick={share}>{t(canShare ? 'sell.share' : 'sell.copy')}</button>}
+    return <AccountLayout title="retail.receipt" back={canHistory !== false ? '/shop/sales/history' : '/shop/sales'} wide>
+        <style media="print">{'body * {visibility:hidden} #cash-receipt, #cash-receipt * {visibility:visible} #cash-receipt {position:absolute;inset:0 auto auto 0;width:100%;border:0;filter:none}'}</style>
+        <div className="mx-auto grid max-w-4xl items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10">
+            <div className="drop-shadow-[0_6px_18px_rgb(10_59_44/0.13)]">
+                {new URLSearchParams(location.search).has('replayed') && <Notice as="p" role="status" className="mb-4">{t('retail.replayed')}</Notice>}
+                <article id="cash-receipt" className="torn bg-white wrap-anywhere">
+                    <div className="space-y-3 px-5 pt-5 sm:px-6">
+                        <div className="text-center"><h2 className="text-2xl leading-tight font-bold">{shop.name}</h2>{shop.address && <p className="mt-1 text-[0.9375rem]">{shop.address}</p>}{shop.phone && <p className="text-[0.9375rem]">{shop.phone}</p>}</div>
+                        <div className={rule + ' border-b-2 py-2.5 text-[0.9375rem]'}><Line label={shown(sale.time)} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
+                            {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: shown(offline.sold), sent: shown(offline.sent) })}</p>}</div>
+                        {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
+                        <div className={rule + ' space-y-1.5 pt-3'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'items-baseline text-2xl font-bold [&>span:last-child]:text-3xl' : ''} />)}
+                            {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>
+                        <p className="pt-3 text-center font-medium">{t('sell.thanks')}</p><p className="text-center text-sm text-muted">{t('sell.not_tax')}</p>
+                    </div>
+                </article>
             </div>
-            {!cash && <div data-photo={photo} className="space-y-2 rounded-2xl border border-line p-3">
-                <p className="font-bold">{t('pay.photo')}: {t(photo === 'saved' ? 'pay.saved' : 'pay.no_photo')}</p>
-                {photo === 'failed' && <p role="alert" className="font-bold text-red-800">{t('pay.photo_not_saved')}</p>}
-                {canAddPhoto && <PaymentPhoto photo={null} onPick={add} />}
-            </div>}
-            {copied && <p role="status" className="text-center font-semibold text-brand">{t('sell.copied')}</p>}
-            {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}>{t('sell.refund')}</Link>}
-            <nav className="flex flex-wrap gap-2">{canHistory !== false && <Link className={quietClass} href="/shop/sales/history">{t('sell.past')}</Link>}<Link className={quietClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
+            <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2.5">
+                    {(canShare || canCopy) && <button type="button" data-share className={buttonClass + ' min-h-14'} onClick={share}><Icon name={canShare ? 'share' : 'copy'} size={20} />{t(canShare ? 'sell.share' : 'sell.copy')}</button>}
+                    <button type="button" data-print className={quietClass + ' min-h-14' + (canShare || canCopy ? '' : ' col-span-2')} onClick={() => window.print()}><Icon name="print" size={20} />{t('sell.print')}</button>
+                </div>
+                {copied && <Notice as="p" tone="good" role="status" className="font-medium">{t('sell.copied')}</Notice>}
+                {!cash && <Card data-photo={photo} className="space-y-3">
+                    <p className="font-semibold">{t('pay.photo')}: {t(photo === 'saved' ? 'pay.saved' : 'pay.no_photo')}</p>
+                    {photo === 'failed' && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('pay.photo_not_saved')}</Notice>}
+                    {canAddPhoto && <PaymentPhoto photo={null} onPick={add} />}
+                </Card>}
+                {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}><Icon name="undo" size={20} />{t('sell.refund')}</Link>}
+                <nav className="flex flex-wrap gap-x-5 gap-y-1">{canHistory !== false && <Link className={linkClass} href="/shop/sales/history">{t('sell.past')}</Link>}<Link className={linkClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
+            </div>
         </div>
     </AccountLayout>;
 }

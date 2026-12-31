@@ -13,12 +13,12 @@ export default defineConfig({
         }),
         tailwindcss(),
         {
-            name: 'figtree-license',
+            name: 'font-license',
             generateBundle() {
                 this.emitFile({
                     type: 'asset',
-                    fileName: 'assets/Figtree-LICENSE.txt',
-                    source: readFileSync(new URL('./resources/fonts/figtree-OFL.txt', import.meta.url), 'utf8'),
+                    fileName: 'assets/Instrument-Sans-LICENSE.txt',
+                    source: readFileSync(new URL('./resources/fonts/instrument-sans-OFL.txt', import.meta.url), 'utf8'),
                 });
             },
         },

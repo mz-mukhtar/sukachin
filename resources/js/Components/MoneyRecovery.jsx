@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { createContext, useContext, useRef, useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
-import { buttonClass } from './Catalog';
+import { buttonClass, Notice } from './ui';
 import { send } from './Retail';
 
 const Recovery = createContext(null);
@@ -61,8 +61,8 @@ export default function MoneyRecovery({ scope, area, done, children }) {
     }
 
     return <Recovery.Provider value={{ submit, blocked: pending.length > 0 }}>
-        {notice && <p role="status" className="rounded-lg border p-3">{notice}</p>}
-        {pending.map(attempt => <section key={attempt.key} className="rounded-lg border border-amber-400 p-3">
+        {notice && <Notice as="p" tone="info" role="status" className="mb-4 font-medium">{notice}</Notice>}
+        {pending.map(attempt => <section key={attempt.key} className="mb-4 space-y-2 rounded-panel border-2 border-sun-dark bg-sun-soft p-4">
             <strong>{t(attempt.label)}</strong><p>{t('retail.money_uncertain')}</p>
             <button className={buttonClass} onClick={() => recover(attempt)}>{t('retail.check_submission')}</button>
         </section>)}

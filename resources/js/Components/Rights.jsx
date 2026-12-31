@@ -1,4 +1,4 @@
-import { Chip } from './ui';
+import { Badge, Chip, choice, Icon } from './ui';
 import Switch from './Switch';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -9,10 +9,10 @@ const USUALLY_OWNER = ['correct', 'refunds'];
 export function Jobs({ jobs, value, onChange }) {
     const { t } = useTranslation();
 
-    return <fieldset className="space-y-2"><legend className="text-lg font-extrabold">{t('staff.what_job')}</legend>
-        {jobs.map(job => <button key={job} type="button" data-job={job} aria-pressed={value === job} onClick={() => onChange(job)}
-            className={'block w-full rounded-2xl p-3 text-left ' + (value === job ? 'bg-ink text-white' : 'bg-soft text-ink')}>
-            <span className="block text-lg font-bold">{t('adminui.role_' + job)}</span><span className="block text-sm">{t('staff.job_' + job)}</span></button>)}
+    return <fieldset><legend className="mb-2 text-lg font-bold">{t('staff.what_job')}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">{jobs.map(job => <button key={job} type="button" data-job={job} aria-pressed={value === job} onClick={() => onChange(job)}
+            className={'flex items-start gap-3 rounded-tile p-3.5 text-left ' + choice(value === job)}><span aria-hidden="true" className={'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 ' + (value === job ? 'border-sun bg-sun text-ink' : 'border-edge')}>{value === job && <Icon name="check" size={13} weight={4} />}</span>
+            <span><span className="block font-semibold">{t('adminui.role_' + job)}</span><span className={'mt-0.5 block text-sm leading-snug ' + (value === job ? 'text-white/80' : 'text-muted')}>{t('staff.job_' + job)}</span></span></button>)}</div>
     </fieldset>;
 }
 
@@ -23,10 +23,10 @@ export default function Rights({ job, states, start, onChange }) {
     return <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><p className="text-sm text-muted">{t('staff.started_from', { job: t('adminui.role_' + job) })}</p>
             <Chip pressed={false} onClick={() => onChange(start)}>{t('staff.reset')}</Chip></div>
-        <ul className="divide-y divide-line">{SWITCHES.map(name => <li key={name} data-switch={name} data-state={states[name]} className="py-1">
-            <Switch name={name} label={<span>{t('staff.can_' + name)}{states[name] === 'partly' && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-sm">{t('staff.partly')}</span>}</span>}
+        <ul className="divide-y divide-line">{SWITCHES.map(name => <li key={name} data-switch={name} data-state={states[name]} >
+            <Switch name={name} label={<span>{t('staff.can_' + name)}{states[name] === 'partly' && <Badge tone="wait" className="ml-2">{t('staff.partly')}</Badge>}</span>}
                 checked={states[name] === 'on'} onChange={on => onChange({ ...states, [name]: on ? 'on' : 'off' })} />
-            <p className="pb-2 text-sm text-muted">{t('staff.gives_' + name)}{USUALLY_OWNER.includes(name) && <span className="font-semibold"> {t('staff.normally_you')}</span>}</p>
+            <p className="-mt-1.5 pr-18 pb-3 text-sm text-muted">{t('staff.gives_' + name)}{USUALLY_OWNER.includes(name) && <span className="font-semibold"> {t('staff.normally_you')}</span>}</p>
         </li>)}</ul>
     </div>;
 }

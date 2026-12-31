@@ -1,9 +1,9 @@
 import { group } from '../format';
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useMoneyRecovery } from './MoneyRecovery';
 import { useRef, useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
-import { buttonClass, quietClass, inputClass } from './Catalog';
+import { buttonClass, quietClass, inputClass, Notice, Pages } from './ui';
 
 export { buttonClass, quietClass, inputClass };
 export const money = cents => group((Number(cents) / 100).toFixed(2));
@@ -39,9 +39,10 @@ export async function uploadPhoto(sale, photo, key) {
 }
 export function Pager({ page }) {
     const { t } = useTranslation();
-    return <nav className="flex flex-wrap gap-4">{page?.prev_page_url && <Link className={quietClass} href={page.prev_page_url}>{t('catalogui.previous')}</Link>}{page?.next_page_url && <Link className={quietClass} href={page.next_page_url}>{t('catalogui.next')}</Link>}</nav>;
+
+    return <Pages page={page} t={t} />;
 }
-export function ActionForm({ path, label, children, fixed = {}, method = 'POST', after, className = '', recoverable = false }) {
+export function ActionForm({ path, label, children, fixed = {}, method = 'POST', after, className = '', recoverable = false, ready = true }) {
     const { t } = useTranslation();
     const [error,setError] = useState(''), [busy,setBusy] = useState(false);
     const recovery = useMoneyRecovery();
@@ -66,12 +67,12 @@ export function ActionForm({ path, label, children, fixed = {}, method = 'POST',
             requestAnimationFrame(() => message.current?.focus());
         } finally { running.current = false; setBusy(false); }
     }
-    return <form className={'space-y-3 rounded-xl border border-stone-200 p-4 ' + className} onSubmit={submit}>
-        {children}{error && <p tabIndex={-1} ref={message} role="alert">{t(error)}</p>}
-        <button disabled={busy || (recoverable && recovery.blocked)} className={buttonClass}>{t(busy ? 'authui.working' : label)}</button>
+    return <form className={'space-y-4 rounded-panel bg-white shadow-card p-4 sm:p-5 ' + className} onSubmit={submit}>
+        {children}{error && <Notice as="p" tone="bad" tabIndex={-1} ref={message} role="alert">{t(error)}</Notice>}
+        {ready && <button disabled={busy || (recoverable && recovery.blocked)} className={buttonClass}>{t(busy ? 'authui.working' : label)}</button>}
     </form>;
 }
 export function Field({ label, ...props }) {
     const { t } = useTranslation();
-    return <label className="block text-sm font-medium">{t(label)}<input className={inputClass} {...props} /></label>;
+    return <label className="block min-w-0 text-[0.9375rem] font-semibold">{t(label)}<input className={inputClass + ' mt-1.5 font-normal'} {...props} /></label>;
 }

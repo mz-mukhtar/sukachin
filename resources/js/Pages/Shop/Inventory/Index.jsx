@@ -2,20 +2,28 @@ import { group, unitName } from '../../../format';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Search, Pagination, Empty } from '../../../Components/Catalog';
-import { InventoryLinks, InventoryTable, cell } from '../../../Components/Inventory';
+import { InventoryLinks, InventoryTable } from '../../../Components/Inventory';
+import { Badge, Card, Etb, Icon, List } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
+import { trimQuantity } from '../../../quantity';
+
+/** Whole money for reading down a column; the exact figure stays on the product's own page. */
+const whole = value => group((Math.round(Number(value) * 100) / 100).toFixed(2));
 
 export default function Inventory({ products, filters, indexUrl, links, costs }) {
     const { t } = useTranslation();
+    const marks = product => <>{product.low_stock && <Badge tone="bad">{t('inventory.low_stock')}</Badge>}{product.legacy_pending && <Badge tone="wait">{t('inventory.legacy_pending')}</Badge>}</>;
+    const amount = value => group(trimQuantity(String(value)));
+
     return <AccountLayout title="inventory.title" wide>
         <InventoryLinks links={links} /><Search url={indexUrl} filters={filters} />
-        {!products.data.length ? <Empty /> : <><ul className="divide-y divide-stone-200 md:hidden">{products.data.map(p =>
-            <li key={p.id} className="py-4"><Link href={p.url} className="block break-words font-semibold text-emerald-950 underline">{p.name}</Link>
-                <p>{t('inventory.available')} · <strong>{group(p.available)} {unitName(t, p.unit)}</strong></p>
-                <p className="text-sm">{t('catalogui.sku')} · {p.sku}</p><p className="text-sm">{t('inventory.on_hand')} · {group(p.on_hand)} {unitName(t, p.unit)}</p>
-                {p.legacy_pending && <p className="text-sm text-amber-900">{t('inventory.legacy_pending')}</p>}
-                {p.low_stock && <p>{t('inventory.low_stock')}</p>}</li>)}</ul><div className="hidden md:block"><InventoryTable headings={['catalogui.name', 'catalogui.unit', 'inventory.on_hand', 'inventory.available', ...(costs ? ['inventory.value'] : [])]}>
-            {products.data.map(product => <tr key={product.id}><td className={cell}><Link href={product.url} className="font-medium text-emerald-900 underline">{product.name}</Link><p className="text-xs text-stone-500">{product.sku}</p>{product.legacy_pending && <p className="mt-2 max-w-56 text-xs text-amber-800">{t('inventory.legacy_pending')}</p>}{product.low_stock && <p className="text-xs text-amber-800">{t('inventory.low_stock')}</p>}</td><td className={cell}>{t(`catalogui.${unitName(t, product.unit)}`)}</td><td className={cell}>{group(product.on_hand)}</td><td className={cell}>{group(product.available)}</td>{costs && <td className={cell}>{group(product.value)} ETB</td>}</tr>)}
-        </InventoryTable></div></>}<Pagination links={products.links} />
+        {!products.data.length ? <Empty icon="layers" /> : <>
+            <Card flush className="px-4 md:hidden"><List>{products.data.map(product => <li key={product.id}><Link href={product.url} className="flex min-h-16 items-center gap-3 py-3">
+                <span className="min-w-0 flex-1"><span className="block leading-snug font-semibold break-words">{product.name}</span>{amount(product.on_hand) !== amount(product.available) && <span className="mt-0.5 block text-sm text-muted">{t('inventory.on_hand')} {amount(product.on_hand)} {unitName(t, product.unit)}</span>}<span className="mt-1 flex flex-wrap gap-1 empty:hidden">{marks(product)}</span></span>
+                <span className="text-right"><strong className={'num block text-3xl leading-none ' + (product.low_stock ? 'text-berbere' : '')}>{amount(product.available)}</strong><span className="text-sm text-muted">{unitName(t, product.unit)}</span></span><Icon name="next" size={18} className="text-muted" /></Link></li>)}</List></Card>
+            <InventoryTable className="hidden md:block" headings={['catalogui.name', 'inventory.on_hand', 'inventory.available', ...(costs ? ['inventory.value'] : [])]}>
+                {products.data.map(product => <tr key={product.id}><td><Link href={product.url} className="font-semibold hover:text-brand hover:underline">{product.name}</Link><span className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">{product.sku}{marks(product)}</span></td>
+                    <td className="whitespace-nowrap text-muted">{amount(product.on_hand)} {unitName(t, product.unit)}</td><td className="whitespace-nowrap"><strong className={'num text-xl ' + (product.low_stock ? 'text-berbere' : '')}>{amount(product.available)}</strong> <span className="text-sm text-muted">{unitName(t, product.unit)}</span></td>{costs && <td className="whitespace-nowrap" title={product.value + ' ETB'}><Etb>{whole(product.value)}</Etb></td>}</tr>)}
+            </InventoryTable></>}<Pagination links={products.links} />
     </AccountLayout>;
 }
