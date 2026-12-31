@@ -23,6 +23,7 @@
 @endif
 @endisset
 
+    @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
     @inertiaHead
 </head>
