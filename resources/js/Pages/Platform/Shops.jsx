@@ -18,11 +18,17 @@ export default function Shops({ shops, filters, waitingRequests }) {
                 <div className="flex gap-2"><input type="search" name="q" defaultValue={filters.q} maxLength={100} aria-label={t('adminui.shop_name')} placeholder={t('adminui.shop_name')} className="market-input !mt-0 min-w-0 flex-1" />
                     <button className="market-action bg-emerald-950 text-white">{t('directory.find')}</button></div>
                 <details open={filters.status || filters.readiness ? true : undefined}><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold underline">{t('adminui.more_filters')}</summary>
-                    <div className="grid grid-cols-2 gap-2">{[['status', 'adminui.shop_status', ['active', 'pending', 'suspended']], ['readiness', 'adminui.readiness', ['owner_verified', 'awaiting_owner', 'expired_plan', 'invited', 'failed', 'expiring']]].map(([name, label, values]) =>
+                    <div className="grid grid-cols-2 gap-2">{[['status', 'adminui.shop_status', ['active', 'pending', 'suspended']], ['readiness', 'adminui.readiness', ['owner_verified', 'awaiting_owner', 'expired_plan', 'invited', 'failed', 'expiring', 'needs_help']]].map(([name, label, values]) =>
                         <label className="min-w-0 text-sm" key={name}>{t(label)}<select className="market-input" name={name} defaultValue={filters[name] ?? ''}>
-                            <option value="">{t('adminui.all')}</option>{values.map(value => <option key={value} value={value}>{t((['invited', 'failed', 'expiring'].includes(value) ? 'work.' : 'adminui.') + value)}</option>)}
+                            <option value="">{t('adminui.all')}</option>{values.map(value => <option key={value} value={value}>{t((['invited', 'failed', 'expiring'].includes(value) ? 'work.' : value === 'needs_help' ? 'msg.' : 'adminui.') + value)}</option>)}
                         </select></label>)}</div></details>
             </form>
+            <nav className="grid grid-cols-3 gap-2">{[['', 'all_shops'], ['needs_help', 'needs_help'], ['active', 'active_shops']].map(([value, key]) => {
+                const on = value === 'needs_help' ? filters.readiness === 'needs_help' : value === 'active' ? filters.status === 'active' : !active;
+                const href = value === 'needs_help' ? path + '?readiness=needs_help' : value === 'active' ? path + '?status=active' : path;
+
+                return <Link key={key} data-tab={key} href={href} aria-current={on ? 'page' : undefined} className={'flex min-h-12 items-center justify-center rounded-[14px] px-1 text-center font-bold ' + (on ? 'bg-ink text-white' : 'bg-soft')}>{t('msg.' + key)}</Link>;
+            })}</nav>
             {active && <Link href={path} className="inline-flex min-h-11 items-center underline">{t('directory.clear')}</Link>}
             {waitingRequests > 0 && <Link data-waiting-requests href="/platform/requests" className="block rounded-2xl bg-amber-100 p-4">
                 <span className="block text-xl font-extrabold">{t('adminui.want_shop', { n: waitingRequests })}</span><span className="block">{t('adminui.call_today')}</span></Link>}

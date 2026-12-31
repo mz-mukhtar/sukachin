@@ -3,6 +3,7 @@ import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
 import PasswordField from '../../Components/PasswordField';
 import { buttonClass, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
+import { current } from '../../phoneMessages';
 
 function ChangePhone() {
     const { t } = useTranslation();
@@ -46,7 +47,11 @@ export default function Account({ accessStatus, shopUrl, shopName, role, signInP
             <section className="space-y-1"><button type="button" data-password-link className={quietClass + ' w-full'} onClick={() => router.post('/account/password-link', {}, { preserveScroll: true })}>{t('authui.change_password')}</button>
                 <p className="text-sm text-muted">{t('authui.link_by_email')}</p></section>
             <section className="space-y-1"><h2 className="font-bold">{t('authui.lost_phone')}</h2>
-                <button type="button" data-sign-out-others className={quietClass + ' w-full'} onClick={() => router.post('/account/sign-out-others', {}, { preserveScroll: true })}>{t('authui.sign_out_others')}</button></section>
+                <button type="button" data-sign-out-others className={quietClass + ' w-full'} onClick={async () => {
+                    // This phone keeps its messages; it names itself so only the others are turned off.
+                    const subscription = await current().catch(() => null);
+                    router.post('/account/sign-out-others', subscription ? { endpoint: subscription.endpoint } : {}, { preserveScroll: true });
+                }}>{t('authui.sign_out_others')}</button></section>
         </div>
     </AccountLayout>;
 }

@@ -15,7 +15,11 @@ export const noInternet = () => (on ? 'sell.offline' : 'sell.no_internet');
  */
 export async function removeOfflineSelling(forgetPriceLists) {
     if ('serviceWorker' in navigator) {
-        for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
+        // Only the offline worker goes. The one that shows messages stays.
+        for (const registration of await navigator.serviceWorker.getRegistrations()) {
+            const script = (registration.active || registration.waiting || registration.installing)?.scriptURL;
+            if (script && new URL(script).pathname === '/sw.js') await registration.unregister();
+        }
     }
     if ('caches' in window) {
         for (const name of await caches.keys()) {

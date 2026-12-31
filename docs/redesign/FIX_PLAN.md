@@ -120,16 +120,16 @@ No dates are set yet. Add them when you know who will work on it.
 
 ## Phase 9: Messages, reports and admin
 
-- [ ] Phone messages: running low, a new kept item, a payment problem, and the free month or plan ending in 7 days. The last one also goes to the owner by email
-- [ ] An evening summary for the owner when the cash box is closed, or at closing time if nobody closed it
-- [ ] Move payment photos to the archive after a year. No deleting until an accountant says when it is allowed
-- [ ] Reports for today, week, month, 3 months and year, with best sellers. The year starts on 1 Meskerem
-- [ ] The Ethiopian calendar, with a switch
-- [ ] Admin: shops with a problem come first, with a call button, and a new shop needs a shorter form
-- [ ] Admin: write an email or a phone message to all owners, a group or one shop, check it first, and see what did not arrive
-- [ ] Send each owner a separate email, so addresses stay private
-- [ ] Admin: change an owner’s email after checking who is asking
-- [ ] A help button that calls or messages you
+- [x] Phone messages: running low, a new kept item, a payment problem, and the free month or plan ending in 7 days. The last one also goes to the owner by email
+- [x] An evening summary for the owner when the cash box is closed, or at closing time if nobody closed it
+- [x] Move payment photos to the archive after a year. No deleting until an accountant says when it is allowed
+- [x] Reports for today, week, month, 3 months and year, with best sellers. The year starts on 1 Meskerem
+- [x] The Ethiopian calendar, with a switch
+- [x] Admin: shops with a problem come first, with a call button, and a new shop needs a shorter form
+- [x] Admin: write an email or a phone message to all owners, a group or one shop, check it first, and see what did not arrive
+- [x] Send each owner a separate email, so addresses stay private
+- [x] Admin: change an owner’s email after checking who is asking
+- [x] A help button that calls or messages you
 
 ## Phase 10: Test and open
 

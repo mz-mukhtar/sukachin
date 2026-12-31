@@ -1,3 +1,4 @@
+import { day } from '../../../dates';
 import { group, unitName } from '../../../format';
 import { Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
@@ -12,7 +13,7 @@ export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, inva
     const dialog = useRef(null);
     const form = useForm({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true });
     return <AccountLayout title="inventory.receipt" wide>
-        <div className="flex flex-wrap justify-between gap-4"><div><h2 className="text-lg font-semibold">#{receipt.id}{receipt.supplier && ` · ${receipt.supplier}`}</h2><p className="mt-2 text-sm text-stone-600">{receipt.reference || '—'} · {receipt.received_date}</p></div><p className="rounded-lg bg-emerald-50 px-4 py-2 text-sm">{t(`inventory.${receipt.status}`)}</p></div>
+        <div className="flex flex-wrap justify-between gap-4"><div><h2 className="text-lg font-semibold">#{receipt.id}{receipt.supplier && ` · ${receipt.supplier}`}</h2><p className="mt-2 text-sm text-stone-600">{receipt.reference || '—'} · {day(String(receipt.received_date).slice(0, 10))}</p></div><p className="rounded-lg bg-emerald-50 px-4 py-2 text-sm">{t(`inventory.${receipt.status}`)}</p></div>
         <p className="my-4 whitespace-pre-wrap break-words text-sm">{receipt.notes}</p>
         {invalidSelection && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-3">{t('inventory.replace_archived')}</p>}
         <ul className="divide-y divide-stone-200 md:hidden">{receipt.lines.map((line,i) =>

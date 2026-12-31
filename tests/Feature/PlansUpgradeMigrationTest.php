@@ -49,7 +49,12 @@ class PlansUpgradeMigrationTest extends TestCase
 
         $phaseEight->each(fn (string $path) => (require $path)->up());
 
-        $this->assertSame($before, $kept());
+        // Every value that was there is unchanged; later phases only add columns.
+        $after = $kept();
+        foreach (['users', 'products'] as $table) {
+            $after[$table] = array_map(fn (array $row, array $old): array => array_intersect_key($row, $old), $after[$table], $before[$table]);
+        }
+        $this->assertSame($before, $after);
         $this->assertSame(['max_users' => 25, 'max_products' => 5000], array_intersect_key(Tenant::find($shop->id)->kept_plan_json, ['max_users' => 0, 'max_products' => 0]));
         $this->assertContains('customer_list', Tenant::find($shop->id)->kept_plan_json['features']);
         // Nothing they could open before is closed to them now.

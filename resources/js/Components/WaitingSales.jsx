@@ -1,10 +1,9 @@
+import { clock, day } from '../dates';
 import { useTranslation } from '../hooks/useTranslation';
 import { sendWaiting, useWaiting } from '../offlineQueue';
 import { money } from '../offlineQuote';
 
-export const clock = iso => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Addis_Ababa' });
-
-export const day = iso => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Africa/Addis_Ababa' });
+export { clock, day };
 
 /** Shows how many sales are still only on this phone, and since when. */
 export default function WaitingSales() {

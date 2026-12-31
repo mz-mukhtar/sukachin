@@ -80,7 +80,7 @@ class PortalController extends Controller
         $lateToSee = config('ethionext.offline_selling') && $actor->role === 'owner' ? $ledger->table('offline_sales')->where(fn ($query) => $query->whereNotNull('cash_held_minor')
             ->orWhere(fn ($flagged) => $flagged->whereNull('reviewed_at')->where('flags', '!=', '[]')))->count() : 0;
 
-        return Inertia::render('Shop/Home', ['lateToSee' => $lateToSee, 'shop' => $tenant->only(['name', 'status']), 'expired' => $plans->expired($tenant),
+        return Inertia::render('Shop/Home', ['summaryUrl' => $actor->role === 'owner' ? route('shop.summary') : null, 'lateToSee' => $lateToSee, 'shop' => $tenant->only(['name', 'status']), 'expired' => $plans->expired($tenant),
             'metrics' => $metrics,
             // A new shop's first day: three steps that tick off as they are done.
             'setup' => $setup = $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),

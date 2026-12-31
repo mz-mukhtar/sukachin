@@ -1,3 +1,4 @@
+import { shown } from '../../../dates';
 import { group, unitName } from '../../../format';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
         {record?.status==='posted' && new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.refund_replayed')}</p>}
         {!sale && <form action="/shop/returns"><Field label="retail.reference" name="reference" defaultValue={reference || ''} required/><button className={quietClass}>{t('retail.find_sale')}</button></form>}
         {reference && !sale && <p role="status">{t('retail.no_sale')}</p>}
-        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p data-sale-summary className="text-lg font-semibold">{sale.sold_at} · {money(sale.total_minor)} ETB</p>
+        {sale && <section className="space-y-3"><h2 className="text-xl font-semibold">{t('retail.receipt')} · {sale.reference}</h2><p data-sale-summary className="text-lg font-semibold">{shown(sale.sold_at)} · {money(sale.total_minor)} ETB</p>
             <p data-paid-by={sale.paid_by}>{t('sell.paid_with')}: {t('pay.'+sale.paid_by)}. {sale.paid_by!=='cash' && t('pay.refund_same_way')}</p>
             {sale.waiting && <p role="alert" className="rounded-xl bg-amber-100 p-3 font-bold">{t('retail.not_arrived')}</p>}<p>{t('retail.mode_'+mode)}</p>
             {record && <><div className="space-y-1 rounded-xl bg-[#e9f0e4] p-4"><h3 className="font-semibold">{t('retail.return_'+record.status)} · {money(record.refund)} ETB</h3>

@@ -31,6 +31,7 @@ RUNTIME_PATHS = (
     "public/.htaccess",
     "public/favicon.ico",
     "public/sw.js",
+    "public/messages-sw.js",
     "public/manifest.webmanifest",
     "public/icons",
     "public/index.php",

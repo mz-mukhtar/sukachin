@@ -1,3 +1,4 @@
+import { shown } from '../../dates';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../Components/AccountLayout';
 import { quietClass } from '../../Components/ui';
@@ -21,7 +22,7 @@ function what(t, row) {
 function extra(t, row) {
     const detail = row.detail ?? {};
     const parts = [detail.number, detail.box, detail.note, detail.email];
-    if (detail.sent) parts.push(t('log.sent', { time: detail.sent }));
+    if (detail.sent) parts.push(t('log.sent', { time: shown(detail.sent) }));
     if (detail.difference) parts.push(t('log.difference', { amount: detail.difference }));
     if (detail.reason) parts.push(t(detail.reason === 'first_stock' ? 'retail.first_stock' : 'retail.reason_' + detail.reason));
     if (detail.old_price_minor !== undefined) parts.push(t('log.price_from_to', { from: price(detail.old_price_minor), to: price(detail.new_price_minor) }));
@@ -42,7 +43,7 @@ export default function Activity({ rows, next, people, person, me }) {
         <ul data-log className="divide-y divide-line">{rows.map(row => {
             const body = <span className="flex items-start gap-3 py-2">
                 <span className="min-w-0 flex-1 wrap-anywhere"><span className="block font-bold">{what(t, row)}</span>
-                    <span className="block text-[15px] text-muted">{row.actor === me ? t('log.you') : row.by}, {row.time}</span>
+                    <span className="block text-[15px] text-muted">{row.actor === me ? t('log.you') : row.by}, {shown(row.time)}</span>
                     {extra(t, row) && <span className="block text-[15px] text-muted">{extra(t, row)}</span>}</span>
                 {row.amount_minor !== null && <strong className="shrink-0 whitespace-nowrap text-lg">{row.amount_minor < 0 ? '−' : ''}{money(row.amount_minor)}</strong>}
             </span>;

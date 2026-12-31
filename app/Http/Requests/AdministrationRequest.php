@@ -42,6 +42,8 @@ class AdministrationRequest extends FormRequest
             'platform.requests.open' => ['operation_key' => ['required', 'uuid'], 'plan' => ['required', Rule::in(['basic', 'premium'])], 'owner_email' => $email, ...$password],
             'platform.shops.pay' => ['operation_key' => ['required', 'uuid'], 'plan_id' => $plan, 'months' => ['required', Rule::in(array_keys(ShopBilling::LENGTHS))], 'amount' => ['required', 'string', 'regex:/\A\d{1,6}(\.\d{1,2})?\z/'],
                 'method' => ['required', Rule::in(['cash', 'telebirr', 'bank'])], 'note' => ['nullable', 'string', 'max:200'], 'confirm_first_end' => ['sometimes', 'boolean'], ...$password],
+            // The identity box has to be ticked: the address is how this account is recovered.
+            'platform.shops.owner-email' => ['owner_id' => ['required', 'integer'], 'email' => $email, 'identity_checked' => ['accepted'], ...$password],
             'platform.shops.plan' => ['plan_id' => $plan, 'ends_at' => $ends, ...$password],
             'platform.shops.status' => ['status' => ['required', Rule::in(['active', 'suspended'])], ...$password],
             'platform.shops.invitation', 'shop.staff.invitation' => ['action' => ['required', Rule::in(['resend', 'cancel'])], ...$password],

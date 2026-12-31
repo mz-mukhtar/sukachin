@@ -16,7 +16,8 @@ export async function send(path, data, method = 'POST') {
         error.offline = true;
         throw error;
     }
-    const body = await response.json();
+    // Some actions answer with nothing at all.
+    const body = response.status === 204 ? {} : await response.json();
     if (!response.ok) {
         const first = Object.values(body.errors || {}).flat()[0] || body.message;
         const error = new Error(first && /^(retail|inventory|adminui|catalogui|sell|work|pay)\./.test(first) ? first : response.status === 403 ? 'retail.denied' : 'retail.invalid');

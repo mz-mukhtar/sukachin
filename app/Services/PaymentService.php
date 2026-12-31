@@ -104,13 +104,19 @@ class PaymentService
     /** "Yes, it arrived" or "No, a problem". */
     public function mark(User $actor, Sale $sale, string $key, string $answer): array
     {
-        return $this->ledger->run($actor, 'payment.check', $key, [$sale->id, $answer], fn (User $user) => abort_unless($this->canCheck($user, $sale), 403), function (User $user, Tenant $tenant, int $operation) use ($sale, $answer): int {
+        $result = $this->ledger->run($actor, 'payment.check', $key, [$sale->id, $answer], fn (User $user) => abort_unless($this->canCheck($user, $sale), 403), function (User $user, Tenant $tenant, int $operation) use ($sale, $answer): int {
             $payment = $this->payment($sale, 'unchecked');
             $this->ledger->table('sale_payments')->where('id', $payment->id)->update(['status' => $answer, 'checked_by' => $user->id, 'checked_at' => now('UTC')]);
             $this->event($user, $tenant, $operation, $payment, $answer);
 
             return (int) $payment->id;
         });
+        if ($answer === 'problem' && ! $result['replay']) {
+            $payment = $this->ledger->table('sale_payments')->where('sale_id', $sale->id)->first(['amount_minor', 'method']);
+            app(PhoneMessages::class)->tell((int) $sale->tenant_id, 'payments.check', 'problem', ['amount_minor' => (int) $payment->amount_minor, 'method' => $payment->method], '/shop/payments/'.$sale->id);
+        }
+
+        return $result;
     }
 
     /**

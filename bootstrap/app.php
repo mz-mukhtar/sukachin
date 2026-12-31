@@ -27,6 +27,8 @@ $application = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ResetTenantContext::class);
+        // Set by the page itself, so the server can write messages and count months the way this phone reads them.
+        $middleware->encryptCookies(except: ['language', 'calendar']);
         $middleware->redirectUsersTo(fn (Request $request): string => route($request->user()->hasVerifiedEmail() ? 'account.show' : 'verification.notice'));
         $middleware->alias(['tenant' => ResolveTenantContext::class, 'platform' => RequirePlatformAccess::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, AccountSession::class);

@@ -1,3 +1,4 @@
+import { shown } from '../../../dates';
 import { Link, router, usePage } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Pager, money } from '../../../Components/Retail';
@@ -29,7 +30,7 @@ export default function History({ filters, sales }) {
         {days.map(([day, list]) => <section key={day}><h2 className="mb-1 text-lg font-extrabold">{day}</h2>
             <Card className="py-1"><List>{list.map(sale => <li key={sale.id} data-sale={sale.number}><Link href={'/shop/sales/' + sale.id} className="block">
                 <Row title={sale.items + (sale.more ? ' ' + t('sell.more_items', { n: sale.more }) : '')} end={money(sale.total_minor) + ' ETB'}
-                    detail={<>{sale.time} · {t('pay.' + sale.method)} · <span className="whitespace-nowrap">{sale.number}</span>
+                    detail={<>{shown(sale.time)} · {t('pay.' + sale.method)} · <span className="whitespace-nowrap">{sale.number}</span>
                         {sale.refunded_minor > 0 && <span className="block font-semibold text-red-800">{t('sell.given_back')}: {money(sale.refunded_minor)} ETB</span>}
                         {(sale.outcome === 'returned' || sale.outcome === 'lost') && <span className="block font-semibold text-red-800">{t('pay.outcome_' + sale.outcome)}</span>}</>} />
             </Link></li>)}</List></Card>

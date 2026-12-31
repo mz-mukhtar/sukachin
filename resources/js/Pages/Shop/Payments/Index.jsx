@@ -1,3 +1,4 @@
+import { shown } from '../../../dates';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { money } from '../../../Components/Retail';
@@ -13,12 +14,13 @@ export default function Index({ waiting, done }) {
     const { t } = useTranslation();
     const rows = list => <Card className="py-1"><List>{list.map(payment => <li key={payment.id} data-payment={payment.number}><Link href={'/shop/payments/' + payment.id} className="block">
         <Row title={money(payment.amount_minor) + ' ETB · ' + (payment.method === 'cash' ? t('pay.cash') : t('pay.' + payment.method))}
-            detail={<>{payment.time} · {payment.seller}<span className="block">{payment.items}</span></>}
+            detail={<>{shown(payment.time)} · {payment.seller}<span className="block">{payment.items}</span></>}
             end={<span className={'rounded-full px-3 py-1 text-sm ' + chip(payment)[1]}>{t(chip(payment)[0])}</span>} />
     </Link></li>)}</List></Card>;
 
     return <AccountLayout title="pay.check_title"><div className="space-y-4">
         {waiting.length ? rows(waiting) : <p role="status" className="py-4 text-center text-muted">{t('pay.nothing_to_check')}</p>}
         {done.length > 0 && <><h2 className="text-lg font-extrabold">{t('pay.checked_before')}</h2>{rows(done)}</>}
+        <Link data-old-photos className="inline-flex min-h-11 items-center font-semibold underline" href="/shop/payments/old">{t('photos.title')}</Link>
     </div></AccountLayout>;
 }

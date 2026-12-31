@@ -68,7 +68,8 @@ class AccountLinks
                 || ! hash_equals($link->token_hash, hash('sha256', $token))) {
                 return false;
             }
-            $user->forceFill(['password' => $password, 'session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
+            // The link was only emailed to this address, so using it proves the address.
+            $user->forceFill(['password' => $password, 'session_version' => $user->session_version + 1, 'remember_token' => Str::random(60), 'email_verified_at' => $user->email_verified_at ?? now()])->save();
             DB::table('account_links')->where('user_id', $user->id)->delete();
             OtpCode::query()->where('user_id', $user->id)->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
 

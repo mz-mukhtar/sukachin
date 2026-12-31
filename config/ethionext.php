@@ -6,6 +6,10 @@ return [
     'accounts' => ['reset_ttl_minutes' => 60],
     // What owners see under "Help" and "how to pay": your phone number, and your telebirr and bank details.
     'help_phone' => env('HELP_PHONE'),
+    // Phone messages: a key pair made once with "php artisan messages:keys". Changing it turns every phone off.
+    'push' => ['public_key' => env('PUSH_PUBLIC_KEY'), 'private_key' => env('PUSH_PRIVATE_KEY'), 'subject' => env('PUSH_SUBJECT', env('APP_URL'))],
+    // How many of the site admin's emails go out each minute; hosts limit this.
+    'mail_per_minute' => (int) env('MAIL_PER_MINUTE', 20),
     'pay_details' => env('PAY_DETAILS'),
     'otp' => [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 10),

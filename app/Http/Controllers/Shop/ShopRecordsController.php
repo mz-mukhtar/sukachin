@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Services\CatalogCsv;
 use App\Services\CustomerReturns;
 use App\Services\OwnerReports;
+use App\Services\PeriodReport;
 use App\Services\RetailLedger;
 use App\Support\Exact;
+use App\Support\PlanEligibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -195,6 +197,15 @@ class ShopRecordsController extends Controller
             return $r;
         });
 
-        return Inertia::render('Shop/Records/Reports', ['period' => $parameters + ['at' => $period['at']], 'canExport' => $this->ledger->access->allows($actor, 'reports.export'), 'canStock' => $this->ledger->access->allows($actor, 'inventory.view'), ...$data, 'records' => $page]);
+        // Without chosen dates the screen opens on the ready-made periods; the detailed figures stay below them.
+        $summary = null;
+        $long = app(PlanEligibility::class)->has($actor->tenant, 'long_reports');
+        if (! $request->hasAny(['from', 'to', 'snapshot'])) {
+            $kind = $request->validate(['period' => 'nullable|in:'.implode(',', PeriodReport::KINDS)])['period'] ?? 'today';
+            abort_if(! $long && in_array($kind, PeriodReport::LONG, true), 422, 'retail.longer_premium');
+            $summary = app(PeriodReport::class)->build($actor, $kind, $request->cookie('calendar') === 'gregorian' ? 'gregorian' : 'ethiopian');
+        }
+
+        return Inertia::render('Shop/Records/Reports', ['summary' => $summary, 'long' => $long, 'canSpend' => $this->ledger->access->allows($actor, 'expenses.record'), 'period' => $parameters + ['at' => $period['at']], 'canExport' => $this->ledger->access->allows($actor, 'reports.export'), 'canStock' => $this->ledger->access->allows($actor, 'inventory.view'), ...$data, 'records' => $page]);
     }
 }

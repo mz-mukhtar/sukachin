@@ -79,6 +79,9 @@ class AccountController extends Controller
         $remembered = $request->cookies->has($guard->getRecallerName());
         $user = $request->user();
         $user->forceFill(['session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
+        // The other phones stop getting messages too. This one is named by the page when it has them on.
+        $here = $request->input('endpoint');
+        DB::table('push_subscriptions')->where('user_id', $user->id)->when(is_string($here), fn ($query) => $query->where('endpoint_hash', '!=', hash('sha256', (string) $here)))->delete();
         if ($remembered) {
             $guard->setRememberDuration(SessionController::OWN_PHONE_MINUTES);
             $guard->login($user, true);

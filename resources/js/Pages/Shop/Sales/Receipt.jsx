@@ -1,3 +1,4 @@
+import { shown } from '../../../dates';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -34,7 +35,7 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
         ...(sale.refunded_minor > 0 ? [[t('sell.given_back'), etb(sale.refunded_minor)]] : []),
         ...(payment.outcome === 'returned' || payment.outcome === 'lost' ? [[t('pay.note'), t('pay.outcome_' + payment.outcome)]] : [])];
     // The same receipt as plain text, for the phone's share sheet.
-    const text = [shop.name, shop.address, shop.phone, `${sale.time} · ${sale.number}`, t('sell.sold_by', { name: sale.seller }), '',
+    const text = [shop.name, shop.address, shop.phone, `${shown(sale.time)} · ${sale.number}`, t('sell.sold_by', { name: sale.seller }), '',
         ...rows.map(row => row.join('  ')), '', ...sums.map(row => row.join(': ')),
         ...paid.map(row => row.join(': ')), '', t('sell.thanks'), t('sell.not_tax')].filter(line => line === '' || line).join('\n');
     // A button is only shown when this phone can actually do what it says.
@@ -53,8 +54,8 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
             {new URLSearchParams(location.search).has('replayed') && <p role="status">{t('retail.replayed')}</p>}
             <article id="cash-receipt" className="space-y-3 rounded-2xl border border-line bg-white p-4 wrap-anywhere">
                 <div className="text-center"><h2 className="text-2xl font-extrabold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{shop.phone}</p>}</div>
-                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={sale.time} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
-                    {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: offline.sold, sent: offline.sent })}</p>}</div>
+                <div className={rule + ' border-b-2 py-2 text-[15px]'}><Line label={shown(sale.time)} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
+                    {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: shown(offline.sold), sent: shown(offline.sent) })}</p>}</div>
                 {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
                 <div className={rule + ' space-y-1 pt-2'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'text-2xl font-extrabold' : ''} />)}
                     {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>

@@ -6,7 +6,7 @@ import { group } from '../../format';
 
 /** Only what the app really does. Longer lists would promise things a shop will not find. */
 const LINES = {
-    basic: ['sell', 'stock', 'keep', 'money', 'staff'],
+    basic: ['sell', 'stock', 'keep', 'money', 'staff', 'messages'],
     premium: ['long_reports', 'report_files', 'customers', 'import'],
 };
 

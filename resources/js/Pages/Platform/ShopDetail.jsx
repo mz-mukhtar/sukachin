@@ -1,7 +1,28 @@
-import AccountLayout, { Submit } from '../../Components/AccountLayout';
+import { stamp } from '../../dates';
+import { Link } from '@inertiajs/react';
+import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
+import { quietClass } from '../../Components/ui';
 import { Errors, Password, PlanReadiness, PlanFields, InvitationActions, useAdminForm } from '../../Components/Administration';
 import ShopPayments from '../../Components/ShopPayments';
 import { useTranslation } from '../../hooks/useTranslation';
+
+/** An owner who lost their email. The box must be ticked: this address is how the account is recovered. */
+function ChangeEmail({ owner, url }) {
+    const { t } = useTranslation();
+    const form = useAdminForm({ owner_id: owner.id, email: '', identity_checked: false });
+    const submit = event => { event.preventDefault(); form.post(url, { preserveScroll: true, onSuccess: () => form.setData({ owner_id: owner.id, email: '', identity_checked: false, current_password: '' }), onFinish: () => form.reset('current_password') }); };
+
+    return <details className="mt-3 rounded-[14px] border border-line px-4"><summary data-change-email className="cursor-pointer py-3 font-semibold">{t('msg.change_email')}</summary>
+        <form onSubmit={submit} className="space-y-3 pb-4">
+            <Errors form={form} />
+            <p className="text-sm wrap-anywhere">{owner.name} · {owner.email}</p>
+            <Field name="email" label="msg.new_email" type="email" required value={form.data.email} error={form.errors.email} onChange={event => form.setData('email', event.target.value)} />
+            <label className="flex gap-3 font-semibold"><input type="checkbox" name="identity_checked" checked={form.data.identity_checked} onChange={event => form.setData('identity_checked', event.target.checked)} />{t('msg.checked_who')}</label>
+            <Password form={form} />
+            <Submit processing={form.processing} label="msg.change_email" />
+        </form>
+    </details>;
+}
 
 export default function ShopDetail({ billing, shop, owners, invitation, readiness, events, plans, historicalPlans, actions }) {
     const { t } = useTranslation();
@@ -18,6 +39,8 @@ export default function ShopDetail({ billing, shop, owners, invitation, readines
         <h2 className="mb-3 wrap-anywhere text-2xl font-extrabold">{shop.name}</h2>
         {notSent && <section role="alert" data-not-sent className="mb-4 rounded-2xl bg-amber-100 p-4"><p className="font-bold">{t('adminui.link_not_sent')}</p>{invitation.can_resend && <InvitationActions url={actions.invitation} canResend canCancel={false} />}</section>}
         <ShopPayments billing={billing} plans={plans} planId={shop.plan_id} ownerPhone={billing.phone} />
+        <Link className={quietClass + ' mt-3 w-full'} href={actions.write}>{t('msg.write_shop')}</Link>
+        {owners.length > 0 && <ChangeEmail owner={owners[0]} url={actions.ownerEmail} />}
         <details className="mt-6 border-t border-stone-200"><summary className="min-h-12 cursor-pointer py-3 font-bold">{t('adminui.more_about_shop')}</summary>
         <section className="my-4 rounded-xl border border-[#d1dfcf] bg-[#e9f0e4] p-4">
             <h3 className="font-semibold">{t('adminui.readiness')}</h3>
@@ -58,5 +81,5 @@ export default function ShopDetail({ billing, shop, owners, invitation, readines
                     <Errors form={plan}/><PlanFields form={plan} plans={plans}/><Password form={plan}/><Submit processing={plan.processing} label="adminui.assign_plan"/>
                 </form></details>
             </section>
-            <section><h3 className="mb-4 font-semibold">{t('adminui.history')}</h3><ol className="space-y-3 text-sm">{events.map((event, i) => { const details = eventDetails(event); return <li key={i} className="rounded-lg bg-stone-50 p-3"><p>{t(`adminui.event_${event.event.replaceAll('.', '_')}`)}</p><p className="mt-1 text-xs text-stone-600">{t('adminui.by_account', { id: event.actor_id ?? '—' })}{event.subject_user_id ? ` · ${t('adminui.subject_account', { id: event.subject_user_id })}` : ''}</p>{event.event === 'plan.assigned' && details.after && <p className="mt-1 text-xs">{t('adminui.plan_change', { before: planName(details.before?.plan_id), after: planName(details.after.plan_id) })}</p>}{event.event === 'shop.status' && <p className="mt-1 text-xs">{t(`adminui.${details.before}`)} → {t(`adminui.${details.after}`)}</p>}{event.event === 'staff.updated' && details.after && <p className="mt-1 text-xs">{t(`adminui.role_${details.after.role}`)} · {t(details.after.is_active ? 'adminui.enabled' : 'adminui.disabled')}</p>}<time className="text-xs text-stone-500">{event.created_at}</time></li>; })}</ol></section></div></details></AccountLayout>;
+            <section><h3 className="mb-4 font-semibold">{t('adminui.history')}</h3><ol className="space-y-3 text-sm">{events.map((event, i) => { const details = eventDetails(event); return <li key={i} className="rounded-lg bg-stone-50 p-3"><p>{t(`adminui.event_${event.event.replaceAll('.', '_')}`)}</p><p className="mt-1 text-xs text-stone-600">{t('adminui.by_account', { id: event.actor_id ?? '—' })}{event.subject_user_id ? ` · ${t('adminui.subject_account', { id: event.subject_user_id })}` : ''}</p>{event.event === 'plan.assigned' && details.after && <p className="mt-1 text-xs">{t('adminui.plan_change', { before: planName(details.before?.plan_id), after: planName(details.after.plan_id) })}</p>}{event.event === 'shop.status' && <p className="mt-1 text-xs">{t(`adminui.${details.before}`)} → {t(`adminui.${details.after}`)}</p>}{event.event === 'staff.updated' && details.after && <p className="mt-1 text-xs">{t(`adminui.role_${details.after.role}`)} · {t(details.after.is_active ? 'adminui.enabled' : 'adminui.disabled')}</p>}<time className="text-xs text-stone-500">{stamp(event.created_at)}</time></li>; })}</ol></section></div></details></AccountLayout>;
 }

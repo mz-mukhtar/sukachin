@@ -1,3 +1,4 @@
+import { day } from '../../../dates';
 import { useState } from 'react';
 import BoxChoice, { useBoxChoice } from '../../../Components/BoxChoice';
 import MoneyRecovery from '../../../Components/MoneyRecovery';
@@ -29,7 +30,7 @@ export default function Expenses({scopeKey,period,today,records,canRecord,canRev
     return <AccountLayout title="retail.expenses"><MoneyRecovery key={scopeKey} scope={scopeKey} area="expense"><div className="space-y-5">
         {canRecord && <RecordExpense today={today} canUseBox={canUseBox} boxes={boxes}/>}
         <Dates period={period} path="/shop/expenses"/>
-        {records.data.map(r=><article key={r.id} className="space-y-1 border-b pb-3 wrap-anywhere"><h2 className="font-semibold">{r.title} · {r.reversal_of?'−':''}{money(r.amount_minor)} ETB</h2><p>#{r.id} · {r.expense_date} · {r.notes}</p>
+        {records.data.map(r=><article key={r.id} className="space-y-1 border-b pb-3 wrap-anywhere"><h2 className="font-semibold">{r.title} · {r.reversal_of?'−':''}{money(r.amount_minor)} ETB</h2><p>#{r.id} · {day(String(r.expense_date).slice(0, 10))} · {r.notes}</p>
             {r.reversal_of && <p>{t('retail.reversal')} #{r.reversal_of}</p>}{r.reversed_by && <p>{t('retail.reversed')} #{r.reversed_by}</p>}
             {canReverse && !r.reversal_of && !r.reversed_by && <Reverse expense={r} boxes={boxes}/>}</article>)}
         {!records.data.length && <p>{t('catalogui.empty')}</p>}<Pager page={records}/>

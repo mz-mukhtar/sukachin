@@ -22,7 +22,7 @@ function Steps({ steps, create, sell }) {
     </section>;
 }
 
-export default function Home({ lateToSee,  expired, catalog, capacity, actions, atProductLimit, metrics, steps, kept }) {
+export default function Home({ lateToSee,  expired, catalog, capacity, actions, atProductLimit, metrics, steps, kept, summaryUrl }) {
     const { t } = useTranslation();
     const firstProduct = catalog?.products === 0 && actions.create;
     return <AccountLayout title="owner.home" wide>
@@ -41,6 +41,7 @@ export default function Home({ lateToSee,  expired, catalog, capacity, actions, 
                 {actions.money && <Link href={actions.money} className={quietClass}>{t('pay.money_out')}</Link>}
                 {actions.today && <Link href={actions.today} className={quietClass}>{t('retail.today')}</Link>}
                 {catalog && <Link href={catalog.url} className={quietClass}>{t('catalogui.products')}</Link>}
+                {summaryUrl && !steps && <Link data-summary href={summaryUrl} className={quietClass}>{t('sum.title')}</Link>}
             </div>
         </div>
         {Object.keys(metrics).length>0 && <section className="mt-6"><h2 className="market-heading">{t('retail.today')}</h2><dl className="metric-grid">

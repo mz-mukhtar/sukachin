@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\EmailChangedMail;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -13,8 +14,11 @@ use App\Support\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ShopAdministration
 {
@@ -96,6 +100,46 @@ class ShopAdministration
         $before = ['plan_id' => $tenant->plan_id, 'snapshot' => $tenant->plan_snapshot_json, 'ends_at' => $tenant->assignment_ends_at?->toIso8601String()];
         $tenant->forceFill(['plan_id' => $plan->id, 'plan_snapshot_json' => $this->plans->snapshot($plan, $tenant->kept_plan_json), 'assignment_starts_at' => now(), 'assignment_ends_at' => $endsAt])->save();
         $this->audit($actor, $tenant, 'plan.assigned', ['before' => $before, 'after' => ['plan_id' => $plan->id, 'snapshot' => $tenant->plan_snapshot_json, 'ends_at' => $endsAt]]);
+    }
+
+    /**
+     * An owner who lost their email: the site admin changes it after checking who is asking. A link to set a password
+     * goes to the new address, the old one is told, and every phone signed in with the account is signed out.
+     */
+    public function changeOwnerEmail(User $actor, Tenant $tenant, User $owner, string $email): void
+    {
+        DB::transaction(function () use ($actor, $tenant, $owner, $email): void {
+            Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            abort_unless($this->access->allows($actor, 'platform.tenants.manage'), 403);
+            $owner = User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $owner->tenant_id === (int) $tenant->id && $owner->role === 'owner', 404);
+            $old = (string) $owner->email;
+            if ($email === strtolower($old)) {
+                return;
+            }
+            if (User::query()->whereKeyNot($owner->id)->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                throw ValidationException::withMessages(['email' => 'adminui.email_taken']);
+            }
+            $invitation = DB::table('staff_invitations')->where('tenant_id', $tenant->id)->where('user_id', $owner->id)->lockForUpdate()->first();
+            $waiting = $invitation && $invitation->status === 'pending' && ! $owner->is_active;
+            $owner->forceFill(['email' => $email, 'email_verified_at' => null, 'session_version' => $owner->session_version + 1, 'remember_token' => Str::random(60)])->save();
+            DB::table('account_links')->where('user_id', $owner->id)->delete();
+            app(PhoneMessages::class)->forget($owner->id);
+            $this->audit($actor, $tenant, 'owner.email_changed', ['old' => $old, 'new' => $email, 'identity_checked' => true], $owner);
+            if ($waiting) {
+                DB::table('staff_invitations')->where('id', $invitation->id)->update(['email' => $email, 'created_by' => $actor->id, 'expires_at' => self::linkExpiry('owner'), 'updated_at' => now()]);
+                DB::afterCommit(fn () => $this->links->sendInvitation($invitation->id));
+            } else {
+                DB::afterCommit(fn () => $this->links->sendReset($email));
+            }
+            DB::afterCommit(function () use ($old, $owner): void {
+                try {
+                    Mail::to($old)->send(new EmailChangedMail($owner->name));
+                } catch (Throwable $exception) {
+                    Log::warning('Notice to the old email failed.', ['exception_class' => $exception::class]);
+                }
+            });
+        }, 3);
     }
 
     public function status(User $actor, Tenant $tenant, string $status): void
@@ -216,6 +260,10 @@ class ShopAdministration
             }
             $target->role = $role;
             $target->is_active = $active;
+            if (! $active) {
+                // A phone of someone who may no longer sign in hears nothing more.
+                app(PhoneMessages::class)->forget($target->id);
+            }
             if (array_key_exists('switches', $data)) {
                 $this->setRights($actor, $tenant, $target, $data['switches'], $before['role'] !== $role);
             }

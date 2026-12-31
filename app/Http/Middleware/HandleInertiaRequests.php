@@ -66,6 +66,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // Whose waiting sales this phone may show and send: only the signed-in shop user's own.
             'offlineSelling' => (bool) config('ethionext.offline_selling'),
+            // The number behind "Need help?".
+            'help' => $request->user()?->tenant_id ? config('ethionext.help_phone') : null,
             // A plan that ran out: the owner is told how to pay, and staff whom to ask.
             'planEnded' => fn (): ?array => $request->is('shop', 'shop/*') && $request->user()?->tenant && app(PlanEligibility::class)->expired($request->user()->tenant)
                 ? ['owner' => $request->user()->role === 'owner', 'pay' => config('ethionext.pay_details'), 'help' => config('ethionext.help_phone')] : null,
@@ -96,6 +98,8 @@ class HandleInertiaRequests extends Middleware
                         if ($access->allows($user, 'sales.create')) {
                             $navigation[] = ['label' => 'keep.title', 'url' => route('shop.kept.index')];
                         }
+
+                        $navigation[] = ['label' => 'msg.title', 'url' => route('shop.alerts')];
 
                         if ($access->allows($user, 'activity.view')) {
                             $navigation[] = ['label' => 'log.title', 'url' => route('shop.activity')];

@@ -1,3 +1,4 @@
+import { shown } from '../../../dates';
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
@@ -25,7 +26,7 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes, histor
     const fixed = outcome === 'paid' ? { outcome, method, ...(method === 'cash' && box ? { session: box } : {}) } : outcome === 'returned' ? { outcome, damaged } : { outcome };
 
     return <AccountLayout title={payment.status === 'problem' ? 'pay.did_not_arrive' : 'pay.photo'}><div className="space-y-4">
-        <div><p className="text-4xl font-extrabold">{amount} ETB</p><p className="text-lg">{t('pay.' + payment.method)}, {payment.time}</p>
+        <div><p className="text-4xl font-extrabold">{amount} ETB</p><p className="text-lg">{t('pay.' + payment.method)}, {shown(payment.time)}</p>
             <p className="text-muted">{payment.items}. {t('sell.sold_by', { name: payment.seller })} · {payment.number}</p>
             <span className={'mt-2 inline-block rounded-full px-3 py-1 font-bold ' + chip(payment)[1]}>{t(chip(payment)[0])}</span></div>
         {photo ? <img src={photo + '?at=' + payment.id} alt={t('pay.photo_of_payment')} data-payment-photo className="max-h-[60dvh] w-full rounded-2xl bg-ink object-contain" />
@@ -57,7 +58,7 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes, histor
             <button type="button" className={quietClass + ' w-full bg-white'} onClick={() => setUndoing(false)}>{t('catalogui.cancel')}</button></div>}
         {givenBack > 0 && <p role="status" data-undo-refused className="rounded-2xl bg-soft p-3">{t('pay.undo_given_back')} ({money(givenBack)} ETB)</p>}
         {history.length > 0 && <Card><h2 className="font-extrabold">{t('pay.history')}</h2><ol data-history className="divide-y divide-line">{history.map((entry, index) => <li key={index} className="py-2">
-            <p className="font-bold">{t('pay.event_' + entry.event)}</p><p className="text-muted">{entry.by} · <span className="whitespace-nowrap">{entry.time}</span></p></li>)}</ol></Card>}
+            <p className="font-bold">{t('pay.event_' + entry.event)}</p><p className="text-muted">{entry.by} · <span className="whitespace-nowrap">{shown(entry.time)}</span></p></li>)}</ol></Card>}
         <Link className={quietClass + ' w-full'} href="/shop/payments">{t('pay.check_title')}</Link>
     </div></AccountLayout>;
 }

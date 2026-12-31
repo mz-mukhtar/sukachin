@@ -73,7 +73,7 @@ class ShopController extends Controller
         $filters = $request->validate([
             'q' => 'nullable|string|max:100',
             'status' => 'nullable|in:pending,active,suspended',
-            'readiness' => 'nullable|in:owner_verified,awaiting_owner,expired_plan,invited,failed,expiring',
+            'readiness' => 'nullable|in:owner_verified,awaiting_owner,expired_plan,invited,failed,expiring,needs_help',
             'page' => 'nullable|integer|between:1,100000',
         ]);
         $verified = fn (Builder $users): Builder => $users->where('role', 'owner')->where('is_active', true)->whereNotNull('email_verified_at');
@@ -92,8 +92,13 @@ class ShopController extends Controller
             'failed' => $query->whereExists($this->invitations(true)),
             'expiring' => $query->where('assignment_ends_at', '>', now())->where('assignment_ends_at', '<=', now()->addDays(30)),
             'expired_plan' => $query->where('assignment_ends_at', '<=', now()),
+            'needs_help' => $query->where(fn (Builder $shops) => $shops->where('assignment_ends_at', '<=', now()->addDays(7))->orWhereExists($this->invitations(true))->orWhere('status', 'pending')),
             default => null,
         };
+        // Shops with a problem come first: ended, the owner's email not sent, ending this week, not set up yet.
+        $failed = $this->invitations(true)->selectRaw('1');
+        $query->orderByRaw('CASE WHEN tenants.assignment_ends_at <= ? THEN 0 WHEN EXISTS ('.$failed->toSql().') THEN 1 WHEN tenants.assignment_ends_at <= ? THEN 2 WHEN tenants.status = ? THEN 3 ELSE 4 END',
+            [now()->toDateTimeString(), ...$failed->getBindings(), now()->addDays(7)->toDateTimeString(), 'pending']);
         $shops = $query->orderBy('name')->orderBy('id')->paginate(20)->appends($filters)
             ->through(fn (Tenant $tenant): array => $tenant->only(['id', 'name', 'status']) + $this->standing($tenant, (bool) $tenant->verified_owner) + [
                 'plan' => $tenant->plan?->name, 'plan_state' => $plans->expired($tenant) ? 'expired' : ($plans->valid($tenant) ? 'active' : 'plan_required'),
@@ -141,6 +146,15 @@ class ShopController extends Controller
                     'plan' => $names[$row->plan_id] ?? '', 'at' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601String(), 'ends' => CarbonImmutable::parse($row->ends_at, 'UTC')->toIso8601String()])->all(),
             'operationKey' => (string) Str::uuid(), 'payUrl' => route('platform.shops.pay', $tenant),
         ];
+    }
+
+    public function ownerEmail(AdministrationRequest $request, Tenant $tenant, ShopAdministration $admin): RedirectResponse
+    {
+        Gate::authorize('view', $tenant);
+        $data = $request->validated();
+        $admin->changeOwnerEmail($request->user(), $tenant, User::query()->findOrFail($data['owner_id']), $data['email']);
+
+        return redirect()->route('platform.shops.show', $tenant)->with('status', 'adminui.email_changed');
     }
 
     public function pay(AdministrationRequest $request, Tenant $tenant, ShopBilling $billing): RedirectResponse
@@ -209,9 +223,9 @@ class ShopController extends Controller
             'shop' => ['assigned_plan' => $tenant->plan?->name, 'legacy_plan' => $tenant->plan && ! $tenant->plan->isOffered(), ...$tenant->only(['id', 'name', 'slug', 'status', 'plan_id', 'plan_snapshot_json', 'assignment_starts_at']), 'assignment_ends_at' => $tenant->assignment_ends_at?->format('Y-m-d\TH:i')],
             'readiness' => ['plan' => $plans->valid($tenant), 'expired' => $plans->expired($tenant),
                 'owner' => $owners->contains(fn (User $owner): bool => $owner->is_active && $owner->hasVerifiedEmail())],
-            'owners' => $owners->map(fn (User $owner): array => ['name' => $owner->name, 'email' => $owner->email, 'phone' => $owner->phone, 'active' => $owner->is_active, 'verified' => $owner->hasVerifiedEmail()]),
+            'owners' => $owners->map(fn (User $owner): array => ['id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email, 'phone' => $owner->phone, 'active' => $owner->is_active, 'verified' => $owner->hasVerifiedEmail()]),
             'invitation' => $invitation, 'events' => $events, 'plans' => $this->plans(),
-            'actions' => ['status' => route('platform.shops.status', $tenant), 'plan' => route('platform.shops.plan', $tenant), 'invitation' => route('platform.shops.invitation', $tenant)],
+            'actions' => ['ownerEmail' => route('platform.shops.owner-email', $tenant), 'write' => route('platform.write', ['shop' => $tenant->id]), 'status' => route('platform.shops.status', $tenant), 'plan' => route('platform.shops.plan', $tenant), 'invitation' => route('platform.shops.invitation', $tenant)],
         ]);
     }
 

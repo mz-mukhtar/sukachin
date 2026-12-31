@@ -87,8 +87,9 @@ class Keeps
         $price = Exact::parse($product['price'], 2, Exact::MONEY_MAX);
         $device = hash_hmac('sha256', $device, (string) config('app.key'));
         $token = Str::random(40);
+        $number = 0;
 
-        DB::transaction(function () use ($shop, $product, $data, $device, $phone, $quantity, $price, $token): void {
+        DB::transaction(function () use ($shop, $product, $data, $device, $phone, $quantity, $price, $token, &$number): void {
             // The same lock every sale takes, so two buyers, or a buyer and a seller, cannot both take the last one.
             $tenant = Tenant::query()->whereKey($shop)->lockForUpdate()->firstOrFail();
             $hours = OpeningHours::state($tenant->open_times);
@@ -106,10 +107,14 @@ class Keeps
                     throw ValidationException::withMessages(['phone' => 'keep.too_often']);
                 }
             }
-            DB::table('keeps')->insert(['tenant_id' => $shop, 'product_id' => $product['id'], 'number' => 1 + (int) DB::table('keeps')->where('tenant_id', $shop)->max('number'),
+            $number = 1 + (int) DB::table('keeps')->where('tenant_id', $shop)->max('number');
+            DB::table('keeps')->insert(['tenant_id' => $shop, 'product_id' => $product['id'], 'number' => $number,
                 'token_hash' => hash('sha256', $token), 'name' => $data['name'], 'phone' => $phone, 'device_hash' => $device, 'quantity_milli' => $quantity, 'unit' => $product['unit'],
                 'price_minor' => $price, 'status' => 'kept', 'expires_at' => now()->addHours(self::HOURS), 'created_at' => now()]);
         }, 3);
+        // Sellers who turned messages on hear about it at once.
+        app(PhoneMessages::class)->tell($shop, 'sales.create', 'kept', ['code' => self::code($number), 'name' => $data['name'],
+            'what' => Exact::quantityText($quantity, $product['unit']).' '.($product['name'] ?? '')], '/shop/kept');
 
         return $token;
     }
@@ -183,7 +188,7 @@ class Keeps
                 return;
             }
             DB::table('keeps')->where('id', $keep)->update(['status' => 'refused', 'ended_at' => now(), 'ended_by' => $actor->id]);
-            $this->activity->record($actor, $tenant, 'keep.refused', ['name' => self::code((int) $row->number).' '.$row->name], 'keep', $keep);
+            $this->activity->record($actor, $tenant, 'keep.refused', ['name' => self::code((int) $row->number)], 'keep', $keep);
         }, 3);
     }
 

@@ -1,3 +1,4 @@
+import { shown } from '../../dates';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
@@ -21,14 +22,14 @@ export default function Offline({ sales, shortages, isOwner, boxes }) {
 
     return <AccountLayout title="pay.late_sales"><div className="space-y-4">
         {shortages.length > 0 && <section><h2 className="mb-2 text-lg font-extrabold">{t('pay.missing_stock')}</h2>{shortages.map(item => <Card key={item.id} className="mb-2 space-y-2">
-            <p data-shortage className="text-lg font-bold">{item.name}: {item.quantity} {unitName(t, item.unit)}</p><p className="text-muted">{item.sold}</p>
+            <p data-shortage className="text-lg font-bold">{item.name}: {item.quantity} {unitName(t, item.unit)}</p><p className="text-muted">{shown(item.sold)}</p>
             {item.countUrl && <Link className={quietClass + ' w-full'} href={item.countUrl}>{t('pay.count_it')}</Link>}
             {item.canTake && <ActionForm path={'/shop/shortages/' + item.id + '/take'} label="pay.take_from_stock" className="border-0! p-0! [&>button]:w-full" />}
         </Card>)}</section>}
         {isOwner && <section><h2 className="mb-2 text-lg font-extrabold">{t('pay.sent_later')}</h2>{sales.map(sale => <Card key={sale.id} className="mb-2 space-y-1">
             <p data-late={sale.reference} className="text-lg font-bold">{money(sale.total_minor)} ETB · <Link className="underline" href={'/shop/sales/' + sale.sale}>{sale.number}</Link></p>
             <p>{sale.seller} · {sale.reference}</p>
-            <p>{t('pay.sold_and_sent', { sold: sale.sold, sent: sale.sent })}</p>
+            <p>{t('pay.sold_and_sent', { sold: shown(sale.sold), sent: shown(sale.sent) })}</p>
             {sale.flags.map(flag => <p key={flag} data-flag={flag} className="rounded-xl bg-amber-100 p-2 font-bold">{t('pay.flag_' + flag, { expected: money(sale.expected_minor) })}</p>)}
             {sale.held_minor !== null && <AcceptCash sale={sale.id} boxes={boxes} />}
             {sale.seen ? <p className="text-muted">{t('pay.seen')}</p> : <ActionForm path={'/shop/offline/' + sale.id + '/seen'} label="pay.mark_seen" className="border-0! p-0!" />}

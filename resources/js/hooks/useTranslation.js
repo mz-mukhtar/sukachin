@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { calendar } from '../dates';
+
 import am from '../lang/am.json';
 import en from '../lang/en.json';
 import om from '../lang/om.json';
@@ -10,6 +12,13 @@ export const LOCALES = ['en', 'am', 'om'];
 export const DEFAULT_LOCALE = 'en';
 const STORAGE_KEY = 'ethionext_locale';
 const CHANGE_EVENT = 'ethionext:locale-change';
+const CALENDAR_KEY = 'ethionext_calendar';
+const CALENDAR_EVENT = 'ethionext:calendar-change';
+
+/** The server writes phone messages and counts months the way this phone reads them. */
+function tellServer(name, value) {
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+}
 
 function readStoredLocale() {
     if (typeof window === 'undefined') {
@@ -52,6 +61,22 @@ function lookup(dictionary, key) {
 
 export function useTranslation() {
     const [locale, setLocale] = useState(readStoredLocale);
+    // Held here so that every screen that uses words redraws its dates when the calendar changes.
+    const [calendarName, setCalendar] = useState(calendar);
+
+    useEffect(() => {
+        const changed = () => setCalendar(calendar());
+        window.addEventListener(CALENDAR_EVENT, changed);
+
+        return () => window.removeEventListener(CALENDAR_EVENT, changed);
+    }, []);
+    useEffect(() => { tellServer('language', locale); tellServer('calendar', calendarName); }, [locale, calendarName]);
+    const changeCalendar = useCallback(next => {
+        try { window.localStorage.setItem(CALENDAR_KEY, next); } catch { /* The choice still holds until the page is closed. */ }
+        tellServer('calendar', next);
+        setCalendar(next);
+        window.dispatchEvent(new CustomEvent(CALENDAR_EVENT));
+    }, []);
 
     useEffect(() => {
         const handleLocaleChange = (event) => {
@@ -95,7 +120,7 @@ export function useTranslation() {
         };
     }, [locale]);
 
-    return { t, locale, changeLocale, locales: LOCALES };
+    return { t, locale, changeLocale, locales: LOCALES, calendar: calendarName, changeCalendar };
 }
 
 export default useTranslation;

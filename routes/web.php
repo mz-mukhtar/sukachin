@@ -7,11 +7,13 @@ use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KeepController;
 use App\Http\Controllers\OtpController;
+use App\Http\Controllers\Platform\MessageController;
 use App\Http\Controllers\Platform\RequestController;
 use App\Http\Controllers\Platform\ShopController;
 use App\Http\Controllers\ProductMediaController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Shop\ActivityController;
+use App\Http\Controllers\Shop\AlertController;
 use App\Http\Controllers\Shop\CatalogController;
 use App\Http\Controllers\Shop\CatalogImportController;
 use App\Http\Controllers\Shop\DirectoryResourceController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Shop\InventoryController;
 use App\Http\Controllers\Shop\KeptController;
 use App\Http\Controllers\Shop\MoneyController;
 use App\Http\Controllers\Shop\OfflineController;
+use App\Http\Controllers\Shop\OldPhotoController;
 use App\Http\Controllers\Shop\PaymentController;
 use App\Http\Controllers\Shop\PortalController;
 use App\Http\Controllers\Shop\ReceiptController;
@@ -90,6 +93,12 @@ Route::middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'
     Route::get('/', [ShopController::class, 'overview'])->name('overview');
     Route::get('/plans', [ShopController::class, 'tiers'])->name('plans');
     Route::get('/activity', [ShopController::class, 'activity'])->name('activity');
+    Route::controller(MessageController::class)->group(function (): void {
+        Route::get('/write', 'create')->name('write');
+        Route::post('/write', 'store')->middleware('throttle:administration.write')->name('write.store');
+        Route::get('/write/{message}', 'show')->whereNumber('message')->name('write.show');
+        Route::post('/write/{message}/again', 'again')->whereNumber('message')->middleware('throttle:administration.write')->name('write.again');
+    });
     Route::get('/requests', [RequestController::class, 'index'])->name('requests.index');
     Route::get('/requests/{shopRequest}', [RequestController::class, 'show'])->whereNumber('shopRequest')->name('requests.show');
     Route::post('/requests/{shopRequest}/open', [RequestController::class, 'open'])->whereNumber('shopRequest')->name('requests.open')->middleware('throttle:administration.write');
@@ -104,6 +113,7 @@ Route::prefix('platform/shops')->name('platform.shops.')->middleware(['auth', 'v
     Route::post('/{tenant}/status', [ShopController::class, 'status'])->name('status')->middleware('throttle:administration.write');
     Route::post('/{tenant}/plan', [ShopController::class, 'plan'])->name('plan')->middleware('throttle:administration.write');
     Route::post('/{tenant}/payments', [ShopController::class, 'pay'])->name('pay')->middleware('throttle:administration.write');
+    Route::post('/{tenant}/owner-email', [ShopController::class, 'ownerEmail'])->name('owner-email')->middleware('throttle:administration.write');
     Route::post('/{tenant}/owner-invitation', [ShopController::class, 'invitation'])->name('invitation')->middleware('throttle:administration.write');
 });
 Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])->group(function (): void {
@@ -179,6 +189,15 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::get('/settings', [PortalController::class, 'edit'])->name('settings');
     Route::patch('/settings', [PortalController::class, 'update'])->name('settings.update')->middleware('throttle:administration.write');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
+    Route::controller(AlertController::class)->group(function (): void {
+        Route::get('/alerts', 'index')->name('alerts');
+        Route::post('/alerts/phone', 'subscribe')->middleware('throttle:administration.write')->name('alerts.phone');
+        Route::delete('/alerts/phone', 'unsubscribe')->middleware('throttle:administration.write')->name('alerts.phone.off');
+        Route::get('/summary', 'summary')->name('summary');
+        Route::post('/summary/setting', 'setting')->middleware('throttle:administration.write')->name('summary.setting');
+    });
+    Route::get('/payments/old', [OldPhotoController::class, 'index'])->name('payments.old');
+    Route::get('/payments/old/{month}/copies', [OldPhotoController::class, 'copies'])->where('month', '[0-9]{4}-[0-9]{2}')->name('payments.copies');
     Route::get('/page', [PortalController::class, 'page'])->name('page');
     Route::get('/kept', [KeptController::class, 'index'])->name('kept.index');
     Route::post('/kept/{keep}/back', [KeptController::class, 'putBack'])->whereNumber('keep')->name('kept.back');
