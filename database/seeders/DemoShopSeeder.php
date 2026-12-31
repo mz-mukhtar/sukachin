@@ -54,7 +54,7 @@ class DemoShopSeeder extends Seeder
                 'name' => 'Abdi Pump & Machinery',
                 'description' => 'Water pumps, submersibles, and irrigation machinery in Merkato, Addis Ababa.',
                 'category' => 'Machinery & Pumps',
-                'phone' => '+251 911 452 031',
+                'phone' => '+251 900 000 001',
                 'email' => 'abdi@ethionext.et',
                 'address' => 'Merkato, Addis Ababa',
                 'working_hours' => [
@@ -86,7 +86,7 @@ class DemoShopSeeder extends Seeder
                 'name' => 'Abdi Bekele',
                 'username' => 'abdi',
                 'email' => 'owner@abdi-pumps.local',
-                'phone' => '+251 911 452 031',
+                'phone' => '+251 900 000 001',
                 'role' => 'owner',
             ],
             [
@@ -100,8 +100,8 @@ class DemoShopSeeder extends Seeder
             ['tenant_id' => $tenant->id, 'name' => 'Zhejiang Shengjie Pump Co.'],
             [
                 'contact_person' => 'Li Wei',
-                'phone' => '+86 138 0013 5000',
-                'email' => 'sales@zjshengjie.com',
+                'phone' => '+86 000 0000 0000',
+                'email' => 'sales@zjshengjie.test',
                 'address' => 'Wenling, Zhejiang, China',
             ],
         );
@@ -167,7 +167,7 @@ class DemoShopSeeder extends Seeder
         $this->seedProducts($tenant, $owner, $supplier, $products, 'Abdi Pump & Machinery, Merkato', ['received_date' => '2026-09-28', 'reference_no' => 'IMP-8891',
             'notes' => 'Initial pump shipment, sea freight plus customs clearing.', 'transport_total' => '4200', 'labor_total' => '1500']);
 
-        $this->seedCustomer($tenant, 'Kidist Lemma', '+251 912 887 402', 2300.00);
+        $this->seedCustomer($tenant, 'Kidist Lemma', '+251 900 000 002', 2300.00);
 
         $this->seedCashSale($owner, 'AP-QD3-001', '1');
 
@@ -185,7 +185,7 @@ class DemoShopSeeder extends Seeder
                 'name' => 'Selam Hardware & Mini-Mart',
                 'description' => 'Everyday hardware, tools, and mini-mart goods in Bole, Addis Ababa.',
                 'category' => 'Hardware & Retail',
-                'phone' => '+251 913 220 447',
+                'phone' => '+251 900 000 003',
                 'email' => 'selam@ethionext.et',
                 'address' => 'Bole Medhanialem, Addis Ababa',
                 'working_hours' => [
@@ -216,7 +216,7 @@ class DemoShopSeeder extends Seeder
                 'name' => 'Selam Haile',
                 'username' => 'selam',
                 'email' => 'owner@selam-shop.local',
-                'phone' => '+251 913 220 447',
+                'phone' => '+251 900 000 003',
                 'role' => 'owner',
             ],
             [
@@ -229,8 +229,8 @@ class DemoShopSeeder extends Seeder
             ['tenant_id' => $tenant->id, 'name' => 'Punjab Hardware Imports'],
             [
                 'contact_person' => 'Rajesh Kumar',
-                'phone' => '+91 98765 43210',
-                'email' => 'rajesh@punjabimports.in',
+                'phone' => '+91 00000 00000',
+                'email' => 'rajesh@punjabimports.test',
                 'address' => 'Ludhiana, Punjab, India',
             ],
         );
@@ -308,7 +308,7 @@ class DemoShopSeeder extends Seeder
 
         Customer::query()->updateOrCreate(
             ['tenant_id' => $tenant->id, 'name' => 'Tigist Wolde'],
-            ['phone' => '+251 914 556 012', 'credit_balance' => 750.00],
+            ['phone' => '+251 900 000 004', 'credit_balance' => 750.00],
         );
 
         $this->seedCashSale($owner, 'SH-HAM-001', '2');
