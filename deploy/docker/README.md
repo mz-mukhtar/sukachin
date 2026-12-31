@@ -10,7 +10,7 @@ From the repository root, with Docker Compose and OpenSSL installed:
 bash deploy/docker/up.sh
 ```
 
-The script creates `deploy/docker/.env.local` with a stable local app key and random database passwords. This ignored file and the named database/storage volumes survive an ordinary restart. The script builds the image, waits for MariaDB, applies migrations and seeds the Basic, Standard and Business reference plans. Re-run it after pulling source changes to rebuild and apply new migrations.
+The script creates `deploy/docker/.env.local` with a stable local app key and random database passwords. This ignored file and the named database/storage volumes survive an ordinary restart. The script builds the image, waits for MariaDB, applies migrations and seeds the price plans. Re-run it after pulling source changes to rebuild and apply new migrations.
 
 The Compose network defaults to `172.29.250.0/24` so it can start on Docker hosts whose automatic subnet pool is exhausted. If that subnet overlaps a local network, set `SHOP_DOCKER_SUBNET` to a free private `/24` before running `up.sh`; Compose will use that value. Do not remove unrelated Docker networks to make room.
 

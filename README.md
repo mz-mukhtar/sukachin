@@ -1,62 +1,69 @@
 # EthioNext Shop
 
-EthioNext Shop is a multi-tenant retail management application for Ethiopian shops, with a public shop and product discovery directory. Purchases take place at the physical shop; online checkout and delivery are not implemented. This repository's current local `main` includes the qualified cPanel source at `d394e58f4bf00a5373d4b21073483c018f1d28a2`.
+> **The name may change.** The product may be renamed to **Sukachin** (not final). The source code still says "EthioNext Shop"; do not change it yet. See [the planned rename](docs/ROADMAP.md#planned-change-the-name-sukachin).
 
-## Current capabilities
+A web app for small shops in Ethiopia, made for phones. A shop records what it sells, what it has in stock and where its money is. People can look up what nearby shops have and ask a shop to hold an item. Buying happens at the shop: there is no online payment and no delivery. In English, Amharic and Afaan Oromo, with the Ethiopian calendar.
 
-- Password authentication, email verification, single-use recovery and invitations.
-- Platform-provisioned shops, activation/suspension, staff administration and six-role authorization.
-- Tenant-isolated catalog, categories, suppliers, private product images and metadata-only CSV imports/exports.
-- Manual subscription assignment, staff/product limits and publication eligibility.
-- Exact quantity/money utilities, supplier receiving, landed-cost component pools, batch stock, movement history and stock-count preparation/review.
-- Cash checkout, FIFO cost allocation, original-sale returns and refunds, till reconciliation, customer and operating-expense records, and owner reports/exports.
-- Platform Overview, Shops, Plans and Activity; role-specific shop and cashier workspaces; public shop/product contact actions and shelf labels.
-- React shop portal and public directory with English, Amharic and Afaan Oromo interface strings.
+**Where it stands:** built and tested on a developer machine, not yet deployed or tried by real shops. See [docs/STATUS.md](docs/STATUS.md).
 
-**The current source and cPanel artifact are locally qualified.** The operator reports that the Yegara deployment works; the repository does not yet contain a completed, redacted host acceptance matrix or restore record. Existing inventory conversion remains partially blocked. The tested legacy clone has 83 validated scalar conversions and 56 blocked audit cases (48 precision and eight batch-provenance cases). Counts can be reviewed but cannot post valued adjustments. Automated billing is deferred.
+## Who uses it
 
-P-01/P-02/P-03/P-04/P-06/P-07 are approved; P-05 is approved for customer returns and for stock-correction and first-stock valuation: losses, found stock and first stock use what the shop paid. P-08 catalog-content translation remains unresolved. Public responses expose availability, not exact stock or costs. See the [decision register](docs/architecture/ARCHITECTURE_DECISIONS.md) and [legacy cutover procedure](docs/operations/LEGACY_INVENTORY_CUTOVER.md).
+- **Shop owners** run the shop: products, stock, money, staff, reports.
+- **Staff** (manager, seller, storekeeper, accountant) do what their job and the owner allow.
+- **Buyers** browse without an account.
+- **The site admin** opens shops, records their payments and writes to owners.
 
-## Stack and requirements
+## What it does
 
-Laravel 13, Inertia 3, React 19, Tailwind CSS 4 and Vite 8. Use the committed Composer/npm lockfiles. The locked PHP minimum is 64-bit PHP 8.4.1 within PHP 8. Product image sanitization requires the configured ImageMagick CLI. Python 3, Docker and Chromium or Chrome serve the local test runners. [Local setup and runtime requirements](docs/development/SETUP.md)
+- Sell with photo tiles or QR scan; take cash, telebirr or bank; share or print a receipt; give money back.
+- Open and close a cash box; record expenses and money the owner takes; check telebirr and bank payments.
+- Add products with a photo; receive, correct and count stock; print QR stickers; share a product.
+- Invite staff, set what each may do, and see who did what.
+- Buyer pages, "keep it for me" for two hours, and a form to ask for a shop.
+- Phone messages, an evening summary, and reports by day, week and month; quarter and year reports with Premium.
+- Saving sales without internet (built, switched off by default).
+- Two plans, Basic and Premium, with a free first month.
 
-## Development
+## Run it on your computer
 
-Follow [SETUP.md](docs/development/SETUP.md) before running database commands. `composer setup` is dependency installation only. The explicit local initializer creates the environment and key for a new installation. Migration is separate. Preserve any existing `.env`, app key and data.
-
-For an isolated local MariaDB and SMTP environment, use [the checked-in Docker Compose setup](deploy/docker/README.md). It builds from the lockfiles and binds the site and inbox to localhost.
-
-With dependencies installed and your isolated development environment configured, run:
-
-```bash
-npm run dev
-```
-
-Run `php artisan serve` in another terminal, or use the existing `composer run dev` workflow. `npm run build` produces frontend assets. Configuration comes from `.env.example` and `config/`; never commit actual environment files or credentials. Account mail deliberately fails closed with the default log mailer: configure a private SMTP sink or a verified provider.
-
-## Verification
-
-From the repository root, with installed dependencies:
+You need PHP 8.4.1 or later with SQLite, Composer 2, Node 24 and ImageMagick.
 
 ```bash
-composer test
-python3 tests/run-mariadb.py --order-by=random --random-order-seed=261115
+composer install
 npm ci
-npm run build
-python3 tests/run-browser.py
-python3 tests/run-browser.py --split-document-root
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan db:seed                              # the price plans
+php artisan db:seed --class=DemoShopSeeder       # optional: two demo shops, on an empty database only
+composer run dev
 ```
 
-The MariaDB runner requires an already available `mariadb:11.4` image; it never pulls an image. Both runners create disposable environments and stop their own services. The browser runner uses synthetic fixtures and private loopback SMTP; its captured credentials/artifacts must remain outside Git. Full prerequisites and safety guards are in [TESTING.md](docs/development/TESTING.md).
+Open <http://localhost:8000>. The demo owners are `owner@abdi-pumps.local` and `owner@selam-shop.local`; their password is the one written in `database/seeders/DemoShopSeeder.php`.
 
-See the [verification guide](docs/development/TESTING.md) for release-specific pass/skip counts and historical comparisons. The [GitHub Actions workflow](.github/workflows/phase-zero.yml) runs checks after push or on pull requests. The [cPanel runbook](docs/operations/CPANEL_PREPRODUCTION.md) covers packaging, restricted hosting and restore acceptance. The [documentation index](docs/README.md) identifies current guides and historical records; [versioned deliverables](releases/README.md) include the qualified cPanel ZIP and the earlier walkthrough.
+- With ImageMagick 6 (only `convert`), set `CATALOG_IMAGE_BINARY=/usr/bin/convert` in `.env`.
+- Invitations, codes and password links are not sent to the log. Run a local mail catcher such as Mailpit and set `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`.
+- To make a site admin: `php artisan platform:bootstrap-admin you@example.test "Your Name" --confirm-new-platform`.
 
-## Engineering and operations
+**Or with Docker** (MariaDB and a mail catcher included): `bash deploy/docker/up.sh`, then <http://127.0.0.1:18094>. See [deploy/docker/README.md](deploy/docker/README.md).
 
-- [Architecture overview](docs/architecture/ARCHITECTURE_OVERVIEW.md): current components and boundaries.
-- [Decisions](docs/architecture/ARCHITECTURE_DECISIONS.md), [domain contracts](docs/architecture/DOMAIN_CONTRACTS.md), [role matrix](docs/architecture/ROLE_PERMISSION_MATRIX.md): authoritative approvals and invariants.
-- [Database compatibility](docs/architecture/DATABASE_COMPATIBILITY.md), [MVP scope](docs/architecture/MVP_SCOPE.md), [reference reuse](docs/architecture/SHOPE_MARKET_REUSE_MATRIX.md).
-- [Migration runbook](docs/operations/DATABASE_MIGRATIONS.md), [legacy inventory cutover](docs/operations/LEGACY_INVENTORY_CUTOVER.md), [deployment readiness](docs/operations/DEPLOYMENT_READINESS.md).
+## Test it
 
-Private operations require current enabled/verified identity, authorized tenant context, capability and plan checks. Platform privileges do not imply shop impersonation. Inventory values use exact component pools; no independent product stock counter is permitted. Raw SQL and bulk writes can bypass application safeguards and are not supported business entry points. Report suspected vulnerabilities privately to the project maintainers without posting tokens or customer data.
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `composer test` | PHPUnit on in-memory SQLite | nothing more |
+| `python3 tests/run-mariadb.py` | The same tests, and the concurrency tests, on a throwaway MariaDB | Docker, after `docker pull mariadb:11.4`. Add `--mariadb 10.11.19` for the other version |
+| `npm run build && python3 tests/run-browser.py` | Eight suites in Chromium with their own data | Chromium. Stop `composer run dev` first |
+| `python3 tests/run-installer.py PACKAGE.zip` | The web installer (not in the GitHub workflow) | Docker, ChromeDriver, OpenSSL, a [built package](docs/DEPLOY.md#3-build-the-package) |
+| `vendor/bin/pint` | Formats PHP | nothing more |
+
+On ImageMagick 6, run the tests with `CATALOG_IMAGE_BINARY=/usr/bin/convert`.
+
+## Read next
+
+- [docs/STATUS.md](docs/STATUS.md): what is built, tested, not tested and broken
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it works and the rules it keeps
+- [docs/DEPLOY.md](docs/DEPLOY.md): putting it on cPanel, upgrading and rolling back
+- [docs/ROADMAP.md](docs/ROADMAP.md): what comes next
+- [AGENTS.md](AGENTS.md): for AI agents and new developers

@@ -1,3 +1,51 @@
+# Read this first
+
+This part is written by hand. The `laravel-boost-guidelines` block below is generated; keep this part outside it.
+
+## What to read
+
+1. [README.md](README.md): what the app is and how to run it.
+2. [docs/STATUS.md](docs/STATUS.md): what works, what is untested, known problems.
+3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): read it before changing money, stock, rights or shop data.
+4. [docs/ROADMAP.md](docs/ROADMAP.md): what comes next. [docs/DEPLOY.md](docs/DEPLOY.md): before anything about the server.
+
+`docs/archive/` is history. Do not treat it as current.
+
+## Commands
+
+```bash
+composer test                  # PHPUnit on in-memory SQLite
+python3 tests/run-mariadb.py   # the same plus concurrency tests, on a throwaway MariaDB (Docker)
+npm run build                  # compile the screens
+python3 tests/run-browser.py   # browser suites; stop the dev server first
+vendor/bin/pint --dirty        # format changed PHP
+```
+
+On ImageMagick 6, set `CATALOG_IMAGE_BINARY=/usr/bin/convert`.
+
+## Rules that must not break
+
+- Never print `.env` values or passwords, and never commit `.env`, keys, databases or customer data.
+- Never migrate, seed or wipe a real database. Use a throwaway one.
+- Never rewrite git history or force-push.
+- Money and stock are whole numbers through `app/Support/Exact.php`. No floats.
+- Posted sales, receipts and movements are not edited. Correct them with new records.
+- Every `DB::table(...)` query on shop data filters by `tenant_id`.
+- Rights are checked on the server with `Capabilities`. Hiding a button is not enough. Change `docs/architecture/ROLE_PERMISSION_MATRIX.md` together with `Capabilities::ROLES`.
+- Never send costs or profit to someone without the right to see them, or to buyers.
+- Every new screen word goes into `en.json`, `am.json` and `om.json`.
+- Stored dates stay Gregorian UTC. The Ethiopian calendar is for display.
+- Do not edit a migration that has run anywhere. Add a new one.
+- Do not rename the product in the source yet (see the roadmap).
+
+## Branch and commit
+
+- Start a branch from `main`, for example `fix/keep-limit` or `feat/one-step-refund`.
+- Make small commits, each starting with `fix:`, `feat:`, `test:`, `docs:` or `chore:`, and say why in the message.
+- Run the tests that cover the change, and `composer test` before merging.
+- Merge into `main`, then delete the branch with `git branch -d`.
+- Push or deploy only when the owner asks.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

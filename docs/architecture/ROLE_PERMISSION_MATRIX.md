@@ -1,8 +1,8 @@
 # Role and permission matrix
 
-This matrix records approved role ceilings. A listed capability does not itself prove that a screen or workflow exists; use the [architecture overview](ARCHITECTURE_OVERVIEW.md) and [routes](../../routes/web.php) for current implementation. Customer-return authorization also follows the later [P-05 decision](ARCHITECTURE_DECISIONS.md#p-05-customer-returns-decision--2026-11-29).
+This matrix records approved role ceilings. A listed capability does not itself prove that a screen or workflow exists; use [ARCHITECTURE.md](../ARCHITECTURE.md) and [routes](../../routes/web.php) for current implementation. Customer-return authorization also follows the later [P-05 decision](ARCHITECTURE_DECISIONS.md#p-05-customer-returns-decision--2026-11-29).
 
-Status: **P-02 approved 2026-11-15** by the EthioNext Shop Product Owner; see the dated approval record in `ARCHITECTURE_DECISIONS.md`. Matrix cells are unchanged from the approved proposal. Technical enforcement rules below are accepted. Source prefixes are defined in [overview](ARCHITECTURE_OVERVIEW.md); decisions belong to ADR-003.
+Status: **P-02 approved 2026-11-15** by the EthioNext Shop Product Owner; see the dated approval record in `ARCHITECTURE_DECISIONS.md`. Matrix cells are unchanged from the approved proposal. Technical enforcement rules below are accepted. Source prefixes are defined in [overview](../archive/architecture/ARCHITECTURE_OVERVIEW.md); decisions belong to ADR-003.
 
 ## Current evidence and account types
 

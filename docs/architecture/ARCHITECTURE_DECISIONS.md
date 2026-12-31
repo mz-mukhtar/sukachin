@@ -1,6 +1,8 @@
 # Architecture decision records
 
-Date: 2026-11-15, updated through 2026-12-27. See [overview](ARCHITECTURE_OVERVIEW.md) for source-prefix conventions. This register began in Phase 0; its original source observations and dated superseded status statements are historical. The latest P-03 and P-05 entries below govern their current approval scope. The [architecture overview](ARCHITECTURE_OVERVIEW.md) describes current code.
+A dated record of what was approved and why. Later entries replace earlier ones, and some statements describe the code as it was then. For how the app works today, read [ARCHITECTURE.md](../ARCHITECTURE.md).
+
+Date: 2026-11-15, updated through 2026-12-27. See [overview](../archive/architecture/ARCHITECTURE_OVERVIEW.md) for source-prefix conventions. This register began in Phase 0; its original source observations and dated superseded status statements are historical. The latest P-03 and P-05 entries below govern their current approval scope. The [architecture overview](../archive/architecture/ARCHITECTURE_OVERVIEW.md) describes current code.
 
 ## Status and approval rules
 
@@ -9,7 +11,7 @@ Date: 2026-11-15, updated through 2026-12-27. See [overview](ARCHITECTURE_OVERVI
 - **Needs product approval:** a business/accounting choice is proposed, not approved. Do not silently resolve it during coding.
 - **Deferred:** outside the initial implementation or MVP as specified.
 
-Where an ADR has an accepted technical core and an open business policy, both are identified. [Domain contracts](DOMAIN_CONTRACTS.md) give exact proposed rules and examples; they do not override this register.
+Where an ADR has an accepted technical core and an open business policy, both are identified. [Domain contracts](../archive/architecture/DOMAIN_CONTRACTS.md) give exact proposed rules and examples; they do not override this register.
 
 ### Approval register
 
@@ -270,7 +272,7 @@ The approved flow, implemented on the `phase-2-fixes` branch:
 - **Found and first stock:** a new batch with no supplier, at the price per unit that the owner confirms as paid. It is pre-filled with the latest recorded cost when one exists. The added value is not counted as profit.
 - **Safety:** a save is refused if the product's stock changed after the screen was opened, and a repeated request posts once. Each correction keeps the person, reason, numbers and values, with matching stock movements.
 
-Where `p05-2026-11-16-v1` proposed something different for this flow, such as a second approver or evidence references, this entry governs. This decision does not approve posting from stock counts, quarantine transfers, or opening lots for legacy stock that lacks a proven basis; the [legacy cutover gate](../operations/LEGACY_INVENTORY_CUTOVER.md) is unchanged.
+Where `p05-2026-11-16-v1` proposed something different for this flow, such as a second approver or evidence references, this entry governs. This decision does not approve posting from stock counts, quarantine transfers, or opening lots for legacy stock that lacks a proven basis; the [legacy cutover gate](../archive/operations/LEGACY_INVENTORY_CUTOVER.md) is unchanged.
 
 ## P-05 refund default decision · 2026-12-27
 
