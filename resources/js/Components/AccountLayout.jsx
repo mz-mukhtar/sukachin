@@ -94,7 +94,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                 <main id="main-content" className="mx-auto min-w-0 max-w-6xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:py-8">
                     <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7">
                         <h1 className="mb-5 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
-                        {!operation && status && <p role="status" className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t(status)}</p>}
+                        {!operation && status && <p role="status" className={'mb-5 rounded-lg p-3 text-sm ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50 text-emerald-900')}>{t(status)}</p>}
                         {page.props.reportUrl && <Link href={page.props.reportUrl} className="mb-3 inline-flex min-h-11 items-center underline">{t('retail.back_report')}</Link>}{operationError}{children}
                     </section>
                 </main>}
@@ -141,7 +141,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             {accountControls}
         </div>}</header>
         <main className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-5 py-10 sm:py-16`}><section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8"><h1 className="mb-6 break-words text-2xl font-semibold tracking-tight text-emerald-950">{t(title, titleValues)}</h1>
-            {!operation && status && <p role="status" className="mb-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t(status)}</p>}
+            {!operation && status && <p role="status" className={'mb-5 rounded-lg p-3 text-sm ' + (status.endsWith('not_sent') ? 'bg-amber-100 font-semibold text-amber-950' : 'bg-emerald-50 text-emerald-900')}>{t(status)}</p>}
             {operationError}
             {children}
         </section><Link href={accountRoutes.home} className="mt-6 inline-block text-sm text-emerald-800 underline">{t('authui.directory')}</Link></main>

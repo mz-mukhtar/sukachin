@@ -323,7 +323,7 @@
         "edit": "Seensa herregaa gulaali",
         "capacity_text": "Dandeettii hojjettootaa: {{used}} / {{limit}} (affeerraa eeggataa dabalatee)",
         "accept_invitation": "Affeerraa fudhadhu",
-        "invitation_accepted": "Affeerraan fudhatameera. Seenaa, imeelii keessan mirkaneessaa.",
+        "invitation_accepted": "Herregni keessan qophaa’eera. Seenaa.",
         "portal_intro": "Qindaa’inaa fi hojjettoota suuqii hayyamaman bulchuuf naanna’iinsa fayyadamaa.",
         "expired_notice": "Yeroon karooraa darbeera. Seensi dubbisuu hayyamame qofa hafe.",
         "pending_notice": "Herregni keessan qophaa’eera. Suuqichi hojiitti galchuu waltajjii eeggata.",
@@ -1163,7 +1163,10 @@
         "box_open": "Saanduqni maallaqaa isaanii ammayyuu banaadha: {{box}}.",
         "count_it": "Lakkaa’ii cufi",
         "send_to_new": "Liinkii gara teessoo kanaatti ergi",
-        "new_email_code": "Yeroo itti aanu yommuu seenan koodii gara teessoo haaraatti ergamu galchu."
+        "new_email_code": "Yeroo itti aanu yommuu seenan koodii gara teessoo haaraatti ergamu galchu.",
+        "email_not_sent": "Imeeliin afeerraa hin ergamne.",
+        "send_again": "Daqiiqaa muraasa eegaa, sana booda afeerraa irra deebiin ergaa. Ammas yoo hin ergamne teessoo mirkaneessaa.",
+        "saved_not_sent": "Olkaa’ameera, garuu imeeliin afeerraa hin ergamne. Irra deebiin erguuf maqaa isaanii banaa."
     },
     "log": {
         "title": "Eenyu maal godhe",

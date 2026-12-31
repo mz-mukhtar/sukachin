@@ -59,6 +59,46 @@ class StaffScreensTest extends TestCase
         $this->post('/shop/staff', ['name' => 'Bad', 'email' => 'bad@example.test', 'role' => 'cashier', 'switches' => ['owner_money' => 'on']])->assertSessionHasErrors('switches');
     }
 
+    /** The list and the person's page both read this. */
+    private function notSent(User $person): bool
+    {
+        $seen = [];
+        foreach (['/shop/staff', '/shop/staff/'.$person->id] as $page) {
+            $props = $this->get($page)->assertOk()->viewData('page')['props'];
+            $seen[] = $props['person']['not_sent'] ?? collect($props['staff']['data'])->firstWhere('id', $person->id)['not_sent'];
+        }
+        $this->assertSame($seen[0], $seen[1]);
+
+        return $seen[0];
+    }
+
+    public function test_the_owner_is_told_when_the_invitation_email_was_not_sent(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->loginAs($owner);
+        $resend = fn (User $person) => $this->post('/shop/staff/'.$person->id.'/invitation', ['action' => 'resend', 'current_password' => 'password']);
+
+        // Mail that only goes to the log reaches nobody.
+        config(['mail.default' => 'log']);
+        $this->post('/shop/staff', ['name' => 'Abel', 'email' => 'abel@example.test', 'role' => 'cashier'])->assertSessionHas('status', 'staff.saved_not_sent');
+        $abel = User::query()->where('email', 'abel@example.test')->sole();
+        $this->assertTrue($this->notSent($abel));
+
+        config(['mail.default' => 'array']);
+        $this->travel(61)->seconds();
+        $resend($abel)->assertSessionHas('status', 'adminui.saved');
+        $this->assertFalse($this->notSent($abel));
+
+        // Asked for again at once, nothing new goes out, and the earlier email still counts.
+        $resend($abel)->assertSessionHas('status', 'staff.saved_not_sent');
+        $this->assertFalse($this->notSent($abel));
+
+        config(['mail.default' => 'log']);
+        $this->patch('/shop/staff/'.$abel->id, ['name' => 'Abel', 'email' => 'abel.new@example.test', 'role' => 'cashier', 'is_active' => false, 'current_password' => 'password'])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'staff.saved_not_sent');
+        $this->assertTrue($this->notSent($abel));
+    }
+
     public function test_switches_give_and_take_away_on_the_server_and_are_recorded(): void
     {
         $owner = User::factory()->owner()->create();

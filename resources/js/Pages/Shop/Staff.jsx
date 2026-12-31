@@ -10,7 +10,8 @@ export default function Staff({ staff, capacity, createUrl }) {
     function summary(person) {
         if (person.role === 'owner') return t('staff.owner_all');
         if (!person.switches) return null;
-        const on = SWITCHES.filter(name => person.switches[name] !== 'off').map(name => t('staff.can_' + name));
+        const on = SWITCHES.filter(name => person.switches[name] !== 'off')
+            .map(name => t('staff.can_' + name) + (person.switches[name] === 'partly' ? ` (${t('staff.partly')})` : ''));
 
         return on.length ? on.join(', ') : t('staff.nothing');
     }
@@ -29,7 +30,8 @@ export default function Staff({ staff, capacity, createUrl }) {
                 <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-tint text-xl font-extrabold text-brand-dark">{[...person.name][0]}</span>
                 <span className="min-w-0 flex-1 wrap-anywhere"><span className="block text-lg font-bold">{person.name}</span>
                     <span className="block font-semibold">{t(`adminui.role_${person.role}`)}{status(person) && <span className="ml-2 rounded-full bg-amber-100 px-2 text-sm">{status(person)}</span>}</span>
-                    <span className="block text-sm text-muted">{summary(person)}</span></span>
+                    <span className="block text-sm text-muted">{summary(person)}</span>
+                    {person.not_sent && <span data-not-sent className="mt-1 block rounded-lg bg-amber-100 px-2 py-1 text-sm font-semibold">{t('staff.email_not_sent')}</span>}</span>
                 {person.url && <span aria-hidden="true" className="text-2xl text-muted">›</span>}</span>;
 
             return <li key={person.id}>{person.url ? <Link data-person={person.id} href={person.url}>{row}</Link> : row}</li>;

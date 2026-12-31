@@ -27,6 +27,7 @@ export default function Access({ person, editable, states, jobs, back, openBox, 
     return <AccountLayout title="staff.what_can" titleValues={{ name: person.name }}>
         <div className="space-y-5">
             {invited ? <section className="space-y-3 rounded-2xl bg-soft p-4"><p className="font-semibold">{t('staff.not_set_up')}</p>
+                {person.not_sent && <p role="alert" data-not-sent className="rounded-lg bg-amber-100 p-3"><span className="block font-bold">{t('staff.email_not_sent')}</span>{t('staff.send_again')}</p>}
                 {person.invitation === 'pending' ? <form onSubmit={submit} className="space-y-3"><Errors form={form} />
                     <Field name="email" label="authui.email" type="email" required value={form.data.email} onChange={event => form.setData('email', event.target.value)} />
                     {form.data.email !== person.email && <><Password form={form} /><button data-correct-email disabled={form.processing} className={quietClass + ' w-full bg-white'}>{t('staff.send_to_new')}</button></>}</form>

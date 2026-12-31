@@ -323,7 +323,7 @@
         "edit": "Edit account access",
         "capacity_text": "Staff capacity: {{used}} / {{limit}} (including pending invitations)",
         "accept_invitation": "Accept invitation",
-        "invitation_accepted": "Invitation accepted. Sign in and verify your email.",
+        "invitation_accepted": "Your account is ready. Sign in.",
         "portal_intro": "Use the navigation to manage your permitted shop settings and staff.",
         "expired_notice": "Your plan assignment has expired. Only approved read access remains.",
         "pending_notice": "Your account is ready. The shop is awaiting platform activation.",
@@ -1163,7 +1163,10 @@
         "box_open": "Their cash box is still open: {{box}}.",
         "count_it": "Count and close it",
         "send_to_new": "Send the link to this address",
-        "new_email_code": "Next time they sign in, they type a code we send to the new address."
+        "new_email_code": "Next time they sign in, they type a code we send to the new address.",
+        "email_not_sent": "The invitation email was not sent.",
+        "send_again": "Wait a few minutes, then tap Resend invitation. If it still fails, check the address.",
+        "saved_not_sent": "Saved, but the invitation email was not sent. Open their name to send it again."
     },
     "log": {
         "title": "Who did what",
