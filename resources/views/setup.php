@@ -22,7 +22,7 @@ $titles = ['gate' => 'Welcome to shop setup', 'database' => 'Connect your databa
 <?php foreach ($this->checks as $item => $passed) { ?><li class="<?= $passed ? 'pass' : 'alert' ?>"><strong><?= $passed ? 'Ready' : 'Action required' ?></strong> · <?= $escape($item) ?></li><?php } ?></ul></details>
 <?php if (in_array(false, $this->checks, true)) { ?><p>Check the domain’s PHP version, File Manager permissions and both copies of the public files. Ask your provider to enable ImageMagick with JPEG, PNG and WebP support and PHP process execution.</p><?php }
 } ?>
-<?php if ($stage === 'complete') { ?><p>The three reference plans and your administrator are ready. Sign in, request your verification code and open your inbox. Setup is now closed.</p><a class="action" href="/login">Sign in</a>
+<?php if ($stage === 'complete') { ?><p>The price plans and your administrator are ready. Sign in, request your verification code and open your inbox. Setup is now closed.</p><a class="action" href="/login">Sign in</a>
 <p>Keep preproduction restricted. Verify provider TLS, private media, real inbox delivery, drawer reconciliation and recovery before admitting shops.</p>
 <?php } elseif (! in_array(false, $this->checks, true)) { ?>
 <form method="post" action="/setup"><input type="hidden" name="csrf" value="<?= $escape($_SESSION['csrf']) ?>"><input type="hidden" name="revision" value="<?= (int) ($this->state['revision'] ?? 0) ?>">

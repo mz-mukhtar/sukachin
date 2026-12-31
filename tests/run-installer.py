@@ -138,20 +138,14 @@ def verify_account_messages(browser, origin, admin, mailbox):
 
     owner = "invited-owner@example.test"
     browser.run("document.querySelector('main a[href$=create]').click()")
-    visible("address")
-    browser.fill({"name": "የቡና ገበያ", "address": "Bole, Addis Ababa"})
-    browser.submit()
     visible("owner_email")
-    browser.fill({"owner_name": "Synthetic Owner", "owner_email": owner})
-    browser.submit()
-    visible("plan_id")
-    options = browser.run("return Array.from(document.querySelector('[name=plan_id]').options).filter(o=>o.value).map(o=>o.value)")
-    assert len(options) == 3
-    browser.fill({"plan_id": options[-1]})
-    browser.submit()
-    visible("current_password")
+    browser.fill({"name": "የቡና ገበያ", "owner_name": "Synthetic Owner", "phone": "0900000101", "owner_email": owner})
+    assert browser.run("return document.querySelectorAll('[data-plan]').length") == 2
+    browser.run("document.querySelectorAll('[data-plan]')[1].click()")
+    # Without the free month the shop waits for the site admin, who activates it below.
+    browser.run("document.querySelector('[name=free_month]').click()")
     browser.fill({"current_password": admin["password"]})
-    browser.submit()
+    browser.submit("main form:has([name=owner_email])")
     invitation = received(owner, "resetUrl")
     wait(lambda: browser.run(r"return /^\/platform\/shops\/\d+$/.test(location.pathname)"), "New shop detail")
     detail = browser.run("return location.pathname")
@@ -416,7 +410,7 @@ return require """ + repr(str(app / "vendor/laravel/framework/src/Illuminate/Fou
         assert not journal.exists() and not secret_file.exists()
         assert all((f.stat().st_mode & 0o077) == 0 for f in (app / ".env", app / ".shop-settings.json"))
         assert query("SELECT COUNT(*) FROM shop_fresh.users WHERE is_platform_admin=1") == "1"
-        assert query("SELECT COUNT(*) FROM shop_fresh.subscription_plans") == "3"
+        assert query("SELECT COUNT(*) FROM shop_fresh.subscription_plans") == "2"
         original = (app / ".env").read_bytes()
         status(origin + "/setup", 404)
         status(origin + "/setup", 404, "POST")
@@ -461,7 +455,7 @@ return require """ + repr(str(app / "vendor/laravel/framework/src/Illuminate/Fou
                     browser.visit(html.as_uri())
                     browser.screenshot(evidence / ("email-" + name + ".png"))
             print("PASS received owner invitation, owner verification and administrator recovery over authenticated TLS SMTP; new password reached platform overview", flush=True)
-        print("PASS", layout, "ZIP installation, requirements/gate, negative DB/SMTP checks, inbox, three plans, sole admin, key retention, closure and OTP login", flush=True)
+        print("PASS", layout, "ZIP installation, requirements/gate, negative DB/SMTP checks, inbox, price plans, sole admin, key retention, closure and OTP login", flush=True)
 
 
 if __name__ == "__main__":

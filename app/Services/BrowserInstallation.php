@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\SubscriptionPlan;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
@@ -337,8 +338,8 @@ final class BrowserInstallation
                 $user = FirstPlatformAdmin::create($admin['email'], $admin['name'], $admin['hash']);
                 DB::table('shop_installation')->where('id', $claim->id)->update(['admin_id' => $user->id]);
             }
-            if (DB::table('users')->where('id', DB::table('shop_installation')->value('admin_id'))->where('is_platform_admin', true)->count() !== 1 || DB::table('subscription_plans')->count() !== 3) {
-                throw new InstallationProblem('The initial admin or three reference plans could not be verified. Preserve the database for review.');
+            if (DB::table('users')->where('id', DB::table('shop_installation')->value('admin_id'))->where('is_platform_admin', true)->count() !== 1 || DB::table('subscription_plans')->count() !== count(SubscriptionPlan::TIERS)) {
+                throw new InstallationProblem('The initial admin or the price plans could not be verified. Preserve the database for review.');
             }
         });
         $settings = json_encode($this->state['config'], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
