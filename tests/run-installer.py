@@ -160,10 +160,7 @@ def verify_account_messages(browser, origin, admin, mailbox):
     wait(lambda: browser.run("return location.pathname==='/login'"), "Invitation accepted")
     browser.fill({"email": owner, "password": new_password})
     browser.submit()
-    visible("code")
-    browser.submit()
-    browser.fill({"code": received(owner, "code")})
-    browser.submit("main form:nth-of-type(2)")
+    # Accepting the invitation proved the address, so there is no code to type; the shop still waits.
     wait(lambda: browser.run("return location.pathname==='/account'"), "Pending owner account")
     request(browser.url + "/cookie", method="DELETE")
     browser.visit(origin + "/forgot-password")
