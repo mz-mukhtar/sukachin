@@ -9,14 +9,14 @@ function Steps({ steps, create, sell }) {
     const { t } = useTranslation();
     const done = [steps.shop, steps.product, false];
     const next = done.indexOf(false);
-    const rows = [['buy.step_shop', steps.page], ['buy.step_product', create], ['buy.step_sale', steps.product ? sell : null]];
+    const rows = [['buy.step_shop', steps.page, !steps.shop], ['buy.step_product', create, !steps.product], ['buy.step_sale', steps.product ? sell : null, !steps.product]];
 
     return <section data-steps className="space-y-2">
         <h2 className="text-xl font-extrabold">{t('buy.get_ready')}</h2>
-        <p className="text-muted">{t('buy.steps_done', { n: done.filter(Boolean).length })}</p>
-        <ol className="space-y-2">{rows.map(([key, url], index) => <li key={key} className={'flex items-center gap-3 rounded-2xl p-3 ' + (index === next ? 'bg-amber-100' : 'bg-soft')}>
+        <p>{t('buy.steps_done', { n: done.filter(Boolean).length })}</p>
+        <ol className="space-y-2">{rows.map(([key, url, help], index) => <li key={key} className={'flex items-center gap-3 rounded-2xl p-3 text-ink ' + (index === next ? 'bg-amber-100' : 'bg-soft')}>
             <span aria-hidden="true" className={'grid size-9 shrink-0 place-items-center rounded-full font-extrabold ' + (done[index] ? 'bg-brand text-white' : 'bg-white')}>{done[index] ? '✓' : index + 1}</span>
-            <span className="min-w-0 flex-1"><span className="block font-bold">{t(key)}</span><span className="block text-sm text-muted">{t(key + '_help')}</span></span>
+            <span className="min-w-0 flex-1"><span className="block font-bold">{t(key)}</span>{help && <span className="block text-sm text-muted">{t(key + '_help')}</span>}</span>
             {!done[index] && url && <Link className="inline-flex min-h-11 items-center font-bold underline" href={url}>{t('buy.do_it')}</Link>}
         </li>)}</ol>
     </section>;
