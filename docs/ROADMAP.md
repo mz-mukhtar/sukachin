@@ -32,18 +32,6 @@ The optional part of the product form has "Add property" (name and value pairs),
 
 Screens: `resources/js/Components/ProductDetails.jsx`, `resources/js/Pages/Shop/Products/Form.jsx`.
 
-## 5. The two "Today" buttons
-
-The owner's home page has both "Today" (opens reports) and "Today in short" (opens the evening summary). Keep one.
-
-Screen: `resources/js/Pages/Shop/Home.jsx`.
-
-## 6. The shop page's three text options
-
-Buyers see "Text shop" (a message is filled in), "Copy message" and "Text without a draft", next to "Call shop". Keep one way to text.
-
-Screen: `resources/js/Components/ShopContact.jsx`.
-
 ## Ideas for later
 
 - Warn when the same payment photo is uploaded twice.
@@ -57,27 +45,11 @@ Screen: `resources/js/Components/ShopContact.jsx`.
 - Expiry dates for food and medicine.
 - Selling on credit (dube).
 
-## Planned change: the name "Sukachin"
+## The name "Sukachin"
 
-The product may be renamed from **EthioNext Shop** to **Sukachin**. This is not final. **The source code has not been changed.** The GitHub repository is to be named `sukachin`.
+The product was renamed from **EthioNext Shop** to **Sukachin** in the source code. Internal names (saved browser keys, `config/ethionext.php`, `ETHIONEXT_*` variables, the release package folders) were kept on purpose: changing them loses data and gains nothing.
 
-Rename only what people see. Internal names (saved browser keys, config file, test variables) can stay; changing them risks data and gains nothing.
+Still to do on a real installation:
 
-| Where the old name is | What to change | What it could break |
-| --- | --- | --- |
-| `APP_NAME` in `.env`, default in `config/app.php`, installer default in `resources/views/setup.php` | The new name | The session cookie name and cache prefix come from `APP_NAME`: everyone is signed out once and request limits reset. Set `SESSION_COOKIE` and `CACHE_PREFIX` to the old values to avoid that. On a web-installer site, `.shop-settings.json` wins over `.env` |
-| `resources/js/app.jsx` (`VITE_APP_NAME` fallback) | New name, then rebuild | Page titles stay old until rebuilt |
-| `resources/js/lang/en.json`, `am.json`, `om.json`: `app.title`, `public.about_title`, `public.about_intro` | All three. Amharic `app.title` is spelled ኢትዮኔክስት ሾፕ, so searching for "EthioNext" misses it | A missed file shows the old name in one language |
-| Screens with the name typed in: `Pages/Welcome.jsx`, `Components/AccountLayout.jsx`, `Pages/Platform/Write.jsx` | New name | Browser tests look for "EthioNext Shop" in the title |
-| Emails: `resources/views/mail/` `admin-message`, `email-changed` (three languages) and `plan-ending` have it typed in; the others use `APP_NAME`. `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS` | New name and sender | A new sender domain needs SPF and DKIM set up, or mail goes to spam |
-| Installer page `resources/views/setup.php` | Heading and title | Nothing |
-| Home-screen app: `public/manifest.webmanifest`, fallback title in `public/messages-sw.js` | New name | Phones that already added it may keep the old name for a while |
-| Icons: `public/icons/icon-192.png`, `icon-512.png`, and the "E" mark in `Components/Storefront.jsx` | New art. `public/favicon.ico` is empty and should get one | Nothing |
-| Domain: `APP_URL`, `PUSH_SUBJECT` | The new address | **The biggest risk.** Printed QR stickers and shared links hold the old address: keep it redirecting, with the same paths. Sign-ins, the home-screen app, saved browser data and phone message subscriptions belong to the old address and are lost. Sales saved offline but not yet sent are lost: send them first |
-| Saved in browsers: `ethionext_locale`, `ethionext_calendar`, `ethionext-kept`, the `ethionext` database, `ethionext-owner`, the `ethionext-shell-v1` cache, `ethionext-queue`, `ethionext-send`, `ethionext:` events | **Keep them** | Renaming resets language and calendar, loses buyers' links to kept items and loses unsent offline sales |
-| Config: `config/ethionext.php` and every `config('ethionext.…')` | Keep | A half-done rename silently switches features off |
-| Demo data: two `@ethionext.et` addresses in `DemoShopSeeder.php` | `.test` addresses | Nothing |
-| Package: folder and file names in `docs/operations/build-cpanel-release.py`, used by `.github/workflows/phase-zero.yml` and the installer | Keep, or change all together | A new folder name breaks the host's domain path, cron line and `index.php` shim |
-| Docker: names in `deploy/docker/compose.yaml` | Optional | New names make new, empty volumes, so local data seems gone |
-| Tests: many assert "EthioNext Shop"; `ETHIONEXT_*` variables; the test database prefix in `tests/bootstrap.php` | Update the assertions, keep the variables | Tests fail until updated |
-| Documents, GitHub repository, git remote | New name | Old links stop working |
+- Set `APP_NAME` and `MAIL_FROM_NAME` to Sukachin in `.env` (or `.shop-settings.json`). The session cookie and cache prefix come from `APP_NAME`, so everyone is signed out once unless `SESSION_COOKIE` and `CACHE_PREFIX` keep the old values.
+- A new domain or sender address, if wanted. Printed QR stickers and shared links hold the old address, so keep it redirecting with the same paths. Set up SPF and DKIM for a new sender.

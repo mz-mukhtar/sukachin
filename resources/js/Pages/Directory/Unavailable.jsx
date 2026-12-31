@@ -1,11 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
-import { StoreHeader } from '../../Components/Storefront';
+import { Link } from '@inertiajs/react';
+import { Storefront } from '../../Components/Storefront';
+import { buttonClass, Icon } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 export default function Unavailable() {
     const { t } = useTranslation();
-    return <><Head title={t('directory.unavailable')} /><StoreHeader /><main id="catalog" className="mx-auto max-w-xl px-5 py-10">
-        <h1 className="text-2xl font-semibold">{t('directory.unavailable')}</h1>
-        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-emerald-900 underline">{t('home.shops')}</Link>
-    </main></>;
+
+    return <Storefront title={t('directory.unavailable')} main="catalog"><main id="catalog" className="mx-auto flex max-w-lg flex-1 flex-col items-center justify-center px-5 py-20 text-center">
+        <span className="grid size-16 place-items-center rounded-full bg-soft text-muted"><Icon name="search" size={28} /></span>
+        <h1 className="mt-5 text-3xl font-bold">{t('directory.unavailable')}</h1>
+        <Link href="/" className={buttonClass + ' mt-6'}>{t('home.shops')}</Link>
+    </main></Storefront>;
 }

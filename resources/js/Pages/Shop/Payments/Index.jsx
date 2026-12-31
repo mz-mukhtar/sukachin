@@ -2,25 +2,28 @@ import { shown } from '../../../dates';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { money } from '../../../Components/Retail';
-import { Card, List, Row } from '../../../Components/ui';
+import { Badge, Card, Empty, Etb, Icon, linkClass, List } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-export const chip = payment => payment.status === 'problem' ? ['pay.problem', 'bg-red-100 text-red-800']
-    : payment.status === 'arrived' ? ['pay.arrived', 'bg-tint text-brand-dark']
-        : payment.status === 'closed' ? ['pay.outcome_' + payment.outcome, 'bg-soft text-ink']
-            : payment.has_photo ? ['pay.to_check', 'bg-amber-100 text-ink'] : ['pay.no_photo', 'bg-amber-100 text-ink'];
+/** The word for where a payment stands, and its colour. */
+export const chip = payment => payment.status === 'problem' ? ['pay.problem', 'bad']
+    : payment.status === 'arrived' ? ['pay.arrived', 'good']
+        : payment.status === 'closed' ? ['pay.outcome_' + payment.outcome, 'plain']
+            : payment.has_photo ? ['pay.to_check', 'wait'] : ['pay.no_photo', 'wait'];
 
 export default function Index({ waiting, done }) {
     const { t } = useTranslation();
-    const rows = list => <Card className="py-1"><List>{list.map(payment => <li key={payment.id} data-payment={payment.number}><Link href={'/shop/payments/' + payment.id} className="block">
-        <Row title={money(payment.amount_minor) + ' ETB · ' + (payment.method === 'cash' ? t('pay.cash') : t('pay.' + payment.method))}
-            detail={<>{shown(payment.time)} · {payment.seller}<span className="block">{payment.items}</span></>}
-            end={<span className={'rounded-full px-3 py-1 text-sm ' + chip(payment)[1]}>{t(chip(payment)[0])}</span>} />
+    const icons = { cash: 'cash', telebirr: 'mobile', bank: 'bank' };
+    const rows = list => <Card flush className="px-4 sm:px-5"><List>{list.map(payment => <li key={payment.id} data-payment={payment.number}><Link href={'/shop/payments/' + payment.id} className="-mx-2 flex items-center gap-3 rounded-control px-2 py-3.5 hover:bg-page">
+        <span className="grid size-11 shrink-0 place-items-center rounded-tile bg-soft text-brand"><Icon name={icons[payment.method]} /></span>
+        <span className="min-w-0 flex-1 wrap-anywhere"><span className="flex flex-wrap items-baseline gap-x-2"><Etb className="text-2xl leading-none">{money(payment.amount_minor)}</Etb><span className="font-medium">{t('pay.' + payment.method)}</span></span>
+            <span className="mt-1 block text-sm text-muted">{payment.items}</span><span className="block text-sm text-muted">{shown(payment.time)}, {payment.seller}</span></span>
+        <Badge tone={chip(payment)[1]}>{t(chip(payment)[0])}</Badge><Icon name="next" size={18} className="text-muted max-sm:hidden" />
     </Link></li>)}</List></Card>;
 
-    return <AccountLayout title="pay.check_title"><div className="space-y-4">
-        {waiting.length ? rows(waiting) : <p role="status" className="py-4 text-center text-muted">{t('pay.nothing_to_check')}</p>}
-        {done.length > 0 && <><h2 className="text-lg font-extrabold">{t('pay.checked_before')}</h2>{rows(done)}</>}
-        <Link data-old-photos className="inline-flex min-h-11 items-center font-semibold underline" href="/shop/payments/old">{t('photos.title')}</Link>
+    return <AccountLayout title="pay.check_title"><div className="space-y-5">
+        {waiting.length ? rows(waiting) : <Empty icon="shield" role="status">{t('pay.nothing_to_check')}</Empty>}
+        {done.length > 0 && <section><h2 className="mb-3 text-xl font-bold">{t('pay.checked_before')}</h2>{rows(done)}</section>}
+        <Link data-old-photos className={linkClass} href="/shop/payments/old"><Icon name="calendar" size={19} />{t('photos.title')}</Link>
     </div></AccountLayout>;
 }

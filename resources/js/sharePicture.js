@@ -2,8 +2,8 @@
  * The picture that is shared: photo, name, price, shop, place, phone and the QR code of the product's address.
  * Drawn on the phone, so Amharic is shaped by the phone's own fonts.
  */
-const WIDTH = 1080, HEIGHT = 1350, EDGE = 56, QR = 320;
-const FONT = "Figtree, 'Noto Sans Ethiopic', sans-serif";
+const WIDTH = 1080, HEIGHT = 1350, EDGE = 56, QR = 300, PHOTO = 690;
+const FONT = "'Instrument Sans', 'Noto Sans Ethiopic', sans-serif";
 
 const load = src => new Promise((resolve, reject) => {
     const image = new Image();
@@ -28,7 +28,8 @@ async function photo(sources) {
 }
 
 /** Draws text in lines no wider than `width` and returns where the next line starts. */
-function write(context, text, x, y, { size, weight = 700, width, lines = 2, colour = '#10201A' }) {
+function write(context, text, x, y, { size, weight = 700, width, lines = 2, colour = '#101a15', narrow = false }) {
+    if ('fontStretch' in context) context.fontStretch = narrow ? 'condensed' : 'normal';
     context.font = `${weight} ${size}px ${FONT}`;
     context.fillStyle = colour;
     const rows = [''];
@@ -62,7 +63,7 @@ function write(context, text, x, y, { size, weight = 700, width, lines = 2, colo
 
 export default async function sharePicture({ name, price, shop, place, phone, pictures, qr }) {
     const words = [name, price, shop, place, phone].filter(Boolean).join(' ');
-    await Promise.all([600, 700, 800].map(weight => document.fonts.load(`${weight} 40px Figtree`, words))).catch(() => {});
+    await Promise.all([600, 700].map(weight => document.fonts.load(`${weight} 40px 'Instrument Sans'`, words))).catch(() => {});
     const image = await photo(pictures);
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH;
@@ -70,20 +71,36 @@ export default async function sharePicture({ name, price, shop, place, phone, pi
     const context = canvas.getContext('2d');
     context.fillStyle = '#fff';
     context.fillRect(0, 0, WIDTH, HEIGHT);
-    context.fillStyle = '#F3F6F4';
-    context.fillRect(0, 0, WIDTH, 700);
+    context.fillStyle = image ? '#f7f8f6' : '#0b2b21';
+    context.fillRect(0, 0, WIDTH, PHOTO);
     if (image) {
-        const scale = Math.min(WIDTH / image.naturalWidth, 700 / image.naturalHeight);
+        const scale = Math.min(WIDTH / image.naturalWidth, PHOTO / image.naturalHeight);
         const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-        context.drawImage(image, (WIDTH - width) / 2, (700 - height) / 2, width, height);
+        context.drawImage(image, (WIDTH - width) / 2, (PHOTO - height) / 2, width, height);
+    } else {
+        // No photo: the shop's mark, a gold diamond in a diamond, on deep green.
+        const diamond = (half, line) => {
+            context.beginPath();
+            context.moveTo(WIDTH / 2, PHOTO / 2 - half);
+            context.lineTo(WIDTH / 2 + half, PHOTO / 2);
+            context.lineTo(WIDTH / 2, PHOTO / 2 + half);
+            context.lineTo(WIDTH / 2 - half, PHOTO / 2);
+            context.closePath();
+            context.lineWidth = line;
+            context.strokeStyle = context.fillStyle = '#f8c02e';
+            if (line) context.stroke();
+            else context.fill();
+        };
+        diamond(170, 22);
+        diamond(56, 0);
     }
-    let y = write(context, name, EDGE, 720, { size: 60, weight: 800, width: WIDTH - 2 * EDGE, lines: 2 });
-    if (price) y = write(context, price, EDGE, y + 8, { size: 84, weight: 800, width: WIDTH - 2 * EDGE, lines: 1, colour: '#0B6B4A' });
+    let y = write(context, name, EDGE, PHOTO + 40, { size: 54, weight: 600, width: WIDTH - 2 * EDGE, lines: 2 });
+    if (price) y = write(context, price, EDGE, y - 4, { size: 112, width: WIDTH - 2 * EDGE, lines: 1, colour: '#101a15', narrow: true });
     const beside = WIDTH - 3 * EDGE - QR;
-    y = Math.max(y + 40, HEIGHT - QR - EDGE);
-    y = write(context, shop, EDGE, y - 10, { size: 44, width: beside });
-    if (place) y = write(context, place, EDGE, y + 6, { size: 36, weight: 600, width: beside, colour: '#4A5B53' });
-    if (phone) write(context, phone, EDGE, y + 10, { size: 48, weight: 800, width: beside, lines: 1 });
+    y = Math.max(y + 30, HEIGHT - QR - EDGE);
+    y = write(context, shop, EDGE, y - 6, { size: 44, width: beside });
+    if (place) y = write(context, place, EDGE, y + 4, { size: 34, weight: 500, width: beside, colour: '#5b6861' });
+    if (phone) write(context, phone, EDGE, y + 6, { size: 50, width: beside, lines: 1, narrow: true });
     context.drawImage(qr, WIDTH - EDGE - QR, HEIGHT - EDGE - QR, QR, QR);
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));

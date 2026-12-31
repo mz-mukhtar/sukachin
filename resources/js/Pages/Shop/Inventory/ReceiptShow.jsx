@@ -1,33 +1,41 @@
+import { trimQuantity } from '../../../quantity';
 import { day } from '../../../dates';
 import { group, unitName } from '../../../format';
 import { Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { buttonClass, quietClass } from '../../../Components/Catalog';
-import { InventoryErrors, InventoryTable, cell } from '../../../Components/Inventory';
+import { buttonClass, dialogClass, quietClass } from '../../../Components/Catalog';
+import { Badge, bigClass, Card, dangerClass, Icon, List, Notice } from '../../../Components/ui';
+import { InventoryErrors, InventoryTable, statusTone } from '../../../Components/Inventory';
 import { useTranslation } from '../../../hooks/useTranslation';
+
+/** Costs are kept to four places; the last two are shown only when they say something. */
+const cost = value => group(String(value).replace(/(\.\d\d)00$/, '$1'));
 
 export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, invalidSelection, stockUrl, operationKey }) {
     const { t } = useTranslation();
     const [cancelling, setCancelling] = useState(false);
     const dialog = useRef(null);
     const form = useForm({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true });
-    return <AccountLayout title="inventory.receipt" wide>
-        <div className="flex flex-wrap justify-between gap-4"><div><h2 className="text-lg font-semibold">#{receipt.id}{receipt.supplier && ` · ${receipt.supplier}`}</h2><p className="mt-2 text-sm text-stone-600">{receipt.reference || '—'} · {day(String(receipt.received_date).slice(0, 10))}</p></div><p className="rounded-lg bg-emerald-50 px-4 py-2 text-sm">{t(`inventory.${receipt.status}`)}</p></div>
-        <p className="my-4 whitespace-pre-wrap break-words text-sm">{receipt.notes}</p>
-        {invalidSelection && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-3">{t('inventory.replace_archived')}</p>}
-        <ul className="divide-y divide-stone-200 md:hidden">{receipt.lines.map((line,i) =>
-            <li key={i} className="py-3"><strong className="break-words">{line.name}</strong>
-                <p>{group(line.quantity)} {unitName(t, line.unit)} · {t(`inventory.${line.stock_status}`)}</p>
-                <p>{t('inventory.landed')} · {line.landed}</p></li>)}</ul>
-        <div className="hidden md:block"><InventoryTable headings={['catalogui.name', 'inventory.quantity', 'inventory.purchase', 'inventory.transport', 'inventory.labor', 'inventory.landed', 'inventory.unit_landed', 'inventory.status']}>
-            {receipt.lines.map((line, index) => <tr key={index}><td className={cell}>{line.name}</td><td className={cell}>{group(line.quantity)} {unitName(t, line.unit)}</td><td className={cell}>{line.purchase}</td><td className={cell}>{line.transport}</td><td className={cell}>{line.labor}</td><td className={cell}>{line.landed}</td><td className={cell}>{line.unit_landed}</td><td className={cell}>{t(`inventory.${line.stock_status}`)}</td></tr>)}
-        </InventoryTable></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className="rounded-xl bg-stone-50 p-4"><p className="text-sm text-stone-600">{t(`inventory.${component}`)}</p><p className="mt-2 break-all font-semibold">{group(receipt[component])} ETB</p></div>)}</div>
-        <p className="my-5 text-sm text-stone-600">{t('inventory.unit_cost_help')}</p><InventoryErrors errors={form.errors} />
-        <div className="flex flex-wrap gap-2">
-        {receipt.status === 'posted' && <Link href={stockUrl} className={buttonClass}>{t('owner.check_stock')}</Link>}
-        {editUrl && <Link href={editUrl} className={quietClass}>{t('inventory.edit_draft')}</Link>}
-        {cancelUrl && <button type="button" className={quietClass} onClick={() => { setCancelling(true); dialog.current.showModal(); }}>{t('inventory.cancel_draft')}</button>}
-        {postUrl && <button type="button" className={buttonClass} onClick={() => { setCancelling(false); dialog.current.showModal(); }}>{t('inventory.post')}</button>}</div>{cancelUrl && <dialog ref={dialog} aria-labelledby="post-title" className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl p-6 backdrop:bg-stone-900/40"><h2 id="post-title" className="text-xl font-semibold">{t(cancelling ? 'inventory.cancel_draft' : 'inventory.post')}</h2><p className="my-5">{t(cancelling ? 'inventory.cancel_confirm' : 'inventory.post_confirm')}</p><form onSubmit={event => { event.preventDefault(); form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(cancelling ? cancelUrl : postUrl, { onFinish: () => dialog.current?.close() }); }} className="flex flex-wrap gap-3"><button className={buttonClass} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'catalogui.confirm')}</button><button type="button" disabled={form.processing} className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></form></dialog>}
+    const open = stop => { setCancelling(stop); dialog.current.showModal(); };
+
+    return <AccountLayout title="inventory.receipt" back="/shop/receipts" wide>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-2xl font-bold">#{receipt.id}{receipt.supplier && `, ${receipt.supplier}`}</h2><p className="mt-1 text-muted">{receipt.reference && receipt.reference + ', '}{day(String(receipt.received_date).slice(0, 10))}</p>
+            {receipt.notes && <p className="mt-2 break-words whitespace-pre-wrap">{receipt.notes}</p>}</div><Badge tone={statusTone(receipt.status)} className="px-3.5! py-1! text-[0.9375rem]!">{t(`inventory.${receipt.status}`)}</Badge></div>
+        {invalidSelection && <Notice as="p" role="alert" className="mb-4">{t('inventory.replace_archived')}</Notice>}
+        <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className={'rounded-panel p-4 ' + (component === 'landed' ? 'bg-forest text-white' : 'bg-white shadow-card')}><dt className="text-[0.9375rem] opacity-75">{t(`inventory.${component}`)}</dt><dd className="num mt-1 text-2xl leading-tight">{cost(receipt[component])} <span className="etb">ETB</span></dd></div>)}</dl>
+        <Card flush className="px-4 md:hidden"><List>{receipt.lines.map((line, i) =>
+            <li key={i} className="flex items-start justify-between gap-3 py-3"><span className="min-w-0"><strong className="block font-semibold break-words">{line.name}</strong><span className="text-sm text-muted">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}, {t(`inventory.${line.stock_status}`)}</span></span>
+                <span className="text-right"><span className="block text-sm text-muted">{t('inventory.landed')}</span><span className="num text-lg">{cost(line.landed)}</span></span></li>)}</List></Card>
+        <InventoryTable className="hidden md:block" headings={['catalogui.name', 'inventory.quantity', 'inventory.purchase', 'inventory.transport', 'inventory.labor', 'inventory.landed', 'inventory.unit_landed', 'inventory.status']}>
+            {receipt.lines.map((line, index) => <tr key={index} className="tabular-nums"><td className="min-w-48 font-semibold">{line.name}</td><td className="whitespace-nowrap">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}</td><td className="text-muted">{cost(line.purchase)}</td><td className="text-muted">{cost(line.transport)}</td><td className="text-muted">{cost(line.labor)}</td><td className="font-semibold">{cost(line.landed)}</td><td>{cost(line.unit_landed)}</td><td><Badge tone={line.stock_status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${line.stock_status}`)}</Badge></td></tr>)}
+        </InventoryTable>
+        <p className="my-4 max-w-3xl text-[0.9375rem] text-muted">{t('inventory.unit_cost_help')}</p><InventoryErrors errors={form.errors} />
+        <div className="grid gap-2.5 sm:flex sm:flex-wrap">
+            {postUrl && <button type="button" className={buttonClass + ' min-h-13 sm:px-7'} onClick={() => open(false)}>{t('inventory.post')}</button>}
+            {receipt.status === 'posted' && <Link href={stockUrl} className={buttonClass}>{t('owner.check_stock')}</Link>}
+            {editUrl && <Link href={editUrl} className={quietClass}><Icon name="edit" size={18} />{t('inventory.edit_draft')}</Link>}
+            {cancelUrl && <button type="button" className={dangerClass} onClick={() => open(true)}>{t('inventory.cancel_draft')}</button>}</div>
+        {cancelUrl && <dialog ref={dialog} aria-labelledby="post-title" className={dialogClass}><h2 id="post-title" className="text-2xl font-bold">{t(cancelling ? 'inventory.cancel_draft' : 'inventory.post')}</h2><p className="my-4 text-muted">{t(cancelling ? 'inventory.cancel_confirm' : 'inventory.post_confirm')}</p><form onSubmit={event => { event.preventDefault(); form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(cancelling ? cancelUrl : postUrl, { onFinish: () => dialog.current?.close() }); }} className="grid gap-2.5"><button className={buttonClass + bigClass} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'catalogui.confirm')}</button><button type="button" disabled={form.processing} className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></form></dialog>}
     </AccountLayout>;
 }

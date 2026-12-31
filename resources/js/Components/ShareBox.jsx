@@ -1,7 +1,7 @@
 import { QRCodeCanvas } from 'qrcode.react';
 import { useEffect, useRef, useState } from 'react';
 import Switch from './Switch';
-import { buttonClass, quietClass } from './ui';
+import { buttonClass, Icon, Notice, quietClass } from './ui';
 import { group, unitName } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import sharePicture from '../sharePicture';
@@ -34,7 +34,7 @@ const copy = text => (navigator.clipboard?.writeText ? navigator.clipboard.write
  * The one "Share" button, the same for staff and buyers. It is given only what the public product page shows.
  * The picture is made before anyone taps, so the share menu opens at once.
  */
-export default function ShareBox({ shop, product, sharing, described = false, preview = false }) {
+export default function ShareBox({ shop, product, sharing, described = false, preview = false, quiet = false }) {
     const { t } = useTranslation();
     const [priceOn, setPriceOn] = useState(true);
     const [made, setMade] = useState({ key: null, picture: null });
@@ -88,18 +88,22 @@ export default function ShareBox({ shop, product, sharing, described = false, pr
         setNote('share.saved');
     }
 
-    return <section id="share" data-share className="scroll-mt-4 space-y-2">
+    const look = (quiet ? quietClass + ' min-h-12' : buttonClass + ' min-h-14 text-lg') + ' flex-1';
+
+    return <section id="share" data-share className="scroll-mt-24 space-y-3">
         <QRCodeCanvas ref={qr} value={sharing.link} size={640} level="M" marginSize={2} className="hidden!" />
-        {inside ? <button type="button" data-copy-link className={buttonClass + ' min-h-15 w-full text-xl'} onClick={copyLink}>{t('share.copy_link')}</button>
-            : <button type="button" data-share-button className={buttonClass + ' min-h-15 w-full text-xl'} disabled={made.key !== key} onClick={share}>
-                {t(made.key === key ? 'share.button' : 'share.preparing')}</button>}
-        {picture !== false && <button type="button" data-save-picture className={quietClass + ' w-full'} disabled={!picture} onClick={save}>{t('share.save')}</button>}
-        {note && <p role="status" data-share-note className="rounded-2xl bg-soft p-3 font-semibold">{t(note)}</p>}
-        {shown && <p className="rounded-2xl border border-line p-3 text-sm break-all whitespace-pre-line select-all">{shown}</p>}
-        {held && <p role="status" className="font-semibold">{t('share.hold_picture')}</p>}
         {/* The space is kept while the picture is drawn, so nothing below jumps when it appears. */}
-        {(preview || held) && picture !== false && <div className="mx-auto aspect-[4/5] w-full max-w-72 overflow-hidden rounded-2xl border border-line bg-soft">
+        {(preview || held) && picture !== false && <div className="mx-auto aspect-[4/5] w-full max-w-80 overflow-hidden rounded-panel border border-line bg-soft">
             {picture && <img data-share-picture src={picture.url} alt={t('share.picture_of', { name: product.name })} className="size-full" />}</div>}
         {preview && <Switch name="share_price" label={t('share.price')} checked={priceOn} onChange={setPriceOn} />}
+        <div className="flex flex-wrap gap-2">
+            {inside ? <button type="button" data-copy-link className={look} onClick={copyLink}><Icon name="copy" size={20} />{t('share.copy_link')}</button>
+                : <button type="button" data-share-button className={look} disabled={made.key !== key} onClick={share}><Icon name="share" size={20} />
+                    {t(made.key === key ? 'share.button' : 'share.preparing')}</button>}
+            {picture !== false && <button type="button" data-save-picture className={quietClass + ' flex-1 min-h-12'} disabled={!picture} onClick={save}><Icon name="save" size={20} />{t('share.save')}</button>}
+        </div>
+        {note && <Notice as="p" tone="good" role="status" data-share-note className="font-medium">{t(note)}</Notice>}
+        {shown && <p className="rounded-tile bg-white shadow-card p-3 text-sm break-all whitespace-pre-line select-all">{shown}</p>}
+        {held && <p role="status" className="font-medium">{t('share.hold_picture')}</p>}
     </section>;
 }

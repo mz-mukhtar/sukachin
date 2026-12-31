@@ -84,7 +84,7 @@ def main():
         while http == cdp:
             cdp = free_port()
         env = os.environ | {
-            "APP_NAME": "EthioNext Shop", "APP_ENV": "local", "APP_DEBUG": "false",
+            "APP_NAME": "Sukachin", "APP_ENV": "local", "APP_DEBUG": "false",
             "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             "APP_URL": f"http://127.0.0.1:{http}", "DB_CONNECTION": "sqlite",
             "DB_DATABASE": str(root / "browser.sqlite"), "DB_URL": "",

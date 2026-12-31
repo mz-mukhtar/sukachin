@@ -2,7 +2,7 @@
 self.addEventListener('push', event => {
     let message = {};
     try { message = event.data?.json() ?? {}; } catch { message = {}; }
-    event.waitUntil(self.registration.showNotification(message.title || 'EthioNext Shop', { body: message.body || '', icon: '/icons/icon-192.png', data: { url: message.url || '/shop' } }));
+    event.waitUntil(self.registration.showNotification(message.title || 'Sukachin', { body: message.body || '', icon: '/icons/icon-192.png', data: { url: message.url || '/shop' } }));
 });
 
 self.addEventListener('notificationclick', event => {

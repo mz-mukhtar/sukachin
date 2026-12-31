@@ -4,8 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#0b6b4a">
+    <meta name="theme-color" content="#f7f8f6">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
 
     <title inertia>{{ $preview['title'] ?? config('app.name', 'Laravel') }}</title>
@@ -27,7 +29,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
     @inertiaHead
 </head>
-<body class="min-h-screen bg-[#f7f8fa] text-[#1b1b18] antialiased">
+<body class="min-h-screen antialiased">
     @inertia
 </body>
 </html>

@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
 import Switch from '../../Components/Switch';
-import { buttonClass, inputClass, quietClass } from '../../Components/ui';
+import { bigClass, buttonClass, Card, Icon, inputClass, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 const USUAL = { from: '08:00', to: '20:00' };
@@ -25,31 +25,36 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
         form.transform(data => (hasHours ? data : { ...data, open_times: undefined }));
         form.patch(action, { preserveScroll: true });
     }
-    const field = (name, label, props = {}) => <label className="block font-bold">{t(label)}
-        <input name={name} className={inputClass + ' mt-1 font-normal'} value={form.data[name]} onChange={event => form.setData(name, event.target.value)} {...props} />
-        {form.errors[name] && <span role="alert" className="text-sm font-normal text-red-700">{t('adminui.invalid_input')}</span>}</label>;
+    const field = (name, label, props = {}) => <label className="block text-[0.9375rem] font-semibold">{t(label)}
+        <input name={name} className={inputClass + ' mt-1.5 font-normal'} value={form.data[name]} onChange={event => form.setData(name, event.target.value)} {...props} />
+        {form.errors[name] && <span role="alert" className="mt-1.5 block text-sm font-medium text-berbere">{t('adminui.invalid_input')}</span>}</label>;
 
-    return <AccountLayout title="buy.shop_page">
-        <form onSubmit={submit} className="space-y-4">
-            {Object.keys(form.errors).length > 0 && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{t('adminui.invalid_input')}</p>}
-            {canPublish && <><Switch name="show" label={t('buy.show_shop')} checked={form.data.is_public_in_directory} onChange={on => form.setData('is_public_in_directory', on)} />
-                <p className="-mt-3 text-sm text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></>}
-            {field('name', 'adminui.shop_name', { maxLength: 150, required: true })}
-            {field('phone', 'adminui.phone', { type: 'tel', maxLength: 40 })}
-            {canPublish && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="confirm_public_contact" checked={form.data.confirm_public_contact} onChange={event => form.setData('confirm_public_contact', event.target.checked)} />{t('buy.buyers_call')}</label>}
-            {field('address', 'buy.where', { maxLength: 500 })}
-            <fieldset><legend className="text-lg font-extrabold">{t('buy.when_open')}</legend>
-                <button type="button" data-same className={quietClass + ' mt-1'} onClick={same}>{t('buy.same_every_day')}</button>
-                {!hasHours && shop.working_hours && <p className="mt-2 text-sm text-muted">{t('buy.old_hours')} {Object.entries(shop.working_hours).filter(([, value]) => value).map(([day, value]) => day + ' ' + value).join(', ')}</p>}
-                <ul className="mt-2 divide-y divide-line">{days.map(day => { const hours = form.data.open_times[day]; return <li key={day} data-day={day} className="py-2">
-                    <Switch name={'open_' + day} label={<span>{t('adminui.' + day)}<span className="ml-2 text-sm font-normal text-muted">{hasHours ? (hours ? hours.from + ' – ' + hours.to : t('buy.closed_day')) : ''}</span></span>}
-                        checked={hasHours && !!hours} onChange={on => setDay(day, on ? { ...USUAL } : null)} />
-                    {hasHours && hours && <div className="flex gap-2">{['from', 'to'].map(end => <label key={end} className="flex-1 text-sm">{t('buy.' + end)}
-                        <input type="time" name={`${day}_${end}`} className={inputClass} required value={hours[end]} onChange={event => setDay(day, { ...hours, [end]: event.target.value })} /></label>)}</div>}
-                </li>; })}</ul>
-            </fieldset>
-            <button data-save disabled={form.processing} className={buttonClass + ' min-h-15 w-full text-xl'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
-            {publicUrl && <Link className={quietClass + ' w-full'} href={publicUrl}>{t('buy.see_as_buyer')}</Link>}
+    return <AccountLayout title="buy.shop_page" wide actions={publicUrl && <Link className={quietClass} href={publicUrl}><Icon name="store" size={19} />{t('buy.see_as_buyer')}</Link>}>
+        <form onSubmit={submit}>
+            {Object.keys(form.errors).length > 0 && <Notice as="p" tone="bad" role="alert" className="mb-5">{t('adminui.invalid_input')}</Notice>}
+            <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+                <div className="space-y-5">
+                    {canPublish && <Card className={form.data.is_public_in_directory ? 'bg-tint!' : ''}><Switch name="show" label={<span className="text-lg">{t('buy.show_shop')}</span>} checked={form.data.is_public_in_directory} onChange={on => form.setData('is_public_in_directory', on)} />
+                        <p className="-mt-1 text-[0.9375rem] text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></Card>}
+                    <Card className="space-y-5">
+                        {field('name', 'adminui.shop_name', { maxLength: 150, required: true })}
+                        {field('phone', 'adminui.phone', { type: 'tel', maxLength: 40 })}
+                        {canPublish && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="confirm_public_contact" checked={form.data.confirm_public_contact} onChange={event => form.setData('confirm_public_contact', event.target.checked)} />{t('buy.buyers_call')}</label>}
+                        {field('address', 'buy.where', { maxLength: 500 })}
+                    </Card>
+                </div>
+                <Card as="fieldset"><legend className="sr-only">{t('buy.when_open')}</legend>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{t('buy.when_open')}</h2><button type="button" data-same className={quietClass} onClick={same}>{t('buy.same_every_day')}</button></div>
+                    {!hasHours && shop.working_hours && <p className="mt-2 text-[0.9375rem] text-muted">{t('buy.old_hours')} {Object.entries(shop.working_hours).filter(([, value]) => value).map(([day, value]) => day + ' ' + value).join(', ')}</p>}
+                    <ul className="mt-2 divide-y divide-line">{days.map(day => { const hours = form.data.open_times[day]; return <li key={day} data-day={day}>
+                        <Switch name={'open_' + day} label={<span>{t('adminui.' + day)}<span className="ml-2.5 text-[0.9375rem] font-normal text-muted">{hasHours ? (hours ? hours.from + ' – ' + hours.to : t('buy.closed_day')) : ''}</span></span>}
+                            checked={hasHours && !!hours} onChange={on => setDay(day, on ? { ...USUAL } : null)} />
+                        {hasHours && hours && <div className="flex gap-2.5 pb-3.5">{['from', 'to'].map(end => <label key={end} className="flex-1 text-sm text-muted">{t('buy.' + end)}
+                            <input type="time" name={`${day}_${end}`} className={inputClass + ' mt-1'} required value={hours[end]} onChange={event => setDay(day, { ...hours, [end]: event.target.value })} /></label>)}</div>}
+                    </li>; })}</ul>
+                </Card>
+            </div>
+            <button data-save disabled={form.processing} className={buttonClass + bigClass + ' mt-5 lg:w-auto lg:min-w-64'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
         </form>
     </AccountLayout>;
 }

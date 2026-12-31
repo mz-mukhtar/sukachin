@@ -38,7 +38,7 @@ RUNTIME_PATHS = (
     "public/robots.txt",
     "resources/views",
     "resources/fonts/noto-sans-ethiopic-OFL.txt",
-    "resources/fonts/figtree-OFL.txt",
+    "resources/fonts/instrument-sans-OFL.txt",
     "routes",
 )
 

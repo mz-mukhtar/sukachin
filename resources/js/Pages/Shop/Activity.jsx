@@ -1,12 +1,14 @@
 import { shown } from '../../dates';
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../Components/AccountLayout';
-import { quietClass } from '../../Components/ui';
+import { Card, chipLink, Empty, quietClass, Row } from '../../Components/ui';
 import { group } from '../../format';
 import { useTranslation } from '../../hooks/useTranslation';
 
 const money = minor => group((Math.abs(minor) / 100).toFixed(2).replace(/\.00$/, ''));
 const price = minor => (minor === undefined ? '' : money(minor));
+
+const icons = { sold: 'sell', sale: 'sell', pay: 'shield', stock: 'layers', price: 'tag', product: 'box', box: 'cash', cash: 'cash', refund: 'undo', return: 'undo', expense: 'bill', owner: 'out', staff: 'people', shop: 'store', tax: 'settings' };
 
 /** One line: what was done, in plain words. */
 function what(t, row) {
@@ -34,23 +36,18 @@ function extra(t, row) {
 export default function Activity({ rows, next, people, person, me }) {
     const { t } = useTranslation();
     const chip = (id, label) => <Link key={id ?? 'all'} href={id ? '/shop/activity?person=' + id : '/shop/activity'} data-person={id ?? 'all'} aria-current={person === id ? 'true' : undefined}
-        className={'flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold ' + (person === id ? 'bg-ink text-white' : 'bg-soft text-ink')}>{label}</Link>;
+        className={chipLink(person === id)}>{label}</Link>;
     const older = next && '/shop/activity?' + new URLSearchParams({ ...(person ? { person } : {}), at: next[0], key: next[1] });
 
-    return <AccountLayout title="log.title">
-        <nav aria-label={t('log.who')} className="flex gap-2 overflow-x-auto pb-2">{chip(null, t('log.everyone'))}{chip(me, t('log.you'))}{people.filter(item => item.id !== me).map(item => chip(item.id, item.name))}</nav>
-        {!rows.length && <p className="py-4 text-muted">{t('log.nothing')}</p>}
-        <ul data-log className="divide-y divide-line">{rows.map(row => {
-            const body = <span className="flex items-start gap-3 py-2">
-                <span className="min-w-0 flex-1 wrap-anywhere"><span className="block font-bold">{what(t, row)}</span>
-                    <span className="block text-[15px] text-muted">{row.actor === me ? t('log.you') : row.by}, {shown(row.time)}</span>
-                    {extra(t, row) && <span className="block text-[15px] text-muted">{extra(t, row)}</span>}</span>
-                {row.amount_minor !== null && <strong className="shrink-0 whitespace-nowrap text-lg">{row.amount_minor < 0 ? '−' : ''}{money(row.amount_minor)}</strong>}
-            </span>;
+    return <AccountLayout title="log.title" intro={t('log.cannot_change')}>
+        <nav aria-label={t('log.who')} className="rail mb-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">{chip(null, t('log.everyone'))}{chip(me, t('log.you'))}{people.filter(item => item.id !== me).map(item => chip(item.id, item.name))}</nav>
+        {!rows.length && <Empty icon="list">{t('log.nothing')}</Empty>}
+        {rows.length > 0 && <Card flush className="px-4 sm:px-5"><ul data-log className="divide-y divide-line">{rows.map(row => {
+            const body = <Row icon={icons[row.what.split('_')[0]] ?? 'list'} title={what(t, row)} end={row.amount_minor !== null ? (row.amount_minor < 0 ? '−' : '') + money(row.amount_minor) : null} go={!!row.url}
+                detail={<>{row.actor === me ? t('log.you') : row.by}, {shown(row.time)}{extra(t, row) && <span className="block">{extra(t, row)}</span>}</>} />;
 
-            return <li key={row.key} data-what={row.what}>{row.url ? <Link href={row.url}>{body}</Link> : body}</li>;
-        })}</ul>
-        {older && <Link data-older className={quietClass + ' mt-3 w-full'} href={older}>{t('log.older')}</Link>}
-        <p className="mt-4 text-sm text-muted">{t('log.cannot_change')}</p>
+            return <li key={row.key} data-what={row.what}>{row.url ? <Link href={row.url} className="-mx-2 block rounded-control px-2 hover:bg-page">{body}</Link> : body}</li>;
+        })}</ul></Card>}
+        {older && <Link data-older className={quietClass + ' mt-4 w-full'} href={older}>{t('log.older')}</Link>}
     </AccountLayout>;
 }

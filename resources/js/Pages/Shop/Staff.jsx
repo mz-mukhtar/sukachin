@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import AccountLayout from '../../Components/AccountLayout';
 import { SWITCHES } from '../../Components/Rights';
-import { buttonClass } from '../../Components/ui';
+import { Badge, buttonClass, Card, Cloth, Icon, Notice, Pages } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 /** Everyone in the shop, what their job is, and in a few words what they can do. */
@@ -23,21 +23,18 @@ export default function Staff({ staff, capacity, createUrl }) {
         return person.is_active ? null : t('adminui.disabled');
     }
 
-    return <AccountLayout title="adminui.staff">
-        {capacity && <p className="text-sm text-muted">{t('adminui.capacity_text', { used: capacity.used, limit: capacity.limit })}</p>}
-        <ul className="my-3 divide-y divide-line">{staff.data.map(person => {
-            const row = <span className="flex items-center gap-3 py-3">
-                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-tint text-xl font-extrabold text-brand-dark">{[...person.name][0]}</span>
-                <span className="min-w-0 flex-1 wrap-anywhere"><span className="block text-lg font-bold">{person.name}</span>
-                    <span className="block font-semibold">{t(`adminui.role_${person.role}`)}{status(person) && <span className="ml-2 rounded-full bg-amber-100 px-2 text-sm">{status(person)}</span>}</span>
-                    <span className="block text-sm text-muted">{summary(person)}</span>
-                    {person.not_sent && <span data-not-sent className="mt-1 block rounded-lg bg-amber-100 px-2 py-1 text-sm font-semibold">{t('staff.email_not_sent')}</span>}</span>
-                {person.url && <span aria-hidden="true" className="text-2xl text-muted">›</span>}</span>;
+    return <AccountLayout title="adminui.staff" intro={t('staff.own_account')} actions={createUrl && <Link data-add-person className={buttonClass} href={createUrl}><Icon name="plus" size={20} />{t('staff.add')}</Link>}>
+        <Card flush className="px-4 sm:px-5"><ul className="divide-y divide-line">{staff.data.map(person => {
+            const row = <span className="flex items-start gap-4 py-4">
+                <span aria-hidden="true" className="block size-13 shrink-0 overflow-hidden rounded-full"><Cloth name={person.name} /></span>
+                <span className="min-w-0 flex-1 wrap-anywhere"><span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span className="text-lg leading-snug font-semibold">{person.name}</span><Badge tone={person.role === 'owner' ? 'dark' : 'good'}>{t(`adminui.role_${person.role}`)}</Badge>{status(person) && <Badge tone="wait">{status(person)}</Badge>}</span>
+                    <span className="mt-1 line-clamp-2 text-[0.9375rem] text-muted">{summary(person)}</span>
+                    {person.not_sent && <Notice as="span" data-not-sent className="mt-2 py-2! font-medium">{t('staff.email_not_sent')}</Notice>}</span>
+                {person.url && <Icon name="next" size={20} className="mt-3.5 text-muted" />}</span>;
 
-            return <li key={person.id}>{person.url ? <Link data-person={person.id} href={person.url}>{row}</Link> : row}</li>;
-        })}</ul>
-        <p className="mb-4 text-sm text-muted">{t('staff.own_account')}</p>
-        {createUrl && <Link data-add-person className={buttonClass + ' min-h-15 w-full text-xl'} href={createUrl}>{t('staff.add')}</Link>}
-        <nav className="mt-5 flex justify-between text-sm">{staff.prev_page_url && <Link href={staff.prev_page_url}>{t('home.previous')}</Link>}{staff.next_page_url && <Link href={staff.next_page_url}>{t('home.next')}</Link>}</nav>
+            return <li key={person.id}>{person.url ? <Link data-person={person.id} href={person.url} className="-mx-2 block rounded-control px-2 hover:bg-page">{row}</Link> : row}</li>;
+        })}</ul></Card>
+        {capacity && <p className="mt-3 text-[0.9375rem] text-muted">{t('adminui.capacity_text', { used: capacity.used, limit: capacity.limit })}</p>}
+        <Pages page={staff} t={t} />
     </AccountLayout>;
 }

@@ -36,7 +36,7 @@ On ImageMagick 6, set `CATALOG_IMAGE_BINARY=/usr/bin/convert`.
 - Every new screen word goes into `en.json`, `am.json` and `om.json`.
 - Stored dates stay Gregorian UTC. The Ethiopian calendar is for display.
 - Do not edit a migration that has run anywhere. Add a new one.
-- Do not rename the product in the source yet (see the roadmap).
+- The product is called Sukachin. Keep the internal `ethionext` names (saved browser keys, config file, test variables); renaming them loses data (see the roadmap).
 
 ## Branch and commit
 

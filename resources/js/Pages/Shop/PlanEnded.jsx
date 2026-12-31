@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import AccountLayout, { PlanEndedSteps } from '../../Components/AccountLayout';
-import { quietClass } from '../../Components/ui';
+import { Card, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 export default function PlanEnded() {
@@ -8,9 +8,9 @@ export default function PlanEnded() {
     const { planEnded } = usePage().props;
 
     return <AccountLayout title="buy.plan_ended">
-        <div data-plan-ended-screen className="space-y-3">
+        <Card data-plan-ended-screen className="space-y-4 text-lg">
             <PlanEndedSteps />
             {planEnded?.owner && <Link className={quietClass + ' w-full'} href="/shop">{t('owner.home')}</Link>}
-        </div>
+        </Card>
     </AccountLayout>;
 }

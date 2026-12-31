@@ -3,174 +3,157 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/*
+ * Quiet at first, with the weight in the details: near-white rooms, ink, one deep green, a lot of air.
+ *
+ * - `forest` is for one heavy thing on a screen (`.deep`). Look closely and tibeb is woven into it, green on green.
+ * - `brand` is the ordinary main button. `sun` is only for taking money: a yellow button moves a sale forward.
+ * - `berbere` is only for trouble: missing money, nothing left, stopping something.
+ * - Panels lie on the page with `shadow-card`, not in boxes. No strips, no coloured tiles, nothing tilted.
+ */
 @theme {
-    --font-sans: 'Figtree', 'Noto Sans Ethiopic', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Instrument Sans', 'Noto Sans Ethiopic', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-brand: #0b6b4a;
-    --color-brand-dark: #07533a;
-    --color-sun: #ffc93c;
-    --color-ink: #10201a;
-    --color-muted: #4a5b53;
-    --color-page: #f3f6f4;
-    --color-soft: #edf2ef;
-    --color-tint: #e3f1ea;
-    --color-line: #e0e7e3;
-    /* The screens not yet redrawn use the emerald scale, so it carries the brand greens. */
-    --color-emerald-50: #eef6f2;
-    --color-emerald-100: #e3f1ea;
-    --color-emerald-700: #12875d;
-    --color-emerald-800: #07533a;
-    --color-emerald-900: #0b6b4a;
-    --color-emerald-950: #10201a;
+    --color-forest: #0b2b21;
+    --color-forest-soft: #17402f;
+    --color-brand: #10402f;
+    --color-brand-dark: #0a2e22;
+    --color-sun: #f8c02e;
+    --color-sun-dark: #efb31a;
+    --color-sun-soft: #faf3df;
+    --color-berbere: #a12c19;
+    --color-berbere-soft: #faeeea;
+    --color-indigo: #2f3e8f;
+    --color-indigo-soft: #e3e7f7;
+    --color-ink: #101a15;
+    --color-muted: #5b6861;
+    --color-page: #f7f8f6;
+    --color-soft: #eef0ed;
+    --color-tint: #e8efea;
+    --color-line: #e7eae6;
+    --color-edge: #8a968f;
+    --font-weight-semibold: 560;
+    --font-weight-bold: 620;
+    --radius-control: 0.75rem;
+    --radius-panel: 1.25rem;
+    --radius-tile: 0.875rem;
+    /* A sheet lying on the page: a hair of an edge, a near shadow and a far one. */
+    --shadow-card: 0 0 0 1px rgb(16 26 21 / 0.075), 0 1px 2px rgb(16 26 21 / 0.04), 0 12px 28px -18px rgb(16 26 21 / 0.14);
+    /* A button with an edge that catches the light. */
+    --shadow-press: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(16 26 21 / 0.22);
+    --shadow-sun: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 1px 2px rgb(110 75 0 / 0.22);
 }
 
 @font-face {
-    font-family: 'Figtree';
-    src: url('../fonts/figtree-latin-ext.woff2') format('woff2');
-    font-weight: 400 800;
+    font-family: 'Instrument Sans';
+    src: url('../fonts/instrument-sans-latin-ext.woff2') format('woff2');
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
     font-display: swap;
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-    font-family: 'Figtree';
-    src: url('../fonts/figtree-latin.woff2') format('woff2');
-    font-weight: 400 800;
+    font-family: 'Instrument Sans';
+    src: url('../fonts/instrument-sans-latin.woff2') format('woff2');
+    font-weight: 400 700;
+    font-stretch: 75% 100%;
     font-display: swap;
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* ethiopic */
 @font-face {
-  font-family: 'Noto Sans Ethiopic';
-  font-style: normal;
-  font-weight: 400 700;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url('../fonts/noto-sans-ethiopic.woff2') format('woff2');
-  unicode-range: U+030E, U+1200-1399, U+2D80-2DDE, U+AB01-AB2E, U+1E7E0-1E7E6, U+1E7E8-1E7EB, U+1E7ED-1E7EE, U+1E7F0-1E7FE;
+    font-family: 'Noto Sans Ethiopic';
+    font-style: normal;
+    font-weight: 400 700;
+    font-stretch: 100%;
+    font-display: swap;
+    src: url('../fonts/noto-sans-ethiopic.woff2') format('woff2');
+    unicode-range: U+030E, U+1200-1399, U+2D80-2DDE, U+AB01-AB2E, U+1E7E0-1E7E6, U+1E7E8-1E7EB, U+1E7ED-1E7EE, U+1E7F0-1E7FE;
 }
 
-@layer components {
-    .market-page { @apply min-h-screen bg-[#f3f6f4] text-[#10201a] wrap-anywhere; }
-    .market-wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-7 lg:px-10; }
-    .market-header { @apply border-b border-[#e0e7e3] bg-white; }
-    .market-mark { @apply grid size-8 place-items-center rounded-lg bg-[#0b6b4a] text-xl font-semibold text-white; }
-    .market-title { @apply text-3xl leading-tight font-semibold tracking-tight sm:text-4xl; }
-    .market-heading { @apply text-2xl leading-tight font-semibold tracking-tight; }
-    .market-search { @apply my-4 rounded-2xl border border-[#d1dfcf] bg-[#e9f0e4] p-4 sm:my-6 sm:p-6; }
-    .market-action { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold; }
-    .market-input { @apply mt-1 block min-h-11 w-full rounded-lg border border-stone-400 bg-white px-3 text-base font-normal text-stone-950; }
-    .market-shop { @apply mb-4 rounded-2xl border border-[#d7dfd4] bg-white p-3 sm:p-5; }
-    .market-grid { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3; }
-    .market-results:has(> :only-child) { grid-template-columns: minmax(0, 1fr); max-width: 60rem; }
-    .market-results:has(.market-grid > :only-child):has(> :only-child) { max-width: 38rem; }
-    .market-results .market-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-    @media (min-width: 40rem) {
-        .market-grid > li:only-child .market-product { @apply grid max-w-xl grid-cols-[minmax(5rem,9rem)_1fr] items-center; }
-        .market-grid > li:only-child .market-thumb { @apply mb-0 aspect-square; }
+@layer base {
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+    body { background: var(--color-page); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+    h1, h2, h3 { text-wrap: balance; letter-spacing: -0.024em; }
+    p { text-wrap: pretty; }
+    :lang(am) :is(h1, h2, h3, h4) { letter-spacing: normal; line-height: 1.4; }
+    /* How much the phone's tab bar covers at the bottom. While a sale is being finished the tabs step aside. */
+    :root { --tabs: calc(4rem + env(safe-area-inset-bottom)); }
+    body[data-busy] { --tabs: env(safe-area-inset-bottom, 0px); }
+    @media (min-width: 64rem) { :root, body[data-busy] { --tabs: 0px; } }
+    ::selection { background: var(--color-sun); color: var(--color-ink); }
+    :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+    .on-dark :focus-visible { outline-color: var(--color-sun); }
+    button, summary, label:has(> input[type='checkbox'], > input[type='radio'], > input[type='file']) { cursor: pointer; }
+    :disabled { cursor: not-allowed; }
+
+    /* The phone's own boxes, drawn the same everywhere. */
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2314211b%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.7rem center; background-size: 1.15rem; padding-right: 2.4rem !important; text-overflow: ellipsis; }
+    input[type='checkbox']:not([role='switch']), input[type='radio'] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--color-edge); border-radius: 0.4rem; background: white center / 1.1rem no-repeat; }
+    input[type='radio'] { border-radius: 50%; }
+    input[type='checkbox']:not([role='switch']):checked { border-color: var(--color-brand); background-color: var(--color-brand); background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m5 12.5 4.5 4.5L19 7.5%22/%3E%3C/svg%3E"); }
+    input[type='radio']:checked { border: 0.45rem solid var(--color-brand); }
+    input[type='file']:not(.sr-only)::file-selector-button { margin-right: 0.75rem; border: 0; border-radius: 0.5rem; background: var(--color-soft); padding: 0.4rem 0.8rem; font-weight: 600; color: var(--color-ink); }
+    input[type='search']::-webkit-search-cancel-button { display: none; }
+
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+
+    dialog { color: inherit; }
+    dialog::backdrop { background: rgb(8 32 24 / 0.55); }
+    @media (prefers-reduced-motion: no-preference) {
+        dialog[open] { animation: arrive 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+        dialog.from-left[open] { animation-name: from-left; }
+        dialog.from-right[open] { animation-name: from-right; }
+        summary .turn { transition: transform 150ms ease; }
     }
-    .market-grid > li { @apply min-w-0; }
-    .market-product { @apply grid h-full grid-cols-[5rem_1fr] gap-3 rounded-xl bg-[#f3f6f4] p-2 sm:block sm:p-3; }
-    .market-thumb { @apply aspect-square overflow-hidden rounded-lg sm:mb-2 sm:aspect-[5/3]; }
-    .market-image { @apply h-full w-full object-cover; }
-    .market-placeholder { @apply grid h-full w-full place-items-center bg-[#e5eade] text-[#72816a]; }
-    .market-stock { @apply mt-1 inline-block rounded px-2 py-1 text-xs font-semibold; }
-    .market-stock-in_stock { @apply bg-[#dcebdd] text-[#24513b]; }
-    .market-stock-kept { @apply bg-amber-100 text-amber-950; }
-    .market-stock-ask_shop, .market-stock-out_of_stock { @apply bg-[#eae5d9] text-[#55462d]; }
-    :where(.market-page, .workspace) :focus-visible { @apply outline-2 outline-offset-2 outline-emerald-800; }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+}
+body[data-busy] .stays-tabs { display: none; }
+
+/* Between screens: the bars stay where they are and only the screen itself changes. */
+.stays-top { view-transition-name: top; }
+.stays-side { view-transition-name: side; }
+.stays-tabs { view-transition-name: tabs; }
+::view-transition-group(*) { animation-duration: 160ms; }
+::view-transition-old(root) { animation-duration: 90ms; }
+::view-transition-new(root) { animation: arrive 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(top), ::view-transition-new(top), ::view-transition-old(side), ::view-transition-new(side), ::view-transition-old(tabs), ::view-transition-new(tabs) { animation-duration: 1ms; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+@keyframes arrive { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes from-left { from { transform: translateX(-100%); } }
+@keyframes from-right { from { transform: translateX(100%); } }
+@keyframes bump { 40% { transform: scale(1.25); } }
+
+@layer components {
+    /* Amounts and prices: a little narrow, lined up in columns, tight enough to read as one shape. */
+    .num { font-stretch: 88%; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.022em; }
+    .num .etb { font-size: 0.52em; font-weight: 500; opacity: 0.78; font-stretch: 100%; letter-spacing: 0; }
+    /* The one heavy surface. The cloth in it is green on green and comes up from the far corner. */
+    .deep { color: white; background: linear-gradient(118deg, var(--color-forest) 42%, rgb(11 43 33 / 0.35)), url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23214d3c%22 d=%22M6 0h1v1h-1zM5 1h3v1h-3zM4 2h2v1h-2zM7 2h2v1h-2zM3 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM6 4h1v1h-1zM9 4h2v1h-2zM1 5h2v1h-2zM5 5h3v1h-3zM10 5h2v1h-2zM2 6h2v1h-2zM6 6h1v1h-1zM9 6h2v1h-2zM3 7h2v1h-2zM8 7h2v1h-2zM4 8h2v1h-2zM7 8h2v1h-2zM5 9h3v1h-3zM6 10h1v1h-1zM0 11h1v1h-1z%22/%3E%3C/svg%3E") 100% 100% / 24px 24px, var(--color-forest); }
+    /* Stands in for a photo: the first letter, pressed into plain stone. */
+    .cloth { display: grid; width: 100%; height: 100%; place-items: center; overflow: hidden; container-type: size; background: linear-gradient(160deg, #f1f2ef, #e6e9e4); color: var(--dye); }
+    .cloth > span { font-size: clamp(0.95rem, 32cqmin, 5rem); font-weight: 500; line-height: 1; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8); }
+    .bump { animation: bump 200ms ease; }
+    /* Rows that scroll sideways keep their edge soft instead of cutting a word in half. */
+    .rail { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+    .rail::-webkit-scrollbar { display: none; }
+
+    /* Tables become cards on a phone. */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-panel); background: white; box-shadow: var(--shadow-card); }
+    .table { width: 100%; text-align: left; font-size: 0.9375rem; }
+    .table th { padding: 0.75rem 1rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-muted); white-space: nowrap; border-bottom: 1px solid var(--color-line); }
+    .table td { padding: 0.8rem 1rem; vertical-align: middle; overflow-wrap: anywhere; }
+    .table tbody tr + tr { border-top: 1px solid var(--color-line); }
+    .table tbody tr:hover { background: var(--color-page); }
+    .table .end { text-align: right; }
 }
 
 @layer components {
-    .task-tile { @apply block min-w-0 rounded-xl border border-[#e0e7e3] bg-[#ffffff] p-4 text-[#10201a] wrap-anywhere; }
-    a.task-tile:hover { @apply border-emerald-700 bg-emerald-50; }
-    .workspace-tab { @apply inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-emerald-950 hover:bg-emerald-50 aria-[current=page]:bg-emerald-100; }
-    .site-menu { @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-72 max-w-[90vw] space-y-4 overflow-y-auto border-l border-stone-300 bg-white p-5 backdrop:bg-black/40; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
-    .site-menu nav { @apply flex flex-col items-stretch; }
-    .market-results { @apply grid items-start gap-4; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); }
-}
-
-/* The catalog uses paper, pine and brass. Compact layouts keep the merchandise first. */
-.market-page, .workspace, .account-shell { background: #f3f6f4; color: #10201a; }
-.market-header { color: #ffffff; background: #07533a; border-bottom: 3px solid #ffc93c; }
-.market-header .site-menu, .market-header option { color: #10201a; }
-.market-mark { background: #ffc93c; color: #10201a; border-radius: .35rem .8rem .35rem .35rem; }
-.market-title { font-size: clamp(1.8rem, 3.8vw, 3.2rem); letter-spacing: -.045em; }
-.market-search { background: transparent; border: 0; border-bottom: 1px solid #b7c6b7; border-radius: 0; padding: 0 0 .35rem; margin: 1.15rem 0 .9rem; }
-.market-search form { max-width: 54rem; }
-.market-search details summary { color:#345848; }
-.market-search .market-input { border-color:#839b8b; }
-.market-results { display: flex; flex-direction: column; gap: 1rem; }
-.market-results:has(> :only-child), .market-results:has(.market-grid > :only-child):has(> :only-child) { max-width: none; }
-.market-results > article { width:100%; }
-.market-shop { border-radius: .9rem; border-color: #e0e7e3; padding: clamp(.85rem, 2.2vw, 1.5rem); margin:0; }
-.market-shop-identity { margin-bottom:.8rem; padding-bottom:.5rem; border-bottom:1px solid #e0e7e3; }
-.market-shop-identity h3 { letter-spacing:-.025em; }
-.market-shop-contact { margin-top:.75rem; }
-.market-results .market-grid, .market-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.65rem; }
-.market-grid .market-product, .market-grid > li:only-child .market-product { display:grid; grid-template-columns:clamp(4.4rem,10vw,7rem) minmax(0,1fr); align-items:center; gap:.8rem; padding:.6rem; background:#ffffff; border:1px solid #e0e7e3; border-radius:.7rem; }
-.market-grid .market-thumb, .market-grid > li:only-child .market-thumb { margin:0; aspect-ratio:1; }
-.market-grid .market-product:has(.market-placeholder) { grid-template-columns:2.8rem minmax(0,1fr); }
-.market-placeholder { background:#ebece3; color:#697b6e; }
-.market-placeholder svg { width:60%; max-width:2.6rem; }
-.market-product h3, .market-product h4 { font-size:1rem; }
-.market-product p.tabular-nums { font-size:1.2rem; font-weight:650; line-height:1.3; color:#153f30; }
-.market-stock { border-radius:5rem; line-height:1.35; }
-.market-browse { text-underline-offset:.22em; }
-@media(min-width:64rem) {
-    .market-results .market-shop { display:grid; grid-template-columns:minmax(12rem,1fr) minmax(0,2.5fr); align-items:start; gap:.7rem 1.4rem; }
-    .market-shop-identity { margin:0; border:0; }
-    .market-shop-contact { grid-column:1; grid-row:2; margin:0; }
-    .market-results .market-grid { grid-row:span 2; grid-column:2; }
-    .market-browse { grid-column:2; }
-}
-.workspace header, .account-shell header { border-top:4px solid #0b6b4a; }
-.workspace aside { background:#07533a; border:0; }
-.workspace aside a, .workspace aside p { color:#ffffff; }
-.workspace aside nav > div { border-color:#2c7a5c; }
-.workspace aside nav p { color:#cfe5da; }
-.workspace aside a:hover, .workspace aside a[aria-current=page] { background:#0b6b4a; color:white; }
-.workspace main > section, .account-shell main > section { border-color:#e0e7e3; border-radius:.9rem; }
-.workspace h1, .account-shell h1 { font-size:clamp(1.7rem,3.4vw,2.55rem); line-height:1.13; letter-spacing:-.045em; }
-.daily-actions, .shift-status, .checkout-quote { padding:clamp(.9rem,2.5vw,1.6rem); border-radius:.85rem; background:#07533a; color:white; }
-.daily-grid, .metric-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9.2rem),1fr)); gap:.6rem; }
-.daily-grid a, .shift-status a { background:#ffffff; color:#10201a; border-color:#ffffff; }
-.daily-grid a:first-child, .shift-status a:first-child { background:#ffc93c; border-color:#ffc93c; }
-.metric-grid { margin-top:.85rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.task-tile { border-radius:.65rem; background:#f3f6f4; border-color:#e0e7e3; }
-.platform-metrics .task-tile:first-child { border-left:4px solid #ffc93c; }
-.metric-grid dd,.metric-grid strong { font-variant-numeric:tabular-nums; color:#123f30; }
-.receipt-line { min-width:0; padding:1rem; background:#f3f6f4; border:1px solid #e0e7e3; border-radius:.8rem; }
-.supplier-lookup { max-width:36rem; }
-.receipt-review { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.8rem 1rem; background:#e3f1ea; border-radius:.6rem; }
-.checkout-quote input, .checkout-quote select { color:#07533a; }
-#checkout-summary { border-left:5px solid #ffc93c; }
-.product-list { border:1px solid #e0e7e3; border-radius:.7rem; overflow:hidden; }
-.product-status span { display:inline-block; border-radius:.4rem; padding:.2rem .5rem; background:#edf2ef; font-size:.8rem; }
-.product-meta summary { min-height:44px; padding:.7rem 0; cursor:pointer; color:#506456; }
-.product-meta dt { color:#55685b; }
-.product-meta dd { overflow-wrap:anywhere; }
-@media(max-width:47.99rem) {
-    .product-list table, .product-list tbody { display:block; }
-    .product-list thead { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden; }
-    .product-list tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; padding:.7rem .75rem; gap:0 .4rem; }
-    .product-list td { padding:0; min-width:0; }
-    .product-list td:first-child { grid-row:span 2; max-width:none; }
-    .product-list td a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:none; }
-    .product-list .product-code,.product-list .product-category { display:none; }
-    .product-price,.product-status { text-align:right; max-width:8rem; }
-    .product-price { align-self:center; font-weight:600; font-variant-numeric:tabular-nums; }
-    .workspace nav.fixed [aria-current=page] { box-shadow:inset 0 -3px #28684c; }
-}
-@media(min-width:48rem) { .metric-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-:lang(am) :is(h1,h2,h3,h4) { letter-spacing:normal; line-height:1.45; }
-
-.catalog-filters { order:3; flex-basis:100%; }
-.catalog-filters summary { padding:.65rem 0; min-height:44px; color:#315e49; cursor:pointer; font-weight:600; }
-.catalog-filters > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.75rem; }
-
-@media(max-width:39.99rem) {
-    .daily-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .daily-grid > a:first-child { grid-column:1/-1; }
-    .daily-grid a { padding-inline:.5rem; }
+    /* The bottom of a paper receipt, torn off the roll. */
+    @media screen {
+        .torn { padding-bottom: 1.75rem !important; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 14px 7px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6.5px) no-repeat; }
+    }
 }

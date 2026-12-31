@@ -1,22 +1,36 @@
-import { Link } from '@inertiajs/react';
-import { quietClass } from './Catalog';
+import { Link, usePage } from '@inertiajs/react';
 import { useTranslation } from '../hooks/useTranslation';
+import { Icon, Notice, tabClass, trayClass } from './ui';
 
+const icons = { stock: 'layers', receipts: 'file', receive: 'into', movements: 'swap', counts: 'clipboard' };
+
+/** The parts of stock, as tabs over each of its screens. */
 export function InventoryLinks({ links = {} }) {
     const { t } = useTranslation();
-    return <nav aria-label={t('inventory.title')} className="mb-6 flex flex-wrap gap-2">{Object.entries(links).filter(([, url]) => url).map(([name, url]) => <Link key={name} href={url} className={quietClass}>{t(`inventory.${name}`)}</Link>)}</nav>;
+    const path = usePage().url.split('?')[0];
+
+    return <nav aria-label={t('inventory.title')} className={trayClass + ' mb-5'}>{Object.entries(links).filter(([, url]) => url).map(([name, url]) => {
+        const on = path === new URL(url, location.origin).pathname;
+
+        return <Link key={name} href={url} aria-current={on ? 'page' : undefined} className={tabClass(on) + ' whitespace-nowrap'}><Icon name={icons[name] ?? 'layers'} size={18} className="max-sm:hidden" />{t(`inventory.${name}`)}</Link>;
+    })}</nav>;
 }
 export function InventoryErrors({ errors }) {
     const { t } = useTranslation();
     const fields = Object.entries(errors).filter(([key]) => key !== 'operation');
-    return fields.length > 0 && <div role="alert" className="my-4 rounded-lg bg-red-50 p-4 text-sm text-red-800">{fields.map(([key, value]) => <p key={key}>{key.startsWith('lines.') && <strong>{t('inventory.line')} {Number(key.split('.')[1]) + 1} · </strong>}{t(typeof value === 'string' && value.startsWith('inventory.') ? value : 'catalogui.invalid')}</p>)}</div>;
+
+    return fields.length > 0 && <Notice tone="bad" role="alert" className="my-4">{fields.map(([key, value]) => <p key={key}>{key.startsWith('lines.') && <strong>{t('inventory.line')} {Number(key.split('.')[1]) + 1}: </strong>}{t(typeof value === 'string' && value.startsWith('inventory.') ? value : 'catalogui.invalid')}</p>)}</Notice>;
 }
-export function InventoryTable({ headings, children }) {
+export function InventoryTable({ headings, children, className = '' }) {
     const { t } = useTranslation();
-    return <div className="my-5 max-w-full overflow-x-auto rounded-xl border border-stone-200"><table className="w-full text-left text-sm"><thead className="bg-stone-50"><tr>{headings.map(heading => <th scope="col" key={heading} className="whitespace-nowrap px-4 py-3 font-semibold">{t(heading)}</th>)}</tr></thead><tbody className="divide-y divide-stone-100">{children}</tbody></table></div>;
+
+    return <div className={'table-wrap ' + className}><table className="table"><thead><tr>{headings.map(heading => <th scope="col" key={heading}>{t(heading)}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
-export const cell = 'px-4 py-3 align-top';
 export function LegacyNotice() {
     const { t } = useTranslation();
-    return <p role="status" className="my-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-950">{t('inventory.legacy_pending')}</p>;
+
+    return <Notice as="p" role="status" className="my-4">{t('inventory.legacy_pending')}</Notice>;
 }
+
+const tone = { posted: 'good', completed: 'good', reviewed: 'good', draft: 'wait', open: 'wait', submitted: 'info', cancelled: 'plain' };
+export const statusTone = status => tone[status] ?? 'plain';

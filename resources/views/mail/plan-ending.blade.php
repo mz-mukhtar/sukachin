@@ -9,4 +9,4 @@
 {!! $pay !!}
 {!! $help !!}
 
-EthioNext Shop
+Sukachin

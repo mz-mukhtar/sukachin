@@ -1,6 +1,6 @@
-# EthioNext Shop
+# Sukachin
 
-> **The name may change.** The product may be renamed to **Sukachin** (not final). The source code still says "EthioNext Shop"; do not change it yet. See [the planned rename](docs/ROADMAP.md#planned-change-the-name-sukachin).
+> Sukachin was called EthioNext Shop. Some internal names still say `ethionext` on purpose; see [the rename](docs/ROADMAP.md#the-name-sukachin).
 
 A web app for small shops in Ethiopia, made for phones. A shop records what it sells, what it has in stock and where its money is. People can look up what nearby shops have and ask a shop to hold an item. Buying happens at the shop: there is no online payment and no delivery. In English, Amharic and Afaan Oromo, with the Ethiopian calendar.
 
