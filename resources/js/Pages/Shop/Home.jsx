@@ -30,7 +30,6 @@ export default function Home({ lateToSee,  expired, catalog, capacity, actions, 
             {steps && <Steps steps={steps} create={actions.create} sell={actions.sell} />}
             {kept && <Link data-kept-link href={kept.url} className="block rounded-2xl bg-amber-100 p-3 text-lg font-extrabold text-ink">{t('keep.waiting', { n: kept.count })}</Link>}{firstProduct && <p>{t('owner.first_product')}</p>}
             {lateToSee > 0 && <Link data-late-to-see href="/shop/offline" className="block rounded-2xl bg-amber-100 p-3 text-lg font-extrabold text-ink">{t('pay.late_to_see', { n: lateToSee })}</Link>}
-            {expired && <p role="status">{t('owner.read_only')}</p>}
             {atProductLimit && <p role="status">{t('catalogui.capacity')}</p>}
             {!expired && !atProductLimit && !actions.create && <p>{t('owner.catalog_read')}</p>}
             <div className="daily-grid">

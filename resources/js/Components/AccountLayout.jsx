@@ -169,19 +169,28 @@ function Help() {
     </section>;
 }
 
-/** A plan that ran out: the owner is told how to pay, and staff whom to ask. */
-function PlanEnded() {
+/** What to do about a plan that ran out: the owner is told how to pay, and staff whom to ask. */
+export function PlanEndedSteps() {
     const { t } = useTranslation();
     const { planEnded } = usePage().props;
     if (!planEnded) return null;
 
+    return planEnded.owner ? <>
+        <p>{t('buy.plan_ended_owner')}</p>
+        {planEnded.pay && <p className="font-semibold whitespace-pre-line">{planEnded.pay}</p>}
+        {planEnded.help && <a className="inline-flex min-h-11 items-center font-bold underline" href={'tel:' + planEnded.help}>{t('buy.call_us', { phone: planEnded.help })}</a>}
+    </> : <p>{t('buy.plan_ended_staff')}</p>;
+}
+
+function PlanEnded() {
+    const { t } = useTranslation();
+    const page = usePage();
+    // The "plan ended" screen says this itself, so the strip would repeat it.
+    if (!page.props.planEnded || page.component === 'Shop/PlanEnded') return null;
+
     return <section role="alert" data-plan-ended className="space-y-1 border-b border-amber-300 bg-amber-100 px-4 py-3 text-ink">
         <p className="text-lg font-extrabold">{t('buy.plan_ended')}</p>
-        {planEnded.owner ? <>
-            <p>{t('buy.plan_ended_owner')}</p>
-            {planEnded.pay && <p className="font-semibold whitespace-pre-line">{planEnded.pay}</p>}
-            {planEnded.help && <a className="inline-flex min-h-11 items-center font-bold underline" href={'tel:' + planEnded.help}>{t('buy.call_us', { phone: planEnded.help })}</a>}
-        </> : <p>{t('buy.plan_ended_staff')}</p>}
+        <PlanEndedSteps />
     </section>;
 }
 

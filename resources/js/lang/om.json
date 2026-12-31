@@ -1548,7 +1548,8 @@
         "after": "Waggaa 1 booda",
         "after_text": "Suuraan ofumaan asitti darba",
         "later": "Booda",
-        "later_text": "Suuraan tokko osoo hin haqamin ni gaafatamta"
+        "later_text": "Suuraan tokko osoo hin haqamin ni gaafatamta",
+        "count_one": "Suuraa {{n}}"
     },
     "rep": {
         "today": "Har’a",

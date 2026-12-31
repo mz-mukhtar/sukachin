@@ -77,6 +77,19 @@ class KeepTest extends TestCase
         $this->get('/kept/'.str_repeat('x', 40))->assertNotFound();
     }
 
+    public function test_many_buyers_behind_one_address_are_not_stopped_at_sixty_a_day(): void
+    {
+        $this->withMiddleware(ThrottleRequests::class);
+
+        // Eleven minutes of six requests: an unknown code is counted like any other.
+        foreach (range(1, 66) as $request) {
+            $this->post('/kept/'.str_repeat('a', 40).'/cancel')->assertRedirect();
+            if ($request % 6 === 0) {
+                $this->travel(61)->seconds();
+            }
+        }
+    }
+
     public function test_when_the_rest_is_kept_others_see_it_and_cannot_keep_it(): void
     {
         $this->shop();

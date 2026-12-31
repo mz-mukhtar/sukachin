@@ -105,6 +105,16 @@ class Capabilities
             && $user->tenant_id === null && $user->is_platform_admin;
     }
 
+    /** Whether an ended plan is the only thing that stops this person in their own shop. */
+    public function stoppedByEndedPlan(User $actor, string $capability): bool
+    {
+        $changes = AccessSwitches::changes($actor->permissions_json);
+        $tenant = $actor->tenant;
+
+        return $changes !== null && AccessSwitches::gives((string) $actor->role, $changes, $capability)
+            && $tenant && $tenant->status === 'active' && $this->plans->valid($tenant, true) && $this->plans->expired($tenant);
+    }
+
     public function allows(User $actor, string $capability, ?Model $resource = null, bool $reconcileCash = false): bool
     {
         $user = User::query()->when(DB::transactionLevel() > 0, fn (Builder $query) => $query->lockForUpdate())->find($actor->id);

@@ -29,7 +29,7 @@ class PortalController extends Controller
     public function index(Request $request, TenantContext $context, PlanEligibility $plans, RetailLedger $ledger, OwnerReports $reports): Response
     {
         Gate::authorize('shop.view');
-        $tenant = Tenant::query()->findOrFail($context->requireId());
+        $tenant = Tenant::query()->select('tenants.*')->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->findOrFail($context->requireId());
 
         $scope = $ledger->scope($request->user());
         $actor = $request->user();
@@ -84,7 +84,7 @@ class PortalController extends Controller
             'metrics' => $metrics,
             // A new shop's first day: three steps that tick off as they are done.
             'setup' => $setup = $actor->role === 'owner' && ! $ledger->table('sales')->whereNotNull('policy_version')->exists(),
-            'steps' => $setup ? ['shop' => filled($tenant->phone), 'product' => $count > 0, 'page' => route('shop.page')] : null,
+            'steps' => $setup ? ['shop' => filled($tenant->phone) && $tenant->hasConfirmedContact(), 'product' => $count > 0, 'page' => route('shop.page')] : null,
             'kept' => Gate::allows('sales.create') && ($held = app(Keeps::class)->count((int) $tenant->id)) ? ['count' => $held, 'url' => route('shop.kept.index')] : null,
             'actions' => [
                 'sell' => Gate::allows('sales.view', $scope) && Gate::allows('sales.create', $scope) ? route('shop.sales.index') : null,

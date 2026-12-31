@@ -225,6 +225,36 @@ class NewShopTest extends TestCase
         $this->assertDatabaseHas('products', ['name' => 'Soap']);
     }
 
+    public function test_adding_a_product_after_the_plan_ended_shows_how_to_pay(): void
+    {
+        config(['ethionext.pay_details' => 'telebirr 0900 000 000']);
+        $owner = User::factory()->owner()->create();
+        $cashier = User::factory()->create(['tenant_id' => $owner->tenant_id]);
+        DB::table('tenants')->where('id', $owner->tenant_id)->update(['assignment_ends_at' => now()->subMinute()]);
+
+        $this->signIn($owner);
+        $this->get('/shop/products/create')->assertForbidden()->assertInertia(fn (Assert $page) => $page->component('Shop/PlanEnded')
+            ->where('planEnded.owner', true)->where('planEnded.pay', 'telebirr 0900 000 000'));
+        $this->withHeader('X-Inertia', 'true')->post('/shop/products/add', ['name' => 'Soap'])->assertStatus(303)->assertRedirect('/shop/products/create');
+        $this->assertDatabaseCount('products', 0);
+
+        $this->flushHeaders()->signIn($cashier);
+        $this->get('/shop/products/create')->assertForbidden()->assertDontSee('Shop/PlanEnded', false)->assertDontSee('telebirr 0900 000 000');
+    }
+
+    public function test_the_shop_step_waits_until_the_owner_lets_buyers_call(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $owner->tenant->forceFill(['phone' => '0911000001'])->save();
+        $this->signIn($owner);
+        $step = fn (bool $done) => $this->get('/shop')->assertInertia(fn (Assert $page) => $page->where('steps.shop', $done));
+        $step(false);
+
+        $this->patch('/shop/settings', ['name' => 'Selam Market', 'phone' => '0911000001', 'confirm_public_contact' => true])->assertSessionHasNoErrors();
+
+        $step(true);
+    }
+
     public function test_new_shops_get_what_their_plan_says(): void
     {
         $this->ask();

@@ -32,6 +32,7 @@ use App\Http\Controllers\Shop\StaffController;
 use App\Http\Controllers\Shop\StockCountController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOfflineSelling;
+use App\Http\Middleware\ShowPlanEnded;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/offline-sell', fn () => view('app', ['page' => ['component' => 'Offline/Sell', 'props' => ['errors' => (object) [], 'offlineSelling' => true], 'url' => '/offline-sell', 'version' => app(HandleInertiaRequests::class)->version(request())]]))
@@ -209,9 +210,9 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::post('/staff/{staff}/invitation', [StaffController::class, 'invitation'])->name('staff.invitation')->middleware('throttle:administration.write');
     Route::prefix('products')->name('products.')->controller(CatalogController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store')->middleware('throttle:administration.write');
-        Route::post('/add', 'add')->name('add')->middleware('throttle:administration.write');
+        Route::get('/create', 'create')->name('create')->middleware(ShowPlanEnded::class.':catalog.manage');
+        Route::post('/', 'store')->name('store')->middleware(['throttle:administration.write', ShowPlanEnded::class.':catalog.manage']);
+        Route::post('/add', 'add')->name('add')->middleware(['throttle:administration.write', ShowPlanEnded::class.':catalog.manage']);
         Route::get('/stickers', 'stickers')->name('stickers');
         Route::get('/{product}', 'show')->name('show');
         Route::get('/{product}/label', 'label')->name('label');

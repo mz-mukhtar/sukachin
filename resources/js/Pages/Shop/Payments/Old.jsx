@@ -10,7 +10,7 @@ export default function Old({ total, months, canCopy }) {
     return <AccountLayout title="photos.title">
         <div className="space-y-4">
             <Card className="space-y-2">
-                <p className="text-2xl font-extrabold">{t('photos.count', { n: total })}</p>
+                <p className="text-2xl font-extrabold">{t(total === 1 ? 'photos.count_one' : 'photos.count', { n: total })}</p>
                 <p>{t('photos.safe')}</p>
                 <p className="rounded-2xl bg-amber-100 p-3">{t('photos.cannot_delete')}</p>
             </Card>

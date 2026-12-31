@@ -1548,7 +1548,8 @@
         "after": "After 1 year",
         "after_text": "Photos move here by themselves",
         "later": "Later",
-        "later_text": "You will be asked before any photo is deleted"
+        "later_text": "You will be asked before any photo is deleted",
+        "count_one": "{{n}} photo"
     },
     "rep": {
         "today": "Today",
