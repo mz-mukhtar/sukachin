@@ -103,6 +103,7 @@ class SellScreenTest extends TestCase
         $this->assertSame([320, 240], array_slice(getimagesizefromstring(Storage::disk('local')->get($thumbnail[0])), 0, 2));
 
         // Kept: it is served again without the image tool.
+        $binary = config('catalog.image_binary');
         config(['catalog.image_binary' => '/nonexistent/magick']);
         $this->get($url)->assertOk();
 
@@ -110,7 +111,7 @@ class SellScreenTest extends TestCase
         $this->get($url)->assertNotFound();
 
         $this->loginAs($owner);
-        config(['catalog.image_binary' => '/usr/bin/magick']);
+        config(['catalog.image_binary' => $binary]);
         $this->delete('/shop/products/'.$item->id.'/image', ['lock_version' => $this->withinTenant($owner->tenant, fn () => Product::query()->findOrFail($item->id))->lock_version])->assertSessionHasNoErrors();
         $this->assertSame([], Storage::disk('local')->allFiles("tenants/{$owner->tenant_id}/thumbs"));
     }
@@ -146,7 +147,7 @@ class SellScreenTest extends TestCase
     private function photo(): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'photo');
-        exec('magick -size 1200x900 xc:red '.escapeshellarg('png:'.$path), $output, $status);
+        exec(escapeshellarg(config('catalog.image_binary')).' -size 1200x900 xc:red '.escapeshellarg('png:'.$path), $output, $status);
         $this->assertSame(0, $status);
 
         return new UploadedFile($path, 'photo.png', 'image/png', null, true);

@@ -6,6 +6,9 @@ import { QRCodeSVG } from 'qrcode.react';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 
+// The same image tool the app uses: `magick`, or `convert` where ImageMagick 6 is installed.
+const imageTool = process.env.CATALOG_IMAGE_BINARY || 'magick';
+
 const endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:19224';
 const url = process.env.ETHIONEXT_BROWSER_URL || 'http://127.0.0.1:18093';
 const root = process.env.ETHIONEXT_BROWSER_RUNTIME;
@@ -414,7 +417,7 @@ try {
     await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`);
     await locale('en');
     const picturePath = `${root}/payment.jpg`, brokenPath = `${root}/broken-payment.jpg`;
-    execFileSync('magick', ['-size', '900x1600', 'xc:#2e7d46', picturePath]);
+    execFileSync(imageTool, ['-size', '900x1600', 'xc:#2e7d46', picturePath]);
     await writeFile(brokenPath, 'not a picture');
     const startSale = async (name, method) => {
         await navigate('/shop/sales', '[data-product]'); await add(name);

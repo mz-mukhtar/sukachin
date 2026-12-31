@@ -41,7 +41,7 @@ $info = $app->make(TenantContext::class)->runForUser($owner, function () use ($o
         $ids[$name] = $product->id;
         if ($name === 'Off coffee') {
             $file = dirname((string) getenv('DB_DATABASE')).'/offline-product.png';
-            exec('magick -size 800x600 gradient:#6b3f22-#f3e4d7 '.escapeshellarg($file));
+            exec(escapeshellarg(config('catalog.image_binary')).' -size 800x600 gradient:#6b3f22-#f3e4d7 '.escapeshellarg($file));
             $path = "tenants/{$shop->id}/products/".Str::uuid().'.png';
             Storage::disk('local')->put($path, file_get_contents($file));
             Product::query()->whereKey($product->id)->update(['image_path' => $path]);

@@ -32,7 +32,7 @@ trait BuildsPayments
     protected function screenshot(string $colour = 'red'): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'pay');
-        exec('magick -size 2200x1600 xc:'.escapeshellarg($colour).' '.escapeshellarg('jpg:'.$path), $output, $status);
+        exec(escapeshellarg(config('catalog.image_binary')).' -size 2200x1600 xc:'.escapeshellarg($colour).' '.escapeshellarg('jpg:'.$path), $output, $status);
         $this->assertSame(0, $status);
         $jpeg = file_get_contents($path);
         $exif = hex2bin('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000');

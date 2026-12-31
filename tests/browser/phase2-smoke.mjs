@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
+// The same image tool the app uses: `magick`, or `convert` where ImageMagick 6 is installed.
+const imageTool = process.env.CATALOG_IMAGE_BINARY || 'magick';
+
 const endpoint = process.env.CDP_ENDPOINT || 'http://127.0.0.1:19224';
 const url = process.env.ETHIONEXT_BROWSER_URL || 'http://127.0.0.1:18093';
 const root = process.env.ETHIONEXT_BROWSER_RUNTIME;
@@ -118,12 +121,12 @@ try {
 
     // Photos: a 12-megapixel camera photo, a transparent picture and a file that is not a picture.
     const photo = `${root}/camera.jpg`;
-    execFileSync('magick', ['-size', '2000x3000', 'xc:red', '-size', '2000x3000', 'xc:blue', '+append', photo]);
+    execFileSync(imageTool, ['-size', '2000x3000', 'xc:red', '-size', '2000x3000', 'xc:blue', '+append', photo]);
     const jpeg = await readFile(photo);
     // EXIF orientation 6: the camera was held upright, so the picture must be turned a quarter clockwise.
     const exif = Buffer.from('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000', 'hex');
     await writeFile(photo, Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
-    execFileSync('magick', ['-size', '100x100', 'xc:none', `PNG32:${root}/clear.png`]);
+    execFileSync(imageTool, ['-size', '100x100', 'xc:none', `PNG32:${root}/clear.png`]);
     await writeFile(`${root}/broken.jpg`, 'this is not a picture');
     const upload = async file => {
         await navigate(`/shop/products/${info.product}/edit`, '[name=image]');

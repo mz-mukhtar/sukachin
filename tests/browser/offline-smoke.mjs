@@ -8,6 +8,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QRCodeSVG } from 'qrcode.react';
 
+// The same image tool the app uses: `magick`, or `convert` where ImageMagick 6 is installed.
+const imageTool = process.env.CATALOG_IMAGE_BINARY || 'magick';
+
 const endpoint = process.env.CDP_ENDPOINT, server = new URL(process.env.ETHIONEXT_BROWSER_URL), root = process.env.ETHIONEXT_BROWSER_RUNTIME;
 assert.match(root || '', /^\/tmp\/ethionext-phase3-[a-zA-Z0-9_]+$/);
 const info = JSON.parse(await readFile(`${root}/offline-info.json`, 'utf8'));
@@ -186,7 +189,7 @@ async function emptied(t) {
 
 const one = await phone(), two = await phone(), three = await phone(), four = await phone();
 try {
-    execFileSync('magick', ['-size', '900x1600', 'xc:#2e7d46', `${root}/offline-payment.jpg`]);
+    execFileSync(imageTool, ['-size', '900x1600', 'xc:#2e7d46', `${root}/offline-payment.jpg`]);
     const owner = await tab(one);
     await login(owner, 'offline-owner@example.test', 'Offline-Owner-123');
     await ready(owner);
