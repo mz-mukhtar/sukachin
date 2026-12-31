@@ -58,16 +58,15 @@ try {
     const initialLoads = completedLoads;
     await send('Page.navigate', { url });
     await waitForLoad(initialLoads);
-    await waitFor(emptyExpected ? 'document.querySelector("h1") && document.querySelector("#directory")' : 'document.querySelector("h1") && document.querySelector("#directory article")');
+    await waitFor(emptyExpected ? 'document.querySelector("h1") && document.querySelector("#directory")' : 'document.querySelector("h1") && document.querySelector("#directory [data-item]")');
     await waitFor('document.title.includes("EthioNext Shop")');
-    const mounted = await evaluate('({ title: document.title, shops: document.querySelectorAll("#directory article").length, products: document.querySelectorAll("#directory article li").length, priced: document.body.innerText.includes("ETB /"), unfinished: !!document.querySelector("form[action*=checkout], form[action*=orders]") })');
+    const mounted = await evaluate('({ title: document.title, products: document.querySelectorAll("#directory [data-item]").length, priced: document.querySelector("#directory").innerText.includes("ETB"), unfinished: !!document.querySelector("form[action*=checkout], form[action*=orders]") })');
     assert.ok(mounted.title.includes('EthioNext Shop'));
     if (emptyExpected) {
-        assert.equal(mounted.shops, 0);
         assert.equal(mounted.products, 0);
         assert.equal(await evaluate('document.body.innerText.includes("No public shops yet")'), true);
     } else {
-        assert.ok(mounted.shops > 0 && mounted.products > 0 && mounted.priced);
+        assert.ok(mounted.products > 0 && mounted.priced);
     }
     assert.equal(mounted.unfinished, false);
     const layouts = [];
@@ -79,20 +78,22 @@ try {
         layouts.push({ width, noOverflow: true });
     }
     const languages = [];
+    // The home page shows the three languages as buttons; EN, አማ and OM, in that order.
+    const button = locale => `document.querySelectorAll('header [role=group] button')[${['en', 'am', 'om'].indexOf(locale)}]`;
     for (const locale of ['am', 'om', 'en']) {
-        await evaluate(`(() => { const select = document.querySelector('select'); select.value = '${locale}'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+        await evaluate(`${button(locale)}.click()`);
         await waitFor(`document.documentElement.lang === '${locale}'`);
-        assert.equal(await evaluate('document.querySelector("select").value'), locale);
+        assert.equal(await evaluate(`${button(locale)}.getAttribute('aria-pressed')`), 'true');
         assert.equal(await evaluate('localStorage.getItem("ethionext_locale")'), locale);
         languages.push(locale);
     }
     const previousLoads = completedLoads;
     await send('Page.reload', { ignoreCache: true });
     await waitForLoad(previousLoads);
-    await waitFor(emptyExpected ? 'document.querySelector("#directory") && document.documentElement.lang === "en"' : 'document.querySelector("#directory article") && document.documentElement.lang === "en"');
+    await waitFor(emptyExpected ? 'document.querySelector("#directory") && document.documentElement.lang === "en"' : 'document.querySelector("#directory [data-item]") && document.documentElement.lang === "en"');
     if (!emptyExpected) {
         await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
-        const positions = await evaluate("({search:document.querySelector('[name=q]').getBoundingClientRect().top, product:document.querySelector('#directory h4 a').getBoundingClientRect().top})");
+        const positions = await evaluate("({search:document.querySelector('[name=q]').getBoundingClientRect().top, product:document.querySelector('#directory [data-item] a').getBoundingClientRect().top})");
         assert.ok(positions.search < 350 && positions.product < 800, 'Search and merchandise must fit the first phone viewport.');
         async function search(name) {
             await evaluate(`document.querySelector('[name=q]').value = ${JSON.stringify(name)}; document.querySelector('[name=q]').focus()`);
@@ -101,9 +102,9 @@ try {
             await waitFor(`document.querySelector('[name=q]') && new URL(location.href).searchParams.get('q') === ${JSON.stringify(name)}`);
         }
         await search('Shelf coffee 15');
-        await evaluate("Array.from(document.querySelectorAll('#directory h4 a')).find(a => a.textContent === 'Shelf coffee 15').click()");
+        await evaluate("Array.from(document.querySelectorAll('#directory [data-item] a')).find(a => [...a.querySelectorAll('span')].some(part => part.textContent === 'Shelf coffee 15')).click()");
         await waitFor("document.querySelector('main h1')?.textContent === 'Shelf coffee 15'");
-        assert.ok(await evaluate('document.body.innerText.includes("52.25 ETB /") && !!document.querySelector("a[href^=tel]")'));
+        assert.ok(await evaluate('document.body.innerText.includes("52.25 ETB") && !!document.querySelector("a[href^=tel]")'));
         for (const language of ['am', 'om', 'en']) {
             await evaluate(`var input=document.querySelector('header select');input.value='${language}';input.dispatchEvent(new Event('change',{bubbles:true}))`);
             await waitFor(`document.documentElement.lang === '${language}'`);
@@ -129,7 +130,7 @@ try {
         await waitForLoad(beforeHome);
         await waitFor('document.querySelector("[name=q]")');
         await search('A Coffee Cooperative');
-        assert.equal(await evaluate("document.querySelector('#directory h3 a')?.textContent"), 'A Coffee Cooperative');
+        assert.ok(await evaluate("[...document.querySelectorAll('#directory a[href^=\\'/shops/\\']')].some(a => a.textContent === 'A Coffee Cooperative')"), 'the matching shop is offered');
     }
     assert.deepEqual(exceptions, []);
     if (process.env.ETHIONEXT_BROWSER_ARTIFACTS) {

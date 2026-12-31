@@ -103,7 +103,7 @@ async function customerSees(name, destination = url, price = null) {
         await command('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true }, sessionId);
         for (let i = 0; i < 80; i++) {
             const { result } = await command('Runtime.evaluate', {
-                expression: price ? `document.querySelector('main h1') && document.querySelector('main h1').textContent === ${JSON.stringify(name)} && document.body.innerText.includes(${JSON.stringify(price)}) && !!document.querySelector('main a[href^="tel:"]') && document.documentElement.scrollWidth <= 360` : `document.querySelector('#directory') && [...document.querySelectorAll('#directory h4')].some(el => el.textContent === ${JSON.stringify(name)})`,
+                expression: price ? `document.querySelector('main h1') && document.querySelector('main h1').textContent === ${JSON.stringify(name)} && document.body.innerText.includes(${JSON.stringify(price)}) && !!document.querySelector('main a[href^="tel:"]') && document.documentElement.scrollWidth <= 360` : `document.querySelector('#directory') && [...document.querySelectorAll('#directory [data-item] span')].some(el => el.textContent === ${JSON.stringify(name)})`,
                 returnByValue: true,
             }, sessionId);
             if (result.type === 'boolean') return result.value;

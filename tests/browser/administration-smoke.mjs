@@ -62,6 +62,7 @@ async function screen(name){
  if(first){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});assert.equal(await evaluate('document.activeElement!==document.body'),true,`${name} keyboard focus`);}
  screens.push(name);
 }
+const openAll=()=>evaluate("document.querySelectorAll('main details').forEach(d=>d.open=true)");
 async function login(email,password){await navigate('/login','[name=password]');await fill('[name=email]',email);await fill('[name=password]',password);await submit();await waitFor('["/account","/account/verify-email","/shop","/platform"].includes(location.pathname) && !document.querySelector("[name=password]")');}
 async function logout(){
  const visible = "[...document.querySelectorAll('[data-logout]')].find(button=>button.getClientRects().length)";
@@ -79,15 +80,15 @@ try{
  await evaluate(`[...document.querySelectorAll('header a[href$="/platform"]')].find(a=>a.getClientRects().length).click()`);
  await waitFor('location.pathname==="/platform" && document.querySelector("main h1")');
  await evaluate(`document.querySelector('main a[href$="/create"]').click()`);
- await waitFor('document.querySelector("[name=address]")');await screen('Create shop');
- await fill('[name=name]','Browser provisioned shop');await fill('[name=address]','Bole, Addis Ababa');await submit();
- await waitFor('document.querySelector("[name=owner_email]")');await fill('[name=owner_name]','Browser Owner');await fill('[name=owner_email]','owner-browser@example.test');await submit();
- await waitFor('document.querySelector("[name=plan_id]")');
- assert.equal(await evaluate('document.querySelector("[name=plan_id]").options.length'),4);
- await evaluate(`(()=>{const select=document.querySelector('[name=plan_id]');select.value='${fixture.plan_id}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
- await submit();await waitFor('document.querySelector("[name=current_password]")');await fill('[name=current_password]','Platform-Browser-123');
- await submit();await waitFor('/^\\/platform\\/shops\\/\\d+$/.test(location.pathname) && document.body.innerText.includes("Browser provisioned shop")');
- const detailPath=await evaluate('location.pathname');await screen('Shop detail');assert.equal(await evaluate('document.body.innerText.includes("By account #") && document.body.innerText.includes("Plan:")'),true);await message('owner-browser@example.test','resetUrl');await logout();
+ await waitFor('document.querySelector("[name=owner_email]")');await screen('Create shop');
+ await fill('[name=name]','Browser provisioned shop');await fill('[name=owner_name]','Browser Owner');await fill('[name=phone]','0900000101');await fill('[name=owner_email]','owner-browser@example.test');
+ assert.equal(await evaluate('document.querySelectorAll("[data-plan]").length'),2);
+ await evaluate(`document.querySelector('[data-plan="${fixture.plan_id}"]').click()`);
+ // Without the free month the shop waits for the site admin, which the rest of this suite walks through.
+ await evaluate('document.querySelector("[name=free_month]").click()');
+ await fill('[name=current_password]','Platform-Browser-123');await submit('form:has([name=owner_email])');
+ await waitFor('/^\\/platform\\/shops\\/\\d+$/.test(location.pathname) && document.body.innerText.includes("Browser provisioned shop")');
+ const detailPath=await evaluate('location.pathname');await screen('Shop detail');await openAll();assert.equal(await evaluate('document.body.innerText.includes("By account #") && document.body.innerText.includes("Plan:")'),true);await message('owner-browser@example.test','resetUrl');await logout();
  await accept('owner-browser@example.test','Owner-Browser-123');await login('owner-browser@example.test','Owner-Browser-123');
  assert.equal(await api('/shop'),403);assert.equal(await evaluate('document.body.innerText.includes("awaiting platform activation")'),true);await logout();
  await login('platform-browser@example.test','Platform-Browser-123');await navigate(detailPath,'button[value=active]');
@@ -119,7 +120,7 @@ try{
  await evaluate("document.querySelector('[name=status]').value='suspended';document.querySelector('[name=q]').form.requestSubmit()");
  await waitFor('location.search.includes("status=suspended") && document.querySelectorAll("main li a").length===1');
  await evaluate('document.querySelector("main li a").click()');await waitFor('document.querySelector("button[value=active]")');
- assert.ok(await evaluate('document.body.innerText.includes("Owner verified and enabled") && !document.body.innerText.includes("Accepted · Pending")'));
+ await openAll();assert.ok(await evaluate('document.body.innerText.includes("Owner verified and enabled") && !document.body.innerText.includes("Accepted · Pending")'));
  await evaluate("document.querySelector('button[value=active]').closest('details').open=true");
  await fill('form:has(button[value=active]) [name=current_password]','Platform-Browser-123');
  await evaluate('document.querySelector("button[value=active]").click()');await waitFor('!document.querySelector("button[value=active]") && document.querySelector("button[value=suspended]")');

@@ -341,7 +341,8 @@ try {
     await fill('article [name=reason]','Duplicate expense'); await submit('article form');
     await waitFor('document.body.innerText.includes("Reversal of expense")');
     await screen('Operating expenses');
-    await navigate('/shop/reports','main dl');
+    await navigate('/shop/reports','main [data-all-figures]');
+    await evaluate("document.querySelector('[data-all-figures]').open=true");
     for (const [label,amount] of [['Gross profit','120.00 ETB'],['Net sales excluding tax','200.00 ETB'],['Cost of goods sold after returns','80.00 ETB'],['Difference in closed cash box','0.00 ETB']]) {
         assert.ok(await evaluate(`[...document.querySelectorAll('dt')].find(d=>d.innerText===${JSON.stringify(label)})?.nextElementSibling.innerText===${JSON.stringify(amount)}`),label);
     }
