@@ -56,11 +56,13 @@ class ProductHistory
     /** Stock that came in: deliveries and goods customers gave back. */
     private function stockRows(Product $product): Collection
     {
-        $what = ['supplier_receipt' => 'added', 'opening_stock' => 'added', 'customer_return' => 'returned'];
+        $what = ['supplier_receipt' => 'added', 'opening_stock' => 'added', 'customer_return' => 'returned', 'delivery_fix' => 'fixed'];
 
         return $this->ledger->table('stock_movements')->where('product_id', $product->id)->whereIn('reason', array_keys($what))
             ->whereNotIn('operation_id', $this->ledger->table('stock_corrections')->select('operation_id'))
-            ->groupBy('operation_id', 'reason', 'actor_id')->orderByRaw('MAX(id) DESC')->limit(self::LIMIT)
+            ->groupBy('operation_id', 'reason', 'actor_id')
+            // A price correction moves stock from one lot to another and changes no quantity.
+            ->havingRaw('SUM(quantity_delta_milli) != 0')->orderByRaw('MAX(id) DESC')->limit(self::LIMIT)
             ->selectRaw('reason, actor_id, MAX(posted_at) AS at, SUM(quantity_delta_milli) AS milli')->get()
             ->map(fn (object $row): array => ['what' => $what[$row->reason], 'actor' => (int) $row->actor_id, 'at' => $row->at, 'milli' => (int) $row->milli]);
     }

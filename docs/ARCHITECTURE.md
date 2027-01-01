@@ -57,6 +57,7 @@ Do not use floating point for money or stock. `app/Support/Exact.php` holds the 
 - Pieces are whole numbers. Kilograms take up to three decimals.
 - Stock lives in batches. A sale takes the oldest batch first (`FifoAllocation`). Every change writes a row in `stock_movements`, and a sale refuses to post if a batch no longer matches its movements.
 - Posted receipts and sales are not edited. Corrections and returns are new records.
+- The owner can put a posted delivery right. While nothing of it has gone, the wrong one is taken out by movements and the right one posted in its place, keeping its date in the selling order; or it is only taken out. Once some has gone, only the price changes: what is left moves to a new batch at the right price, and the difference for what has gone is written in `delivery_fixes` and counts in reports on that day.
 - Money and stock actions lock the shop row, and carry a one-time `operation_key` so a repeated tap or a retry is recorded once.
 - A price other than the product's price needs the right to override and a written reason. Selling below cost is the owner's decision, with a confirmation.
 - The owner, or a person the owner allows, corrects stock to a counted number. Lost stock is valued at what the shop paid, oldest first. Found stock and first stock are also valued at cost.

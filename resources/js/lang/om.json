@@ -651,7 +651,31 @@
         "line_total": "Walitti",
         "extras": "Geejjiba, humna namaa fi guyyaa",
         "extras_help": "Fiduuf yoo kaffalte ykn guyyaan har’a yoo hin taane qofa bani.",
-        "check_before": "Baayʼinaa fi gatii mirkaneeffadhu. Kuusaatti erga dabaltee booda jijjiiruu hin dandeessu."
+        "check_before": "Baay'inaa fi gatii mirkaneessi. Kuusaatti erga dabalamee booda abbaa qabeenyaa qofatu sirreessa.",
+        "fix_delivery": "Galmee meeshaa galee kana sirreessi",
+        "fix_untouched": "Galii kana irraa wanti gurgurame yookaan itti fayyadame hin jiru. Isa dogoggore jijjiiri.",
+        "fix_used": "Galii kana keessaa muraasni baheera, kanaafuu gatii qofatu jijjiirama. Baay'inni dogoggora yoo ta'e kuusaa lakkaa'i.",
+        "fix_how_many": "Meeqa",
+        "fix_price_each": "Gatii tokkoof kaffalte",
+        "fix_gone_left": "{{gone}} baheera, {{left}} hafeera",
+        "fix_price_effect": "Inni hafe gatii haaraa fudhata. Garaagarummaan isa baheef herrega har'aa keessatti mul'ata. Guyyoonni darban akkuma jiranitti hafu.",
+        "fix_save": "Sirreeffama olkaa'i",
+        "fix_remove": "Galii kana haqi",
+        "fix_remove_help": "Galii si'a lama galme'e, yookaan meeshaa hin dhufneef.",
+        "fix_remove_confirm": "Galii kana kuusaa keessaa baastaa? Haqameera jedhamee seenaa keessatti hafa.",
+        "fix_done": "Galiin sirreeffameera.",
+        "fix_removed_done": "Galiin haqameera.",
+        "price_needed": "Tokkoon tokkoon isaaniif meeqa akka kaffalte galchi.",
+        "fix_changed": "Galii kana keessaa amma gurgurameera yookaan itti fayyadameera. Irra deebi'ii ilaali.",
+        "fix_same": "Amma illee wanti jijjiirame hin jiru.",
+        "replaced": "Bakka buufameera",
+        "removed": "Haqameera",
+        "fix_note_replaced": "Galiin kun dogoggora ture; kan biraan bakka bu'eera.",
+        "fix_note_replaces": "Kun bakka galii dogoggoraa #{{id}} bu'a.",
+        "fix_note_removed": "Galiin kun haqameera. Kuusaatti homaa hin dabalu.",
+        "fix_note_price": "Gatiin booda sirreeffameera. Kan amma kuusaa jiru gatii haaraa fayyadama.",
+        "fix_open": "#{{id}} bani",
+        "delivery_fix": "Galiin sirreeffame"
     },
     "owner": {
         "counter": "Bakka gurgurtaa",
@@ -869,7 +893,8 @@
         "save_check": "Booda ilaaluuf olkaaʼi",
         "tap_look": "Itti fufuuf haala meeshaa filadhu.",
         "how_money_one": "Maallaqa deebisi.",
-        "amount_changed": "Hammi isaa jijjiirameera. Ilaaliitii irra deebiʼii tuqi."
+        "amount_changed": "Hammi isaa jijjiirameera. Ilaaliitii irra deebiʼii tuqi.",
+        "delivery_fix": "Sirreeffama gatii galii"
     },
     "sell": {
         "title": "Gurgurtaa",
@@ -1160,7 +1185,8 @@
         "sell_again": "Deebisii gurguri",
         "sell_again_help": "Gara fuula gurgurtaatti deebi’a. Hanga “Bitattootatti agarsiisi” bantutti bitattoonni hin argan.",
         "pick_for_stock": "Meeshaa dabalataa argatte tuqi.",
-        "big_delivery": "Meeshaan baayʼeen galee? Al tokkotti fudhadhu"
+        "big_delivery": "Meeshaan baayʼeen galee? Al tokkotti fudhadhu",
+        "did_fixed": "Galii dogoggoraa baafame"
     },
     "sticker": {
         "title": "Istiikaroota maxxansi",
@@ -1302,7 +1328,9 @@
         "account_on": "Herrega {{name}} bane",
         "job_changed": "{{name}} {{job}} godhe",
         "staff_updated": "Odeeffannoo {{name}} olkaa’e",
-        "keep_refused": "Meeshaa kaa’ame deebise: {{name}}"
+        "keep_refused": "Meeshaa kaa’ame deebise: {{name}}",
+        "delivery_fixed": "Galii {{name}} sirreesseera",
+        "delivery_removed": "Galii {{name}} haqeera"
     },
     "apply": {
         "title": "Suuqii koo bani",

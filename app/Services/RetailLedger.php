@@ -46,7 +46,7 @@ class RetailLedger
     public function run(User $user, string $kind, string $key, array $meaning, Closure $authorize, Closure $write): array
     {
         Validator::make(['key' => $key], ['key' => 'required|uuid'])->validate();
-        abort_unless(in_array($kind, ['till.create', 'cash.open', 'cash.close', 'cash.review', 'cash.in', 'cash.out', 'sale.post', 'returns.settings', 'returns.request', 'returns.edit', 'returns.approve', 'returns.post', 'customer.save', 'expense.record', 'expense.reverse', 'stock.correct', 'payments.checkers', 'payment.photo', 'payment.check', 'payment.resolve', 'payment.undo', 'offline.accept', 'offline.review', 'stock.fixers', 'stock.shortage', 'money.owner', 'money.owner_reverse', 'product.add'], true), 400);
+        abort_unless(in_array($kind, ['till.create', 'cash.open', 'cash.close', 'cash.review', 'cash.in', 'cash.out', 'sale.post', 'returns.settings', 'returns.request', 'returns.edit', 'returns.approve', 'returns.post', 'customer.save', 'expense.record', 'expense.reverse', 'stock.correct', 'payments.checkers', 'payment.photo', 'payment.check', 'payment.resolve', 'payment.undo', 'offline.accept', 'offline.review', 'stock.fixers', 'stock.shortage', 'money.owner', 'money.owner_reverse', 'product.add', 'receipt.fix'], true), 400);
 
         return DB::transaction(function () use ($user, $kind, $key, $meaning, $authorize, $write): array {
             $tenant = Tenant::query()->lockForUpdate()->findOrFail($this->context->requireId());

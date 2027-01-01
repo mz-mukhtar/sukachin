@@ -651,7 +651,31 @@
         "line_total": "This comes to",
         "extras": "Transport, labour and date",
         "extras_help": "Open only if you paid to bring it, or the date is not today.",
-        "check_before": "Check the quantities and prices. You can't change them after adding to stock."
+        "check_before": "Check the quantities and prices. After adding to stock, only the owner can correct them.",
+        "fix_delivery": "Fix this delivery",
+        "fix_untouched": "Nothing from this delivery has been sold or used. Change what is wrong.",
+        "fix_used": "Some of this delivery is already gone, so only the price can be changed. If the number of items is wrong, count the stock instead.",
+        "fix_how_many": "How many",
+        "fix_price_each": "Price paid for each one",
+        "fix_gone_left": "{{gone}} gone, {{left}} left",
+        "fix_price_effect": "What is left takes the new price. The difference for what is gone shows in today's figures. Earlier days stay as they were.",
+        "fix_save": "Save the correction",
+        "fix_remove": "Remove this delivery",
+        "fix_remove_help": "For a delivery entered twice, or goods that never came.",
+        "fix_remove_confirm": "Take this delivery out of stock? It stays in the history, marked as removed.",
+        "fix_done": "The delivery was corrected.",
+        "fix_removed_done": "The delivery was removed.",
+        "price_needed": "Enter what you paid for each one.",
+        "fix_changed": "Some of this delivery was sold or used just now. Check it again.",
+        "fix_same": "Nothing is different yet.",
+        "replaced": "Replaced",
+        "removed": "Removed",
+        "fix_note_replaced": "This delivery was wrong and another took its place.",
+        "fix_note_replaces": "This takes the place of delivery #{{id}}, which was wrong.",
+        "fix_note_removed": "This delivery was removed. It adds no stock.",
+        "fix_note_price": "The price was corrected later. What is in stock now uses the new price.",
+        "fix_open": "Open #{{id}}",
+        "delivery_fix": "Delivery corrected"
     },
     "owner": {
         "counter": "Counter",
@@ -869,7 +893,8 @@
         "save_check": "Save to check later",
         "tap_look": "Tap how it looks to go on.",
         "how_money_one": "Give the money back.",
-        "amount_changed": "The amount changed. Check it and tap again."
+        "amount_changed": "The amount changed. Check it and tap again.",
+        "delivery_fix": "Delivery price corrections"
     },
     "sell": {
         "title": "Sell",
@@ -1160,7 +1185,8 @@
         "sell_again": "Sell it again",
         "sell_again_help": "It goes back on the Sell screen. Buyers do not see it until you switch “Show to buyers” on.",
         "pick_for_stock": "Tap the product you got more of.",
-        "big_delivery": "Big delivery? Receive it all at once"
+        "big_delivery": "Big delivery? Receive it all at once",
+        "did_fixed": "Wrong delivery taken out"
     },
     "sticker": {
         "title": "Print stickers",
@@ -1302,7 +1328,9 @@
         "account_on": "Turned on the account of {{name}}",
         "job_changed": "Made {{name}} a {{job}}",
         "staff_updated": "Saved the details of {{name}}",
-        "keep_refused": "Put a kept item back: {{name}}"
+        "keep_refused": "Put a kept item back: {{name}}",
+        "delivery_fixed": "Corrected a delivery of {{name}}",
+        "delivery_removed": "Removed a delivery of {{name}}"
     },
     "apply": {
         "title": "Open my shop",

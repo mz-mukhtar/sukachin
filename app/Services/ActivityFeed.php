@@ -166,7 +166,11 @@ class ActivityFeed
                     'email' => isset($details['old'], $details['new']) && is_string($details['new']) ? $details['old'].' → '.$details['new'] : null], fn (mixed $value): bool => $value !== null);
 
                 return $this->row('change', (int) $record->id, str_replace('.', '_', $record->event), $record, 'actor_id', 'created_at', [
-                    'detail' => $detail, 'url' => $record->subject_type === 'product' ? route('shop.products.show', $record->subject_id) : null]);
+                    'detail' => $detail, 'url' => match ($record->subject_type) {
+                        'product' => route('shop.products.show', $record->subject_id),
+                        'receipt' => route('shop.receipts.show', $record->subject_id),
+                        default => null,
+                    }]);
             });
     }
 

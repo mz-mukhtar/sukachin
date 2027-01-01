@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class InventoryQuery
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(private TenantContext $context, private DeliveryLots $lots) {}
 
     public function posted(int $productId): Builder
     {
@@ -71,11 +71,19 @@ class InventoryQuery
     /** What the shop last paid for one unit, in cost units (four decimals), or null when nothing was ever received. */
     public function latestUnitCost4(int $productId): ?int
     {
-        $item = $this->posted($productId)->where('qty_received_milli', '>', 0)
+        $item = $this->posted($productId)->where('qty_received_milli', '>', 0)->whereNotIn('id', $this->lots->withdrawn())
             ->orderByDesc(DB::table('inventory_batches')->select('available_at')->whereColumn('inventory_batches.id', 'inventory_batch_items.batch_id')->where('tenant_id', $this->context->requireId()))
             ->orderByDesc('batch_id')->orderByDesc('id')->first();
         if (! $item) {
             return null;
+        }
+        // A corrected price counts even when none of that delivery is left.
+        $root = $this->lots->root($item->id);
+        $corrected = $root === null ? null : $this->lots->unitCost4($root);
+        if ($corrected !== null) {
+            $first = InventoryBatchItem::query()->findOrFail($root);
+
+            return Exact::add($corrected, Exact::rounded((int) $first->transport_original_cost4 + (int) $first->labor_original_cost4, 1000, (int) $first->qty_received_milli, Exact::COST_MAX), Exact::COST_MAX);
         }
         $cost = 0;
         foreach (['purchase', 'transport', 'labor'] as $component) {

@@ -12,15 +12,17 @@ import { useTranslation } from '../../../hooks/useTranslation';
 /** Costs are kept to four places; the last two are shown only when they say something. */
 const cost = value => group(String(value).replace(/(\.\d\d)00$/, '$1'));
 
-export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, invalidSelection, stockUrl, operationKey }) {
+export default function ReceiptShow({ receipt, fixed, fixUrl, postUrl, cancelUrl, editUrl, invalidSelection, stockUrl, operationKey }) {
     const { t } = useTranslation();
     const dialog = useRef(null);
     const form = useForm({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true });
+    const status = ['replaced', 'removed'].includes(fixed?.kind) ? fixed.kind : receipt.status;
     const send = url => { form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(url, { onFinish: () => dialog.current?.close() }); };
 
     return <AccountLayout title="inventory.receipt" back="/shop/receipts" wide>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-2xl font-bold">#{receipt.id}{receipt.supplier && `, ${receipt.supplier}`}</h2><p className="mt-1 text-muted">{receipt.reference && receipt.reference + ', '}{day(String(receipt.received_date).slice(0, 10))}</p>
-            {receipt.notes && <p className="mt-2 break-words whitespace-pre-wrap">{receipt.notes}</p>}</div><Badge tone={statusTone(receipt.status)} className="px-3.5! py-1! text-[0.9375rem]!">{t(`inventory.${receipt.status}`)}</Badge></div>
+            {receipt.notes && <p className="mt-2 break-words whitespace-pre-wrap">{receipt.notes}</p>}</div><Badge tone={statusTone(status)} className="px-3.5! py-1! text-[0.9375rem]!">{t(`inventory.${status}`)}</Badge></div>
+        {fixed && <Notice as="p" tone="info" className="mb-4">{t(`inventory.fix_note_${fixed.kind}`, { id: fixed.id })}{fixed.url && <> <Link className="font-bold underline" href={fixed.url}>{t('inventory.fix_open', { id: fixed.id })}</Link></>}</Notice>}
         {invalidSelection && <Notice as="p" role="alert" className="mb-4">{t('inventory.replace_archived')}</Notice>}
         <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className={'rounded-panel p-4 ' + (component === 'landed' ? 'bg-forest text-white' : 'bg-white shadow-card')}><dt className="text-[0.9375rem] opacity-75">{t(`inventory.${component}`)}</dt><dd className="num mt-1 text-2xl leading-tight">{cost(receipt[component])} <span className="etb">ETB</span></dd></div>)}</dl>
         <Card flush className="px-4 md:hidden"><List>{receipt.lines.map((line, i) =>
@@ -34,6 +36,7 @@ export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, inva
         <div className="grid gap-2.5 sm:flex sm:flex-wrap">
             {postUrl && <button type="button" data-add-to-stock disabled={form.processing} className={buttonClass + ' min-h-13 sm:px-7'} onClick={() => send(postUrl)}>{t(form.processing ? 'authui.working' : 'inventory.post')}</button>}
             {receipt.status === 'posted' && <Link href={stockUrl} className={buttonClass}>{t('owner.check_stock')}</Link>}
+            {fixUrl && <Link href={fixUrl} data-fix-delivery className={quietClass}><Icon name="edit" size={18} />{t('inventory.fix_delivery')}</Link>}
             {editUrl && <Link href={editUrl} className={quietClass}><Icon name="edit" size={18} />{t('inventory.edit_draft')}</Link>}
             {cancelUrl && <button type="button" className={dangerClass} onClick={() => dialog.current.showModal()}>{t('inventory.cancel_draft')}</button>}</div>
         {cancelUrl && <dialog ref={dialog} aria-labelledby="cancel-title" className={dialogClass}><h2 id="cancel-title" className="text-2xl font-bold">{t('inventory.cancel_draft')}</h2><p className="my-4 text-muted">{t('inventory.cancel_confirm')}</p>
