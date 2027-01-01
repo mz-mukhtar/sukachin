@@ -37,7 +37,7 @@ export default function History({ filters, sales }) {
             {(errors.date || errors.amount || errors.method) && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('retail.invalid')}</Notice>}
         </div>
         <div className="min-w-0 space-y-6">
-            {days.map(([day, list]) => <section key={day}><h2 className="mb-2 text-lg font-bold">{day}</h2>
+            {days.map(([day, list]) => <section key={day}><h2 className="mb-2 text-lg font-bold">{shown(day)}</h2>
                 <Card flush className="px-4 sm:px-5"><List>{list.map(sale => <li key={sale.id} data-sale={sale.number}><Link href={'/shop/sales/' + sale.id} className="-mx-2 block rounded-control px-2 hover:bg-page">
                     <Row icon={icon[sale.method]} title={sale.items + (sale.more ? ' ' + t('sell.more_items', { n: sale.more }) : '')} end={money(sale.total_minor) + ' ETB'}
                         detail={<>{shown(sale.time)}, {t('pay.' + sale.method)}, <span className="whitespace-nowrap">{sale.number}</span>

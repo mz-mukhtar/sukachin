@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
-import { Icon, inputClass, Notice } from './ui';
+import { choice, Icon, Notice } from './ui';
 
 /** The box picked on screen. A picked box that has since closed gives way to the first one shown. */
 export function useBoxChoice(boxes) {
@@ -15,12 +15,12 @@ export default function BoxChoice({ boxes, value, onChange, label = 'pay.money_g
 
     const named = box => t(box.mine ? 'pay.your_box' : 'pay.their_box', { name: box.name, seller: box.seller });
 
-    // A dropdown cuts a long name off, so whose box it is also stands on its own line.
+    // Names can be long, so each box is a row that wraps. A dropdown would cut them off.
     return <div className="space-y-1.5 text-[0.9375rem] font-semibold">
-        {boxes.length > 1 ? <label className="block">{t(label)}
-            <select name="box" data-box className={inputClass + ' mt-1.5 font-normal'} value={value} onChange={event => onChange(Number(event.target.value))}>
-                {boxes.map(box => <option key={box.id} value={box.id}>{named(box)}</option>)}
-            </select></label> : <p>{t(label)}</p>}
-        <p data-box-owner className="flex items-center gap-2.5 rounded-tile bg-soft px-3.5 py-3 wrap-anywhere"><Icon name="cash" size={20} className="text-brand" />{named(boxes.find(box => box.id === value) ?? boxes[0])}</p>
+        <p>{t(label)}</p>
+        {boxes.length > 1 ? <div role="radiogroup" aria-label={t(label)} className="space-y-1.5">
+            {boxes.map(box => <label key={box.id} className={choice(box.id === value) + ' flex min-h-13 cursor-pointer items-center gap-2.5 rounded-tile px-3.5 py-3 wrap-anywhere'}>
+                <input type="radio" className="sr-only" name="box" data-box value={box.id} checked={box.id === value} onChange={() => onChange(box.id)} /><Icon name="cash" size={20} />{named(box)}</label>)}
+        </div> : <p data-box-owner className="flex items-center gap-2.5 rounded-tile bg-soft px-3.5 py-3 wrap-anywhere"><Icon name="cash" size={20} className="text-brand" />{named(boxes[0])}</p>}
     </div>;
 }

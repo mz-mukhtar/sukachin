@@ -104,7 +104,7 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
 
     function past() {
         return <>
-            {history.data.length > 0 && <Card flush className="px-4 sm:px-5"><List>{history.data.map(r => <li key={r.id}><Link className="-mx-2 flex items-center gap-3 rounded-control px-2 hover:bg-page" href={'/shop/returns?return=' + r.id}><span className="flex-1"><Row icon="undo" title={'#' + r.id} /></span><Badge tone={states[r.status] ?? 'plain'}>{t('retail.return_' + r.status)}</Badge><Etb className="text-lg">{money(r.refund_minor)}</Etb></Link></li>)}</List></Card>}
+            {history.data.length > 0 && <Card flush className="px-4 sm:px-5"><List>{history.data.map(r => <li key={r.id}><Link className="-mx-2 flex items-center gap-3 rounded-control px-2 hover:bg-page" href={'/shop/returns?return=' + r.id}><span className="flex-1 whitespace-nowrap"><Row icon="undo" title={'#' + r.id} /></span><Badge tone={states[r.status] ?? 'plain'}>{t('retail.return_' + r.status)}</Badge><Etb className="text-lg">{money(r.refund_minor)}</Etb></Link></li>)}</List></Card>}
             <Pager page={history} />
         </>;
     }
