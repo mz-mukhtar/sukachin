@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AccountLayout from '../../Components/AccountLayout';
+import SettingsShell from '../../Components/SettingsShell';
 import Switch from '../../Components/Switch';
 import { bigClass, buttonClass, Card, Icon, inputClass, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -29,10 +29,10 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
         <input name={name} className={inputClass + ' mt-1.5 font-normal'} value={form.data[name]} onChange={event => form.setData(name, event.target.value)} {...props} />
         {form.errors[name] && <span role="alert" className="mt-1.5 block text-sm font-medium text-berbere">{t('adminui.invalid_input')}</span>}</label>;
 
-    return <AccountLayout title="buy.shop_page" wide actions={publicUrl && <Link className={quietClass} href={publicUrl}><Icon name="store" size={19} />{t('buy.see_as_buyer')}</Link>}>
+    return <SettingsShell actions={publicUrl && <Link className={quietClass} href={publicUrl}><Icon name="store" size={19} />{t('buy.see_as_buyer')}</Link>}>
         <form onSubmit={submit}>
             {Object.keys(form.errors).length > 0 && <Notice as="p" tone="bad" role="alert" className="mb-5">{t('adminui.invalid_input')}</Notice>}
-            <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+            <div className="grid items-start gap-5 xl:grid-cols-2">
                 <div className="space-y-5">
                     {canPublish && <Card className={form.data.is_public_in_directory ? 'bg-tint!' : ''}><Switch name="show" label={<span className="text-lg">{t('buy.show_shop')}</span>} checked={form.data.is_public_in_directory} onChange={on => form.setData('is_public_in_directory', on)} />
                         <p className="-mt-1 text-[0.9375rem] text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></Card>}
@@ -58,5 +58,5 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
             </div>
             <button data-save disabled={form.processing} className={buttonClass + bigClass + ' mt-5 lg:w-auto lg:min-w-64'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
         </form>
-    </AccountLayout>;
+    </SettingsShell>;
 }

@@ -1,7 +1,8 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
-import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
+import { Link, useForm } from '@inertiajs/react';
+import { Field, Submit } from '../../Components/AccountLayout';
+import SettingsShell from '../../Components/SettingsShell';
 import { Errors } from '../../Components/Administration';
-import { Card, inputClass, linkClass, List, Notice, Panel, Row } from '../../Components/ui';
+import { Card, inputClass, linkClass, Notice, Panel } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 import shopTypeLabel from '../../shopTypes';
 
@@ -13,7 +14,6 @@ const word = 'block text-[0.9375rem] font-semibold [&>select]:mt-1.5 [&>select]:
 
 export default function Settings({ shop, action, canPublish, contactConfirmed, shopTypes, taxModes, customRate }) {
     const { t } = useTranslation();
-    const staff = usePage().props.navigation.find(link => link.label === 'adminui.staff');
     const hours = Object.fromEntries(days.map((day, index) => [
         day, shop.working_hours?.[day] ?? (index < 5 ? shop.working_hours?.['Mon-Fri'] : '') ?? '',
     ]));
@@ -30,12 +30,8 @@ export default function Settings({ shop, action, canPublish, contactConfirmed, s
     const rate = form.data.tax_mode === 'custom' ? customRate : rates[form.data.tax_mode];
     const types = shop.category && !shopTypes.includes(shop.category) ? [shop.category, ...shopTypes] : shopTypes;
 
-    const places = [['/shop/page', 'store', 'buy.shop_page', { 'data-shop-page': true }], staff && [staff.url, 'people', 'adminui.staff'], ['/shop/settings/returns', 'undo', 'retail.approval_settings']].filter(Boolean);
-
-    return <AccountLayout title="adminui.settings" wide>
-        <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,42rem)] lg:gap-10">
-            <Card as="nav" flush className="px-4 lg:sticky lg:top-24"><List>{places.map(([href, icon, label, marks]) => <li key={href}><Link href={href} {...marks} className="-mx-2 block rounded-control px-2 hover:bg-page"><Row icon={icon} title={t(label)} go /></Link></li>)}</List></Card>
-            <form className="min-w-0 space-y-5" onSubmit={event => { event.preventDefault(); form.patch(action); }}>
+    return <SettingsShell>
+            <form className="max-w-2xl space-y-5" onSubmit={event => { event.preventDefault(); form.patch(action); }}>
                 <Errors form={form} />
                 <Panel id="profile" title={t('owner.profile')}><div className="space-y-5">
                     <p className="text-[0.9375rem] text-muted">{t('buy.edited_on_page')} <Link className={linkClass} href="/shop/page">{t('buy.shop_page')}</Link></p>
@@ -65,6 +61,5 @@ export default function Settings({ shop, action, canPublish, contactConfirmed, s
                 </label></Card>}
                 <Submit processing={form.processing} label="adminui.save" />
             </form>
-        </div>
-    </AccountLayout>;
+    </SettingsShell>;
 }

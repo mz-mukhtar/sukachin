@@ -427,7 +427,9 @@
         "shop_open": "Suuqiin baname. Abbaan jecha icciitii uumuuf imeelii argateera.",
         "shop_open_not_sent": "Suuqiin baname, garuu imeeliin abbaatti hin ergamne.",
         "email_changed": "Imeeliin jijjiirameera. Liinkiin gara teessoo haaraatti ergameera.",
-        "event_owner_email_changed": "Imeeliin abbaa suuqii jijjiirameera"
+        "event_owner_email_changed": "Imeeliin abbaa suuqii jijjiirameera",
+        "settings_about": "Waa'ee suuqii fi taaksii",
+        "settings_refunds": "Maallaqa deebisuu"
     },
     "catalogui": {
         "products": "Oomishaalee",

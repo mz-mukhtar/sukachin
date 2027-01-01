@@ -427,7 +427,9 @@
         "shop_open": "ሱቁ ተከፍቷል። ባለቤቱ የይለፍ ቃል ለመሥራት ኢሜይል ደርሶታል።",
         "shop_open_not_sent": "ሱቁ ተከፍቷል፣ ግን ለባለቤቱ ኢሜይሉ አልተላከም።",
         "email_changed": "ኢሜይሉ ተቀይሯል። ማገናኛ ወደ አዲሱ አድራሻ ተልኳል።",
-        "event_owner_email_changed": "የባለቤቱ ኢሜይል ተቀይሯል"
+        "event_owner_email_changed": "የባለቤቱ ኢሜይል ተቀይሯል",
+        "settings_about": "ስለ ሱቁና ታክስ",
+        "settings_refunds": "ገንዘብ መመለስ"
     },
     "catalogui": {
         "products": "ምርቶች",

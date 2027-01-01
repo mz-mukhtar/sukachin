@@ -427,7 +427,9 @@
         "shop_open": "The shop is open. The owner got an email to make a password.",
         "shop_open_not_sent": "The shop is open, but the email to the owner was not sent.",
         "email_changed": "Email changed. A link went to the new address.",
-        "event_owner_email_changed": "Owner’s email changed"
+        "event_owner_email_changed": "Owner’s email changed",
+        "settings_about": "About and tax",
+        "settings_refunds": "Refunds"
     },
     "catalogui": {
         "products": "Products",

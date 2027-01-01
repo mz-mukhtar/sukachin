@@ -45,6 +45,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     const { t, locale, changeLocale, calendar, changeCalendar } = useTranslation();
     const { accountRoutes, status, navigation = [], account, workspace, errors = {}, operationRetryAfter } = usePage().props;
     const drawer = useRef(null);
+    const side = useRef(null);
     const failure = useRef(null);
     const operation = errors.operation ?? Object.values(errors).find(error => error && typeof error === 'object' && error.operation)?.operation;
     const page = usePage();
@@ -60,6 +61,8 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         if (!waiting.length) turnOff().catch(() => {});
     }
     useEffect(() => { drawer.current?.close(); }, [page.url]);
+    // The sidebar starts again from the top on each screen, so bring the place you are on back into sight.
+    useEffect(() => { side.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' }); }, [page.url]);
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
     useEffect(() => { if (operation) failure.current?.focus(); }, [operation, page.url, operationRetryAfter]);
     const operationError = operation && <Notice ref={failure} tone="bad" role="alert" tabIndex={-1} className="mb-5"><p>{t(operation)}</p>{operationRetryAfter && <p className="mt-1">{t('authui.retry_after', { seconds: operationRetryAfter })}</p>}</Notice>;
@@ -99,6 +102,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             const destination = new URL(link.url).pathname;
             if (path === destination) return true;
             if (link.label === 'adminui.portal') return false;
+            if (link.label === 'adminui.settings' && path === '/shop/page') return true;
             if (link.label === 'inventory.title' && /^\/shop\/(receipts|stock-counts|stock-movements)(\/|$)/.test(path)) return true;
             return path.startsWith(destination + '/');
         };
@@ -118,7 +122,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Skip />
             <aside className="stays-side fixed inset-y-0 left-0 z-20 hidden w-62 flex-col border-r border-line bg-page lg:flex">
                 <Brand href={accountRoutes.home} />
-                <nav aria-label={t('adminui.navigation')} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
+                <nav ref={side} aria-label={t('adminui.navigation')} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
                     {navigation.filter(link => link.label === 'adminui.portal').map(navLink(sideLink))}
                     {sections(sideLink, 'px-3 pb-1 text-[0.8125rem] text-muted')}</nav>
                 <div className="space-y-1 border-t border-line p-3"><Help side />
