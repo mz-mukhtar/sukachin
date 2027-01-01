@@ -91,7 +91,7 @@ class PortalController extends Controller
                 'money' => Gate::any(['expenses.record', 'money.owner_take']) ? route('shop.money.index') : null,
                 'today' => Gate::any(['reports.sales', 'reports.inventory', 'reports.financial']) ? route('shop.reports.index') : null,
                 'create' => $canManage && ! $atLimit ? route('shop.products.create') : null,
-                'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,
+                'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.products.index', ['add' => 'stock']) : null,
                 'stock' => Gate::allows('inventory.view') ? route('shop.inventory.index') : null,
             ],
             'atProductLimit' => $canManage && $atLimit,

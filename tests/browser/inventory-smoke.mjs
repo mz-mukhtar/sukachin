@@ -118,9 +118,7 @@ try {
     await submit('main form'); await waitFor('location.pathname === ' + JSON.stringify(receiptPath));
     await screen('Receipt preview');
     assert.equal(await evaluate('document.querySelector("main").innerText.includes("40.03")'), true);
-    await evaluate(`Array.from(document.querySelectorAll('main button')).find(button=>button.innerText==='Post receipt').click()`);
-    await waitFor('document.querySelector("dialog[open]")');
-    await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && !Array.from(document.querySelectorAll("main button")).some(b=>b.innerText==="Post receipt")');
+    await click('[data-add-to-stock]'); await waitFor('!document.querySelector("[data-add-to-stock]")');
     await screen('Posted receipt');
     await navigate('/shop/receipts/create','[name=supplier_id]');
     await pick('supplier_id', inventory.supplier);
@@ -128,7 +126,7 @@ try {
     await fill('[name="lines.0.quantity"]','5'); await fill('[name="lines.0.unit_purchase_cost"]','1');
     await submit("main form"); await waitFor("document.querySelector('main a[href$=edit]')");
     await evaluate(`[...document.querySelectorAll('main button')].find(b=>b.innerText==='Cancel draft').click()`);
-    await submit('dialog[open] form'); await waitFor('document.body.innerText.includes("Cancelled · Stock unchanged")');
+    await click('dialog[open] button'); await waitFor('document.body.innerText.includes("Cancelled · Stock unchanged")');
 
     await navigate('/shop/inventory', 'table'); await screen('Stock overview');
     await navigate(`/shop/inventory/${inventory.products[1]}`, 'table'); await screen('Batch breakdown');
@@ -147,7 +145,7 @@ try {
     assert.equal(await evaluate('location.pathname'), ownerCount);
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /changed|Reload/i);
     await screen('Stale count review');
-    await waitFor('document.querySelector("main").innerText.includes("Reviewed — not posted")'); await screen('Count reviewed');
+    await waitFor('document.querySelector("main").innerText.includes("Checked · stock not changed")'); await screen('Count reviewed');
     await navigate(`/shop/inventory/${inventory.products[0]}`, 'table');
     assert.equal(await evaluate('document.querySelector("tbody tr td:nth-child(3)").innerText'), '3');
     await click('header nav button'); await waitFor('location.pathname==="/"');
@@ -157,9 +155,8 @@ try {
     await navigate(conflictReceipt, 'main table');
     // A second tab posts successfully; this tab still holds the previous draft version.
     assert.equal(await jsonPost(conflictReceipt + '/post', { operation_key: crypto.randomUUID(), lock_version: 1, confirmed: true }), 200);
-    await evaluate(`Array.from(document.querySelectorAll('main button')).find(b=>b.innerText==='Post receipt').click()`);
-    await waitFor('document.querySelector("dialog[open]")'); await submit('dialog[open] form');
-    await waitFor('document.querySelector("[role=alert]") && !document.querySelector("dialog[open]")');
+    await click('[data-add-to-stock]');
+    await waitFor('document.querySelector("[role=alert]")');
     assert.equal(await evaluate('location.pathname'), conflictReceipt);
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /changed|Reload/i);
     assert.equal(await evaluate('!!document.querySelector("main [role=status]")'), false);
@@ -252,8 +249,8 @@ try {
         await waitFor('document.body.innerText.includes("Check submission status")');
         await navigate(page, selector);
         await evaluate("[...document.querySelectorAll('main button')].find(b=>b.textContent==='Check submission status').click()");
-        await waitFor('document.body.innerText.includes("Do not repeat the cash movement") && !document.body.innerText.includes("Check submission status")');
-        const reference = await evaluate("document.querySelector('main [role=status]').textContent.match(/Posting reference #(\\d+)/)?.[1] ?? document.querySelector('main').innerText.match(/Posting reference #(\\d+)/)?.[1]");
+        await waitFor('document.body.innerText.includes("Do not move the cash again") && !document.body.innerText.includes("Check submission status")');
+        const reference = await evaluate("document.querySelector('main [role=status]').textContent.match(/Reference #(\\d+)/)?.[1] ?? document.querySelector('main').innerText.match(/Reference #(\\d+)/)?.[1]");
         assert.ok(reference && !postingReferences.has(reference), 'Each recovered movement must show its own posting reference.');
         postingReferences.add(reference);
     }
@@ -320,7 +317,7 @@ try {
     await select('select[name=session]',await evaluate('document.querySelector("select[name=session] option:nth-child(2)").value'));
     await waitFor('[...document.querySelectorAll("main button")].some(b=>b.textContent==="Give back 100.00 ETB")');
     await screen('Return approval'); await button('Give back 100.00 ETB');
-    await waitFor('document.body.innerText.includes("Return posted")');
+    await waitFor('document.body.innerText.includes("Money given back")');
     assert.ok(await evaluate('document.querySelector("main").innerText.search(/Refund cash box\\s+Coffee counter/) >= 0'));
     assert.ok(await evaluate("document.querySelector('main').innerText.search(/Approved by\\s+Counter shopkeeper/) >= 0"));
     await send('Network.clearBrowserCookies');

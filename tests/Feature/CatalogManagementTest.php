@@ -329,4 +329,13 @@ class CatalogManagementTest extends TestCase
 
         $this->assertDatabaseCount('products', 0);
     }
+
+    public function test_add_stock_picks_from_the_product_list_only_for_those_who_may_receive(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->signIn($owner)->get('/shop/products?add=stock')->assertInertia(fn ($page) => $page->where('adding', true));
+        $this->get('/shop/products')->assertInertia(fn ($page) => $page->where('adding', false));
+        $cashier = User::factory()->create(['role' => 'cashier', 'tenant_id' => $owner->tenant_id]);
+        $this->signIn($cashier)->get('/shop/products?add=stock')->assertInertia(fn ($page) => $page->where('adding', false));
+    }
 }

@@ -2,7 +2,7 @@ import { trimQuantity } from '../../../quantity';
 import { day } from '../../../dates';
 import { group, unitName } from '../../../format';
 import { Link, useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { buttonClass, dialogClass, quietClass } from '../../../Components/Catalog';
 import { Badge, bigClass, Card, dangerClass, Icon, List, Notice } from '../../../Components/ui';
@@ -14,10 +14,9 @@ const cost = value => group(String(value).replace(/(\.\d\d)00$/, '$1'));
 
 export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, invalidSelection, stockUrl, operationKey }) {
     const { t } = useTranslation();
-    const [cancelling, setCancelling] = useState(false);
     const dialog = useRef(null);
     const form = useForm({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true });
-    const open = stop => { setCancelling(stop); dialog.current.showModal(); };
+    const send = url => { form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(url, { onFinish: () => dialog.current?.close() }); };
 
     return <AccountLayout title="inventory.receipt" back="/shop/receipts" wide>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-2xl font-bold">#{receipt.id}{receipt.supplier && `, ${receipt.supplier}`}</h2><p className="mt-1 text-muted">{receipt.reference && receipt.reference + ', '}{day(String(receipt.received_date).slice(0, 10))}</p>
@@ -31,11 +30,13 @@ export default function ReceiptShow({ receipt, postUrl, cancelUrl, editUrl, inva
             {receipt.lines.map((line, index) => <tr key={index} className="tabular-nums"><td className="min-w-48 font-semibold">{line.name}</td><td className="whitespace-nowrap">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}</td><td className="text-muted">{cost(line.purchase)}</td><td className="text-muted">{cost(line.transport)}</td><td className="text-muted">{cost(line.labor)}</td><td className="font-semibold">{cost(line.landed)}</td><td>{cost(line.unit_landed)}</td><td><Badge tone={line.stock_status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${line.stock_status}`)}</Badge></td></tr>)}
         </InventoryTable>
         <p className="my-4 max-w-3xl text-[0.9375rem] text-muted">{t('inventory.unit_cost_help')}</p><InventoryErrors errors={form.errors} />
+        {postUrl && <Notice as="p" tone="info" className="mb-4 font-semibold">{t('inventory.check_before')}</Notice>}
         <div className="grid gap-2.5 sm:flex sm:flex-wrap">
-            {postUrl && <button type="button" className={buttonClass + ' min-h-13 sm:px-7'} onClick={() => open(false)}>{t('inventory.post')}</button>}
+            {postUrl && <button type="button" data-add-to-stock disabled={form.processing} className={buttonClass + ' min-h-13 sm:px-7'} onClick={() => send(postUrl)}>{t(form.processing ? 'authui.working' : 'inventory.post')}</button>}
             {receipt.status === 'posted' && <Link href={stockUrl} className={buttonClass}>{t('owner.check_stock')}</Link>}
             {editUrl && <Link href={editUrl} className={quietClass}><Icon name="edit" size={18} />{t('inventory.edit_draft')}</Link>}
-            {cancelUrl && <button type="button" className={dangerClass} onClick={() => open(true)}>{t('inventory.cancel_draft')}</button>}</div>
-        {cancelUrl && <dialog ref={dialog} aria-labelledby="post-title" className={dialogClass}><h2 id="post-title" className="text-2xl font-bold">{t(cancelling ? 'inventory.cancel_draft' : 'inventory.post')}</h2><p className="my-4 text-muted">{t(cancelling ? 'inventory.cancel_confirm' : 'inventory.post_confirm')}</p><form onSubmit={event => { event.preventDefault(); form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(cancelling ? cancelUrl : postUrl, { onFinish: () => dialog.current?.close() }); }} className="grid gap-2.5"><button className={buttonClass + bigClass} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'catalogui.confirm')}</button><button type="button" disabled={form.processing} className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></form></dialog>}
+            {cancelUrl && <button type="button" className={dangerClass} onClick={() => dialog.current.showModal()}>{t('inventory.cancel_draft')}</button>}</div>
+        {cancelUrl && <dialog ref={dialog} aria-labelledby="cancel-title" className={dialogClass}><h2 id="cancel-title" className="text-2xl font-bold">{t('inventory.cancel_draft')}</h2><p className="my-4 text-muted">{t('inventory.cancel_confirm')}</p>
+            <div className="flex flex-wrap gap-2.5"><button type="button" disabled={form.processing} className={dangerClass} onClick={() => send(cancelUrl)}>{t('catalogui.confirm')}</button><button type="button" disabled={form.processing} className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></div></dialog>}
     </AccountLayout>;
 }
