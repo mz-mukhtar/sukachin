@@ -137,7 +137,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                     {page.props.reportUrl && <Link href={page.props.reportUrl} className={linkClass + ' mb-1'}><Icon name="back" size={18} />{t('retail.back_report')}</Link>}
                     {heading}{said}{operationError}{children}
                 </main>}
-            {!bare && <AppFooter />}
+            {path === '/shop' && <AppFooter />}
             <nav aria-label={t('adminui.navigation')} className="stays-tabs fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
                 {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => link.label === 'retail.sales'
                     ? <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab + ' min-w-14! text-ink!'}><span className="-mb-0.5 grid h-8 w-13 place-items-center rounded-full bg-sun text-ink shadow-sun"><Icon name="sell" size={21} weight={2} /></span>{t(taskLabels[link.label])}</Link>
@@ -149,6 +149,10 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                 <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                     <div className="sticky top-0 z-10 flex items-center justify-between bg-white"><strong className="px-3 text-xl">{t('work.menu')}</strong><button type="button" aria-label={t('catalogui.close')} onClick={() => drawer.current.close()} className={iconClass}><Icon name="close" /></button></div>
                     <nav className="mt-1 mb-4 grid grid-cols-2 gap-2">{groups.flatMap(([, entries]) => entries).map(entry => navigation.find(link => link.label === entry)).filter(link => link && !mobileLabels.includes(link.label)).map(navLink(tile))}</nav>{menuEnd}
+                    <nav aria-label={t('public.company')} className="mt-2 flex flex-wrap gap-x-6 px-3 text-[0.9375rem] text-muted">
+                        <Link href="/about" className="flex min-h-11 items-center gap-2 hover:underline"><Icon name="info" size={18} />{t('buy.about')}</Link>
+                        <Link href="/privacy" className="flex min-h-11 items-center gap-2 hover:underline"><Icon name="shield" size={18} />{t('public.privacy_title')}</Link>
+                    </nav>
                 </div>
             </dialog>
         </div>;

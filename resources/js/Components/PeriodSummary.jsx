@@ -61,7 +61,7 @@ export default function PeriodSummary({ summary, long, canSpend }) {
                 {summary.paid && <Panel title={t('rep.how_paid')}>
                     <div aria-hidden="true" className="mt-1 mb-2 flex h-3 gap-0.5 overflow-hidden rounded-full bg-soft">{paid.filter(([, value]) => value > 0).map(([method, value]) => <span key={method} className={METHODS[method] ?? 'bg-edge'} style={{ width: (value / paidTotal) * 100 + '%' }} />)}</div>
                     <dl className="divide-y divide-line">{paid.map(([method, value]) => <div key={method} className="flex items-baseline justify-between gap-3 py-2.5"><dt className="flex items-center gap-2.5"><span aria-hidden="true" className={'size-3 rounded-sm ' + (METHODS[method] ?? 'bg-edge')} />{t('pay.' + method)}</dt><dd><Etb className="text-lg">{amount(value)}</Etb></dd></div>)}</dl></Panel>}
-                {summary.expenses && <Panel title={t('retail.expenses')} end={canSpend && <Link className={linkClass} href="/shop/expenses">{t('rep.add')}</Link>}>
+                {summary.expenses && <Panel title={t('retail.expenses')} end={canSpend && <Link className={linkClass} href="/shop/money">{t('rep.add')}</Link>}>
                     {summary.expenses.length ? <dl className="divide-y divide-line">{summary.expenses.map(row => <div key={row.title} className="flex items-baseline justify-between gap-3 py-2.5"><dt className="min-w-0 wrap-anywhere">{row.title}</dt><dd><Etb className="text-lg">{amount(row.amount_minor)}</Etb></dd></div>)}</dl>
                         : <p className="text-muted">{t('rep.no_expenses')}</p>}</Panel>}
             </div>

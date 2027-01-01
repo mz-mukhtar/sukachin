@@ -103,7 +103,7 @@ class JobAccessMatrixTest extends TestCase
         $back = ['session' => $s['session'], 'reason' => 'Back', 'evidence' => 'Seen', 'items' => [['line' => $s['line'], 'quantity' => '1', 'disposition' => 'resellable']]];
         $staff = ['name' => 'Renamed', 'role' => 'cashier', 'is_active' => true, 'current_password' => 'password'];
         $drawer = fn (string $action, array $data): array => ['shop.sales.drawer', 'post', 'sales/drawer/'.$action, $data];
-        $csv = UploadedFile::fake()->createWithContent('list.csv', "sku,barcode,category_slug,name,description,unit,selling_price\nCSV-1,,,From a file,,pcs,5\n");
+        $csv = UploadedFile::fake()->createWithContent('list.csv', "sku,barcode,category,name,description,unit,selling_price\nCSV-1,,,From a file,,pcs,5\n");
 
         return [
             ['shop.home', 'get', '', [], 'OMCSA'],

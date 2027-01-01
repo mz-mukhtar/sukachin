@@ -80,9 +80,9 @@ class SellScreenTest extends TestCase
         $this->sell($this->open($owner, $cashier), $item, '1');
         $other = User::factory()->create(['tenant_id' => $owner->tenant_id, 'role' => 'cashier']);
 
-        $this->get('/shop/sales/cash')->assertInertia(fn (Assert $page) => $page->component('Shop/Sales/CashBox')->has('drawers.data', 1)->has('sales.data', 1));
+        $this->get('/shop/sales/cash')->assertInertia(fn (Assert $page) => $page->component('Shop/Sales/CashBox')->has('drawers.data', 1)->has('drawers.data.0.opened_at')->where('canHistory', true));
         $this->loginAs($other);
-        $this->get('/shop/sales/cash')->assertInertia(fn (Assert $page) => $page->has('drawers.data', 0)->has('sales.data', 0));
+        $this->get('/shop/sales/cash')->assertInertia(fn (Assert $page) => $page->has('drawers.data', 0));
         $this->loginAs(User::factory()->create(['tenant_id' => $owner->tenant_id, 'role' => 'storekeeper']));
         $this->get('/shop/sales/cash')->assertForbidden();
     }

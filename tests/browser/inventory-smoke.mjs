@@ -337,10 +337,15 @@ try {
     await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }; navigator.clipboard.writeText = async text => { window.shared = { text }; };`);
     await click('[data-share]'); await waitFor('window.shared');
     assert.ok(await evaluate(`window.shared.text.includes('Given back: 100.00 ETB')`),'refund in the shared text');
-    await navigate('/shop/expenses','[name=title]');
-    await fill('[name=title]','Synthetic paper bags'); await fill('form:has([name=title]) [name=reason]','Counter supplies');
-    await fill('form:has([name=title]) [name=amount]','15.25'); await loseConfirmation('/shop/expenses'); await submit('form:has([name=title])');
-    await recoverMoney('/shop/expenses','[name=title]');
+    // Spending is entered in Money out; the expenses page lists it and can take it back.
+    await navigate('/shop/money','main [name=amount]');
+    await fill('main [name=amount]','15.25'); await click('[data-what="other"]'); await fill('main [name=note]','Synthetic paper bags');
+    await loseConfirmation('/shop/expenses'); await submit('main form');
+    await waitFor('document.body.innerText.includes("Check submission status")');
+    await navigate('/shop/money','main [name=amount]');
+    await evaluate("[...document.querySelectorAll('main button')].find(b=>b.textContent==='Check submission status').click()");
+    await waitFor(`!document.body.innerText.includes("Check submission status")`);
+    await navigate('/shop/expenses','[data-money-out]');
     await waitFor('document.body.innerText.includes("Synthetic paper bags")');
     await evaluate("document.querySelector('main article details').open=true");
     await fill('article [name=reason]','Duplicate expense'); await submit('article form');

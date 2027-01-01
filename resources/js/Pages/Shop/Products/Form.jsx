@@ -5,7 +5,7 @@ import AddProduct from '../../../Components/AddProduct';
 import { Input, buttonClass, quietClass } from '../../../Components/Catalog';
 import ProductDetails from '../../../Components/ProductDetails';
 import ProductPhoto from '../../../Components/ProductPhoto';
-import { Card, formEnd, Notice } from '../../../Components/ui';
+import { Card, stickyEnd, Notice } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function ProductForm(props) {
@@ -51,11 +51,12 @@ function EditProduct({ product, categories, action, mediaAvailable }) {
                             {!['pcs', 'kg'].includes(product.unit) && <option>{product.unit}</option>}
                         </Input>
                     </div>
-                    <div className="grid gap-5 sm:grid-cols-2"><Input name="warn_below" form={form} inputMode="decimal" />
-                        <Input name="sku" form={form} required maxLength={64} hint="catalogui.code_help" /></div>
+                    <Input name="warn_below" form={form} inputMode="decimal" />
                 </Card>
-                <ProductDetails form={form} categories={categories} product={product} panel={optional} open={hasDetails} />
-                <div className={formEnd}><button disabled={form.processing} className={buttonClass + ' min-h-14 text-lg'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
+                <ProductDetails form={form} categories={categories} product={product} panel={optional} open={hasDetails}>
+                    <Input name="sku" form={form} required maxLength={64} hint="catalogui.code_help" />
+                </ProductDetails>
+                <div className={stickyEnd}><button disabled={form.processing} className={buttonClass + ' min-h-14 text-lg'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
                     <Link className={quietClass + ' min-h-14'} href={product.url}>{t('catalogui.cancel')}</Link></div>
             </form>
         </div>}

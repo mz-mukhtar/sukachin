@@ -23,6 +23,8 @@ export const linkClass = 'inline-flex min-h-11 items-center gap-1.5 font-semibol
 export const bigClass = ' min-h-14 w-full text-lg';
 /** Buttons at the end of a form: side by side where there is room, the main one first. */
 export const formEnd = 'flex flex-col gap-2.5 pt-1 sm:flex-row-reverse sm:justify-start [&>*]:sm:min-w-40';
+/** The end of a long form: on a phone its buttons stay above the tabs, Save widest. */
+export const stickyEnd = formEnd + ' max-lg:sticky max-lg:bottom-(--tabs) max-lg:z-10 max-lg:-mx-4 max-lg:flex-row-reverse max-lg:border-t max-lg:border-line max-lg:bg-white max-lg:px-4 max-lg:py-3 max-lg:[&>button]:flex-1';
 
 export function Card({ as: Tag = 'section', className = '', flush = false, ...props }) {
     return <Tag className={'min-w-0 rounded-panel bg-white shadow-card ' + (flush ? '' : 'p-5 sm:p-6 ') + className} {...props} />;

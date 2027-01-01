@@ -25,24 +25,25 @@ export default function Show({ payment, canAnswer, isOwner, photo, boxes, histor
 
     const bare = 'border-0! p-0! bg-transparent! [&>button]:min-h-14 [&>button]:w-full [&>button]:text-lg';
 
-    return <AccountLayout title={payment.status === 'problem' ? 'pay.did_not_arrive' : 'pay.photo'} back="/shop/payments" wide><div className="mx-auto grid max-w-5xl items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+    return <AccountLayout title={payment.status === 'problem' ? 'pay.did_not_arrive' : 'pay.photo'} back="/shop/payments" wide><div className="mx-auto flex max-w-5xl flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="space-y-3 max-lg:contents">
-            <div className="max-lg:order-2">{photo ? <a href={photo + '?at=' + payment.id} target="_blank" rel="noreferrer"><img src={photo + '?at=' + payment.id} alt={t('pay.photo_of_payment')} data-payment-photo className="max-h-[60dvh] w-full rounded-panel bg-ink object-contain lg:max-h-[75dvh]" /></a>
+            <div className="max-lg:order-2">{photo ? <a href={photo + '?at=' + payment.id} target="_blank" rel="noreferrer"><img src={photo + '?at=' + payment.id} alt={t('pay.photo_of_payment')} data-payment-photo className="max-h-56 w-full rounded-panel bg-ink object-contain lg:max-h-[75dvh]" /><span className="mt-1.5 block text-center text-sm text-muted lg:hidden">{t('pay.tap_photo')}</span></a>
                 : <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-panel bg-soft text-muted lg:min-h-80"><Icon name="camera" size={34} /><p className="font-medium">{t('pay.no_photo')}</p></div>}</div>
         </div>
         <div className="space-y-4 max-lg:contents">
             <Card className="max-lg:order-1"><div className="flex flex-wrap items-start justify-between gap-3"><p className="num text-5xl leading-none">{amount} <span className="etb">ETB</span></p><Badge tone={chip(payment)[1]} className="px-3! py-1! text-[0.9375rem]!">{t(chip(payment)[0])}</Badge></div>
                 <p className="mt-2 text-lg">{t('pay.' + payment.method)}, {shown(payment.time)}</p>
                 <p className="text-muted">{payment.items}. {t('sell.sold_by', { name: payment.seller })}, {payment.number}</p></Card>
-            <div className="space-y-4 max-lg:order-3 empty:hidden">
+            {/* On a phone the two answers stay above the tabs while the photo is looked at. */}
+            {canAnswer && payment.status === 'unchecked' && <div data-answer className="grid grid-cols-2 gap-2 max-lg:sticky max-lg:bottom-(--tabs) max-lg:z-10 max-lg:order-3 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-white max-lg:px-4 max-lg:py-3 lg:grid-cols-1 lg:gap-2.5">
+                <p className="col-span-full font-semibold lg:text-lg">{t(payment.method === 'bank' ? 'pay.look_bank' : 'pay.look_telebirr')}</p>
+                <ActionForm path={path + '/check'} fixed={{ answer: 'arrived' }} label="pay.yes_arrived" className={bare} />
+                <ActionForm path={path + '/check'} fixed={{ answer: 'problem' }} label="pay.no_problem" className={bare + ' [&>button]:bg-white [&>button]:text-berbere [&>button]:ring-1 [&>button]:ring-line [&>button]:ring-inset [&>button]:hover:bg-berbere-soft'} />
+            </div>}
+            <div className="space-y-4 max-lg:order-4 empty:hidden">
                 {canAddPhoto && !photo && ['unchecked', 'problem'].includes(payment.status) && <PaymentPhoto photo={null} onPick={add} />}
                 {failed && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('pay.photo_not_saved')}</Notice>}
                 {!canAnswer && <Notice as="p" role="status" className="font-semibold">{t('pay.own_sale')}</Notice>}
-                {canAnswer && payment.status === 'unchecked' && <div className="space-y-2.5">
-                    <p className="text-lg font-semibold">{t(payment.method === 'bank' ? 'pay.look_bank' : 'pay.look_telebirr')}</p>
-                    <ActionForm path={path + '/check'} fixed={{ answer: 'arrived' }} label="pay.yes_arrived" className={bare} />
-                    <ActionForm path={path + '/check'} fixed={{ answer: 'problem' }} label="pay.no_problem" className={bare + ' [&>button]:bg-white [&>button]:text-berbere [&>button]:ring-1 [&>button]:ring-line [&>button]:ring-inset [&>button]:hover:bg-berbere-soft'} />
-                </div>}
                 {canAnswer && payment.status === 'problem' && <div className="space-y-3">
                     {payment.phone && <><p className="text-lg font-semibold">{t('pay.first_call')}</p><a className={quietClass + ' min-h-13 w-full'} href={'tel:' + payment.phone}><Icon name="phone" size={20} />{t('pay.call', { phone: payment.phone })}</a></>}
                     <p className="pt-1 text-lg font-semibold">{t('pay.what_happened')}</p>

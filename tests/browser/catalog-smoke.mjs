@@ -214,8 +214,8 @@ try {
         await navigate(productPath, '[data-history]');
     }
     async function toggleShopListing() {
-        await navigate('/shop/settings', '[name=is_public_in_directory]');
-        await click('[name=is_public_in_directory]'); await submit('main form');
+        await navigate('/shop/page', '[data-save]');
+        await evaluate(`document.querySelector('[name=show]').click()`); await submit('main form');
         await waitFor('document.querySelector("main [role=status]")');
         await navigate(productPath, '[data-history]');
     }

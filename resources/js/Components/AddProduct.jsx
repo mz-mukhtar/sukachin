@@ -4,7 +4,7 @@ import AccountLayout from './AccountLayout';
 import { Input } from './Catalog';
 import ProductDetails from './ProductDetails';
 import Switch from './Switch';
-import { buttonClass, Card, formEnd, Icon, Notice, quietClass } from './ui';
+import { buttonClass, Card, stickyEnd, Icon, Notice, quietClass } from './ui';
 import { group } from '../format';
 import { useTranslation } from '../hooks/useTranslation';
 import shrinkImage from '../shrinkImage';
@@ -81,18 +81,16 @@ export default function AddProduct({ categories, permissions, action, indexUrl, 
                         </div>
                         {gain !== null && <Notice as="p" role="status" data-gain tone={gain > 0 ? 'good' : 'bad'} className="font-semibold">
                             {gain > 0 ? t('catalogui.earn', { amount: words(gain) }) : gain === 0 ? t('catalogui.earn_nothing') : t('catalogui.lose', { amount: words(-gain) })}</Notice>}
-                        <div className="grid grid-cols-2 items-end gap-3 sm:gap-5">
-                            {canStock && <Input name="quantity" label="catalogui.how_many" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />}
-                            <Input name="warn_below" label="catalogui.warn_at" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />
-                        </div>
+                        {canStock && <Input name="quantity" label="catalogui.how_many" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />}
                         {hasStock && cost === null && <p role="status" className="text-sm font-medium text-berbere">{t('retail.cost_needed')}</p>}
                         {permissions.publish && <div className="border-t border-line pt-2"><Switch name="is_published_publicly" label={t('catalogui.show_buyers')} checked={form.data.is_published_publicly} onChange={value => form.setData('is_published_publicly', value)} /></div>}
                     </Card>
                     <ProductDetails form={form} categories={categories} panel={panel}>
                         <div className="grid gap-5 sm:grid-cols-2"><Input name="unit" form={form}><option value="pcs">{t('catalogui.pcs')}</option><option value="kg">{t('catalogui.kg')}</option></Input>
                             <Input name="sku" form={form} maxLength={64} hint="catalogui.code_auto" autoComplete="off" /></div>
+                        <Input name="warn_below" label="catalogui.warn_at" form={form} inputMode="decimal" autoComplete="off" />
                     </ProductDetails>
-                    <div className={formEnd}><button data-save disabled={form.processing} className={buttonClass + ' min-h-14 text-lg'}>{t(form.processing ? 'authui.working' : 'catalogui.save_product')}</button>
+                    <div className={stickyEnd}><button data-save disabled={form.processing} className={buttonClass + ' min-h-14 text-lg'}>{t(form.processing ? 'authui.working' : 'catalogui.save_product')}</button>
                         <Link className={quietClass + ' min-h-14'} href={indexUrl}>{t('catalogui.cancel')}</Link></div>
                 </div>
             </div>

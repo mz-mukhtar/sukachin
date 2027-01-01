@@ -3,7 +3,7 @@ import { Input, quietClass } from './Catalog';
 import { Icon, More } from './ui';
 import { useTranslation } from '../hooks/useTranslation';
 
-const inside = ['unit', 'sku', 'description', 'category_id', 'barcode', 'specifications'];
+const inside = ['unit', 'sku', 'warn_below', 'description', 'category_id', 'barcode', 'specifications'];
 
 /** The part of a product form nobody has to fill in. It opens by itself when something in it was refused. */
 export default function ProductDetails({ form, categories, product, panel, open, children }) {

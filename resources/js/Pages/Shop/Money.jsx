@@ -3,7 +3,7 @@ import AccountLayout from '../../Components/AccountLayout';
 import BoxChoice, { useBoxChoice } from '../../Components/BoxChoice';
 import MoneyRecovery from '../../Components/MoneyRecovery';
 import { ActionForm, money } from '../../Components/Retail';
-import { Badge, Chip, Etb, inputClass, Notice, Panel } from '../../Components/ui';
+import { Badge, Chip, Etb, inputClass, More, Notice, Panel } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 const WHAT = ['rent', 'transport', 'food', 'salary', 'me', 'other'];
@@ -21,11 +21,11 @@ export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, to
     const { t } = useTranslation();
     const kinds = WHAT.filter(name => name === 'me' ? canOwner : canExpense);
     const [what, setWhat] = useState(kinds[0]), [source, setSource] = useState(boxes.length ? 'box' : 'other');
-    const [box, setBox] = useBoxChoice(boxes), [note, setNote] = useState('');
+    const [box, setBox] = useBoxChoice(boxes), [note, setNote] = useState(''), [date, setDate] = useState(today);
     const mine = what === 'me';
     const from = { source, ...(source === 'box' && box ? { session: box } : {}) };
     const label = t('pay.what_' + what);
-    const fixed = mine ? { reason: note || label, ...from } : { title: label, reason: note || label, date: today, ...from };
+    const fixed = mine ? { reason: note || label, ...from } : { title: label, reason: note || label, date: date || today, ...from };
 
     const word = 'text-[0.9375rem] font-semibold';
     const pick = 'rounded-tile! px-2! whitespace-normal! min-h-13!';
@@ -42,6 +42,8 @@ export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, to
                 </div></div>
             {source === 'box' && <BoxChoice boxes={boxes} value={box} onChange={setBox} label="pay.money_comes_from" />}
             <label className={'block ' + word}>{t('pay.note_optional')}<input className={inputClass + ' mt-1.5 font-normal'} name="note" maxLength={240} value={note} onChange={event => setNote(event.target.value)} /></label>
+            {!mine && <More bare title={<span className="text-[0.9375rem] text-muted">{t('pay.other_day')}</span>}>
+                <label className={'block ' + word}>{t('retail.business_date')}<input type="date" name="date" max={today} className={inputClass + ' mt-1.5 font-normal'} value={date} onChange={event => setDate(event.target.value)} /></label></More>}
             <Notice as="p" tone="info" role="status">{t(source === 'box' ? 'pay.box_less' : 'pay.box_same')} {t(mine ? 'pay.not_expense' : 'pay.is_expense')}</Notice>
         </ActionForm>
         {draws.length > 0 && <Panel title={t('pay.what_me')}><div className="divide-y divide-line">{draws.map(draw => <div key={draw.id} className="space-y-2 py-3">
