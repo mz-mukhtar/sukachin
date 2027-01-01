@@ -1000,7 +1000,10 @@
         "given_back": "Given back",
         "scan_out_of_stock": "Out of stock.",
         "no_internet": "No internet. Try again.",
-        "tap_to_start": "Tap a product to start the sale."
+        "tap_to_start": "Tap a product to start the sale.",
+        "date": "Date",
+        "tel": "Tel.",
+        "item_count": "Items"
     },
     "unit": {
         "pcs": "pcs",

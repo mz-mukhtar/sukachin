@@ -405,7 +405,7 @@ try {
         await waitFor(`document.querySelector('[data-complete]:not([disabled])')`); await click('[data-complete]');
         await waitFor(`document.querySelector('[data-done]')`); await click('[data-receipt]'); await waitFor(`document.querySelector('#cash-receipt')`);
         const receipt = (await evaluate(`document.querySelector('#cash-receipt').innerText`)).replace(/\s+/g, ' ');
-        assert.match(receipt, /Sell soap, 1 pcs × 45\.00 45\.00 .*Subtotal 45\.00 ETB Tax 15%, added 6\.75 ETB Total 51\.75 ETB/);
+        assert.match(receipt, /Sell soap 1 pcs × 45\.00 45\.00 .*Subtotal 45\.00 ETB Tax 15%, added 6\.75 ETB Total 51\.75 ETB/);
         await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }; navigator.clipboard.writeText = async text => { window.shared = { text }; };`);
         await click('[data-share]'); await waitFor('window.shared');
         assert.match((await evaluate('window.shared.text')).replace(/\s+/g, ' '), /45\.00 Subtotal: 45\.00 ETB Tax 15%, added: 6\.75 ETB Total: 51\.75 ETB/);

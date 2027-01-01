@@ -1000,7 +1000,10 @@
         "given_back": "የተመለሰ ገንዘብ",
         "scan_out_of_stock": "አልቋል።",
         "no_internet": "ኢንተርኔት የለም። እንደገና ይሞክሩ።",
-        "tap_to_start": "ሽያጭ ለመጀመር እቃ ይንኩ።"
+        "tap_to_start": "ሽያጭ ለመጀመር እቃ ይንኩ።",
+        "date": "ቀን",
+        "tel": "ስልክ",
+        "item_count": "የዕቃ ዓይነት"
     },
     "unit": {
         "pcs": "ቁራጭ",

@@ -1000,7 +1000,10 @@
         "given_back": "Kan deebi’e",
         "scan_out_of_stock": "Kuusaan dhumeera.",
         "no_internet": "Interneetiin hin jiru. Irra deebi’ii yaali.",
-        "tap_to_start": "Gurgurtaa jalqabuuf meeshaa tuqi."
+        "tap_to_start": "Gurgurtaa jalqabuuf meeshaa tuqi.",
+        "date": "Guyyaa",
+        "tel": "Bilbila",
+        "item_count": "Meeshaalee"
     },
     "unit": {
         "pcs": "lakk.",
