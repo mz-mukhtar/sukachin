@@ -113,7 +113,7 @@ People sign in with an email or a phone number and a password. A phone number be
 
 Recorded in the [decision register](architecture/ARCHITECTURE_DECISIONS.md) and, for late December 2026, in the [archived review](archive/redesign/REVIEW_AND_DECISIONS.md):
 
-- Basic is 300 ETB a month, Premium 600 ETB, and the first month is free.
+- There is one system. No price is written on the site: an owner contacts us, and the site admin records what was paid. The first month is free.
 - Lost stock is valued at what the shop paid.
 - Receipts say "This is not a tax receipt".
 - Payment photos are archived after a year and not deleted until an accountant says it is allowed.

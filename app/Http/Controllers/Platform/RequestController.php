@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdministrationRequest;
-use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Services\ShopBilling;
 use App\Services\ShopRequests;
@@ -47,7 +46,6 @@ class RequestController extends Controller
         }
 
         return Inertia::render('Platform/Request', ['request' => $this->row($row) + ['status' => $row->status],
-            'plans' => SubscriptionPlan::offered()->map(fn (SubscriptionPlan $plan): array => ['slug' => $plan->slug, 'name' => $plan->name, 'price' => (int) $plan->price_monthly])->all(),
             'freeUntil' => now()->addDays(ShopBilling::FREE_DAYS)->toIso8601String(), 'freeUsed' => $billing->freeUsed(null, $row->phone),
             'askedBefore' => DB::table('shop_requests')->where('phone', $row->phone)->where('id', '!=', $row->id)->count(),
             'operationKey' => (string) Str::uuid(),
@@ -74,7 +72,6 @@ class RequestController extends Controller
     /** @return array<string, mixed> */
     private function row(object $row): array
     {
-        return ['id' => $row->id, 'shop' => $row->shop_name, 'name' => $row->name, 'phone' => $row->phone, 'place' => $row->place, 'plan' => $row->plan,
-            'email' => $row->email, 'asked' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601String()];
+        return ['id' => $row->id, 'shop' => $row->shop_name, 'name' => $row->name, 'phone' => $row->phone, 'place' => $row->place, 'email' => $row->email, 'asked' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601String()];
     }
 }

@@ -51,13 +51,6 @@ class ShopController extends Controller
         ]]);
     }
 
-    public function tiers(): Response
-    {
-        Gate::authorize('platform.plans.manage');
-
-        return Inertia::render('Platform/Plans', ['plans' => $this->plans()]);
-    }
-
     public function activity(): Response
     {
         Gate::authorize('viewAny', Tenant::class);
@@ -131,7 +124,6 @@ class ShopController extends Controller
     /** @return array<string, mixed> what the payment form and history need */
     private function billing(Tenant $tenant, bool $ownerReady): array
     {
-        $names = SubscriptionPlan::query()->pluck('name', 'id');
         $lengths = [];
         foreach (ShopBilling::LENGTHS as $months => $days) {
             $lengths[] = ['months' => $months, 'ends' => app(ShopBilling::class)->endAfter($tenant, $days)->toIso8601String()];
@@ -143,7 +135,7 @@ class ShopController extends Controller
             'keeps' => $tenant->kept_plan_json ? ['max_users' => $tenant->kept_plan_json['max_users'], 'max_products' => $tenant->kept_plan_json['max_products']] : null,
             'payments' => DB::table('shop_payments')->where('tenant_id', $tenant->id)->orderByDesc('id')->limit(30)->get()
                 ->map(fn (object $row): array => ['kind' => $row->kind, 'months' => (int) $row->months, 'amount_minor' => (int) $row->amount_minor, 'method' => $row->method, 'note' => $row->note,
-                    'plan' => $names[$row->plan_id] ?? '', 'at' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601String(), 'ends' => CarbonImmutable::parse($row->ends_at, 'UTC')->toIso8601String()])->all(),
+                    'at' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601String(), 'ends' => CarbonImmutable::parse($row->ends_at, 'UTC')->toIso8601String()])->all(),
             'operationKey' => (string) Str::uuid(), 'payUrl' => route('platform.shops.pay', $tenant),
         ];
     }
@@ -209,17 +201,10 @@ class ShopController extends Controller
         }
         $events = DB::table('administration_events')->where('tenant_id', $tenant->id)->orderByDesc('id')->limit(30)->get(['event', 'actor_id', 'subject_user_id', 'details', 'created_at']);
 
-        $assignmentIds = $events->where('event', 'plan.assigned')->flatMap(function ($event): array {
-            $details = json_decode($event->details, true) ?? [];
-
-            return [$details['before']['plan_id'] ?? null, $details['after']['plan_id'] ?? null];
-        })->filter()->unique();
-
         $ready = $owners->contains(fn (User $owner): bool => $owner->is_active && $owner->hasVerifiedEmail());
 
         return Inertia::render('Platform/ShopDetail', [
             'billing' => $this->billing($tenant, $ready),
-            'historicalPlans' => SubscriptionPlan::whereKey($assignmentIds)->pluck('name', 'id'),
             'shop' => ['assigned_plan' => $tenant->plan?->name, 'legacy_plan' => $tenant->plan && ! $tenant->plan->isOffered(), ...$tenant->only(['id', 'name', 'slug', 'status', 'plan_id', 'plan_snapshot_json', 'assignment_starts_at']), 'assignment_ends_at' => $tenant->assignment_ends_at?->format('Y-m-d\TH:i')],
             'readiness' => ['plan' => $plans->valid($tenant), 'expired' => $plans->expired($tenant),
                 'owner' => $owners->contains(fn (User $owner): bool => $owner->is_active && $owner->hasVerifiedEmail())],

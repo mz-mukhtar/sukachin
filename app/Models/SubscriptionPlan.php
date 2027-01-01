@@ -12,28 +12,28 @@ class SubscriptionPlan extends Model
     /** @use HasFactory<Database\Factories\SubscriptionPlanFactory> */
     use HasFactory;
 
+    /** Sukachin is one system: every shop gets all of it. */
+    public const SLUG = 'sukachin';
+
+    /** What it costs is agreed with each shop when they contact us, so no price is kept here. */
     public const TIERS = [
         [
-            'name' => 'Basic',
-            'slug' => 'basic',
-            'tagline' => 'For a small shop: everything for daily work.',
-            'price_monthly' => 300.00,
-            'max_users' => 3,
-            'max_products' => 500,
-            'sort_order' => 1,
-            'features_json' => ['live_showcase' => true, 'walk_in_pos' => true, 'multi_language' => true, 'inventory_batches' => true, 'expenses' => true, 'role_permissions' => true],
-        ],
-        [
-            'name' => 'Premium',
-            'slug' => 'premium',
-            'tagline' => 'For a bigger shop: longer reports, report files, a customer list and more people.',
-            'price_monthly' => 600.00,
+            'name' => 'Sukachin',
+            'slug' => self::SLUG,
+            'tagline' => 'Everything for your shop.',
+            'price_monthly' => 0.00,
             'max_users' => 15,
             'max_products' => 5000,
-            'sort_order' => 2,
+            'sort_order' => 1,
             'features_json' => ['live_showcase' => true, 'walk_in_pos' => true, 'multi_language' => true, 'inventory_batches' => true, 'expenses' => true, 'role_permissions' => true, 'long_reports' => true, 'report_files' => true, 'customer_list' => true, 'bulk_import' => true],
         ],
     ];
+
+    /** The plan a new shop or a payment gets. */
+    public static function current(): self
+    {
+        return self::offered()->first() ?? abort(409, 'adminui.plan_required');
+    }
 
     /** @return Collection<int, self> */
     public static function offered(): Collection

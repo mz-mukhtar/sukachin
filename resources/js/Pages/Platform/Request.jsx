@@ -1,14 +1,13 @@
 import { router } from '@inertiajs/react';
 import AccountLayout, { Field } from '../../Components/AccountLayout';
 import { Errors, Password, useAdminForm } from '../../Components/Administration';
-import { bigClass, buttonClass, Card, Chip, dangerClass, Icon, Notice } from '../../Components/ui';
+import { bigClass, buttonClass, Card, dangerClass, Icon, Notice } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 import { clock, day } from '../../dates';
 
-export default function Request({ request, plans, freeUntil, freeUsed, askedBefore, operationKey, actions }) {
+export default function Request({ request, freeUntil, freeUsed, askedBefore, operationKey, actions }) {
     const { t } = useTranslation();
-    const form = useAdminForm({ operation_key: operationKey, plan: request.plan, owner_email: request.email ?? '' });
-    const price = plans.find(plan => plan.slug === form.data.plan)?.price;
+    const form = useAdminForm({ operation_key: operationKey, owner_email: request.email ?? '' });
     const submit = event => { event.preventDefault(); if (!form.processing) form.post(actions.open, { onFinish: () => form.reset('current_password') }); };
 
     return <AccountLayout title="adminui.one_request" back={actions.back} wide>
@@ -22,9 +21,7 @@ export default function Request({ request, plans, freeUntil, freeUsed, askedBefo
             {request.status === 'declined' ? <Notice as="p" tone="plain">{t('adminui.said_no')}</Notice> : <Card><form onSubmit={submit} className="space-y-5">
                 <Errors form={form} />
                 {freeUsed && <Notice as="p" role="alert" className="font-semibold">{t('adminui.free_used')}</Notice>}
-                <fieldset><legend className="text-lg font-bold">{t('adminui.agreed')}</legend>
-                    <div className="mt-2 grid grid-cols-2 gap-2.5">{plans.map(plan => <Chip key={plan.slug} pressed={form.data.plan === plan.slug} className="min-h-13! rounded-tile!" onClick={() => form.setData('plan', plan.slug)}>{plan.name}</Chip>)}</div></fieldset>
-                <p><span className="block text-lg font-semibold">{t('adminui.free_until', { date: day(freeUntil) })}</span><span className="text-muted">{t('adminui.then_price', { price })}</span></p>
+                <p><span className="block text-lg font-semibold">{t('adminui.free_until', { date: day(freeUntil) })}</span><span className="text-muted">{t('adminui.after_free')}</span></p>
                 <Field name="owner_email" label="adminui.owner_email" type="email" required value={form.data.owner_email} error={form.errors.owner_email} onChange={event => form.setData('owner_email', event.target.value)} />
                 <Password form={form} />
                 <button data-open disabled={form.processing || freeUsed} className={buttonClass + bigClass}>{t(form.processing ? 'authui.working' : 'adminui.open_free')}</button>

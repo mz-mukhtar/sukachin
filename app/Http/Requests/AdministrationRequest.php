@@ -39,7 +39,7 @@ class AdministrationRequest extends FormRequest
         $ends = ['nullable', 'date', 'after:now'];
         $rules = match ($this->route()->getName()) {
             'platform.shops.store' => ['operation_key' => ['required', 'uuid'], 'name' => $name, 'address' => ['nullable', 'string', 'max:500'], 'slug' => ['nullable', 'string', 'max:100', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'], 'owner_name' => $name, 'owner_email' => $email, 'plan_id' => $plan, 'ends_at' => $ends, 'free_month' => ['sometimes', 'boolean'], 'phone' => ['required_if_accepted:free_month', 'nullable', 'string', 'max:40'], ...$password],
-            'platform.requests.open' => ['operation_key' => ['required', 'uuid'], 'plan' => ['required', Rule::in(['basic', 'premium'])], 'owner_email' => $email, ...$password],
+            'platform.requests.open' => ['operation_key' => ['required', 'uuid'], 'owner_email' => $email, ...$password],
             'platform.shops.pay' => ['operation_key' => ['required', 'uuid'], 'plan_id' => $plan, 'months' => ['required', Rule::in(array_keys(ShopBilling::LENGTHS))], 'amount' => ['required', 'string', 'regex:/\A\d{1,6}(\.\d{1,2})?\z/'],
                 'method' => ['required', Rule::in(['cash', 'telebirr', 'bank'])], 'note' => ['nullable', 'string', 'max:200'], 'confirm_first_end' => ['sometimes', 'boolean'], ...$password],
             // The identity box has to be ticked: the address is how this account is recovered.

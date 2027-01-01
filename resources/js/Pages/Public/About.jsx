@@ -22,7 +22,7 @@ export default function About() {
             <Points title="public.have_shop" points={[['phone_sell', 'scan'], ['money', 'cash'], ['stock', 'layers'], ['staff', 'people'], ['your_way', 'globe']]} columns="sm:grid-cols-2" />
         </div>
         <div className="mt-6 grid gap-2.5 sm:flex sm:flex-row-reverse sm:justify-end lg:mt-8">
-            <Link href="/prices" className={buttonClass + bigClass + ' sm:w-auto sm:px-7'}>{t('public.try_free')}</Link>
+            <Link href="/contact" className={buttonClass + bigClass + ' sm:w-auto sm:px-7'}>{t('public.try_free')}</Link>
             <Link href="/" className={quietClass + bigClass + ' sm:w-auto sm:px-7'}>{t('public.want_buy')}</Link>
         </div>
     </PublicPage>;

@@ -26,7 +26,7 @@ const groups = [
     ['adminui.settings', ['adminui.settings', 'msg.title']],
 ];
 const adminPlaces = [['/platform', 'work.overview', 'home'], ['/platform/shops', 'work.shops', 'store'], ['/platform/requests', 'adminui.requests', 'phone'],
-    ['/platform/write', 'msg.write', 'message'], ['/platform/plans', 'work.plans', 'tag'], ['/platform/activity', 'work.activity', 'list']];
+    ['/platform/write', 'msg.write', 'message'], ['/platform/activity', 'work.activity', 'list']];
 const quickSale = 'hidden min-h-10 items-center gap-2 rounded-control bg-sun px-4 text-[0.9375rem] font-bold whitespace-nowrap text-ink shadow-sun hover:bg-sun-dark xl:flex';
 const quiet = 'min-h-10 max-w-36 rounded-control bg-white shadow-card px-2.5 text-[0.9375rem] font-medium';
 const sideLink = 'flex min-h-10 items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-muted hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-card';

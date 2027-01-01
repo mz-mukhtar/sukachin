@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Product;
-use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Support\Exact;
 use App\Support\OpeningHours;
@@ -59,10 +58,8 @@ class PublicDirectoryQuery
             'product_count' => $shop->products_count,
             'products' => $shop->products->map($this->productData(...))->all(),
         ]);
-        $plans = SubscriptionPlan::offered()
-            ->map(fn (SubscriptionPlan $plan): array => ['id' => $plan->id, 'name' => $plan->name, 'tagline' => $plan->tagline, 'price' => $plan->price_monthly])->all();
 
-        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'plans' => $plans, 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
+        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
             'items' => $hasPlans && $inventory ? $this->items($catalog, $search, $category) : null];
     }
 

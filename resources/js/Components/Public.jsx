@@ -18,7 +18,7 @@ export function Language({ full = false }) {
     </div>;
 }
 
-const places = [['/', 'public.find', 'search'], ['/about', 'buy.about', 'info'], ['/prices', 'buy.prices', 'tag']];
+const places = [['/', 'public.find', 'search'], ['/about', 'buy.about', 'info'], ['/contact', 'buy.contact', 'phone']];
 const menuLink = 'flex min-h-13 items-center gap-3 rounded-control px-3 text-lg font-medium hover:bg-soft aria-[current=page]:bg-tint aria-[current=page]:font-semibold';
 
 /**
@@ -70,7 +70,7 @@ export function PublicMenu() {
             <Link href={mine} aria-current={current(mine)} className={menuLink}><Icon name="person" />{t(account ? 'authui.account' : 'authui.login')}</Link>
         </nav>
         <div className="mt-3 border-t border-line pt-3"><p className="mb-2 px-3 text-sm font-semibold text-muted">{t('home.language')}</p><Language full /></div>
-        <Link href="/prices" className={sellClass + ' mt-3 w-full'}>{t('public.try_free')}</Link>
+        <Link href="/contact" className={sellClass + ' mt-3 w-full'}>{t('public.try_free')}</Link>
     </MobileMenu>;
 }
 
@@ -79,14 +79,14 @@ export function SiteFooter({ sell = false }) {
     const { t } = useTranslation();
     const columns = [
         ['public.for_buyers', [['/', 'public.find'], ['/#how', 'buy.how']]],
-        ['public.for_shops', [['/prices', 'buy.prices'], ['/apply', 'public.open_shop'], ['/login', 'authui.login']]],
+        ['public.for_shops', [['/contact', 'buy.contact'], ['/apply', 'public.open_shop'], ['/login', 'authui.login']]],
         ['public.company', [['/about', 'buy.about'], ['/privacy', 'public.privacy_title']]],
     ];
 
     return <footer className="on-dark mt-auto deep print:hidden"><div className={wrap + ' pt-10 pb-6 lg:pt-14'}>
         {sell && <section className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-white/15 pb-10">
             <div className="max-w-xl"><h2 className="text-3xl leading-tight font-bold sm:text-4xl">{t('buy.have_shop')}</h2><p className="mt-2 text-lg text-white/80">{t('buy.shop_reasons')}</p></div>
-            <Link href="/prices" className={sellClass + ' w-full px-7 sm:w-auto'}>{t('public.try_free')}</Link>
+            <Link href="/contact" className={sellClass + ' w-full px-7 sm:w-auto'}>{t('public.try_free')}</Link>
         </section>}
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
             <div className="col-span-2 lg:col-span-1">

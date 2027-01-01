@@ -48,11 +48,13 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::controller(PublicPageController::class)->group(function (): void {
     Route::get('/about', 'about')->name('public.about');
-    Route::get('/prices', 'prices')->name('public.prices');
+    Route::get('/contact', 'contact')->name('public.contact');
     Route::get('/privacy', 'privacy')->name('public.privacy');
     Route::get('/apply', 'apply')->name('public.apply');
     Route::post('/apply', 'request')->middleware('throttle:shop.apply')->name('public.apply.store');
 });
+// Old links and shared messages still point here.
+Route::permanentRedirect('/prices', '/contact');
 Route::controller(KeepController::class)->group(function (): void {
     Route::get('/shops/{shop}/products/{item}/keep', 'create')->whereNumber(['shop', 'item'])->name('public.keep');
     Route::post('/shops/{shop}/products/{item}/keep', 'store')->whereNumber(['shop', 'item'])->middleware('throttle:keep')->name('public.keep.store');
@@ -92,7 +94,6 @@ Route::middleware('guest')->group(function (): void {
 });
 Route::middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'])->prefix('platform')->name('platform.')->group(function (): void {
     Route::get('/', [ShopController::class, 'overview'])->name('overview');
-    Route::get('/plans', [ShopController::class, 'tiers'])->name('plans');
     Route::get('/activity', [ShopController::class, 'activity'])->name('activity');
     Route::controller(MessageController::class)->group(function (): void {
         Route::get('/write', 'create')->name('write');

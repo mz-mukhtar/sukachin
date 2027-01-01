@@ -38,8 +38,10 @@ class BuyerPagesTest extends TestCase
 
         $this->get('/about')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/About'));
         $this->get('/privacy')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Privacy'));
-        $this->get('/apply?plan=premium')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Apply')->where('plan', 'premium'));
-        $this->get('/prices')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Prices')->has('plans', 2)
-            ->where('plans.0.price', 300)->where('plans.0.people', 3)->where('plans.1.price', 600)->where('plans.1.people', 15));
+        $this->get('/apply')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Apply'));
+        // No price is written anywhere: the page says how to reach us.
+        config(['ethionext.help_phone' => '+251911000000']);
+        $this->get('/contact')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Contact')->where('help', '+251911000000')->missing('plans'));
+        $this->get('/prices')->assertStatus(301)->assertRedirect('/contact');
     }
 }

@@ -24,14 +24,14 @@ class ShopRequests
 
     public function __construct(private ShopAdministration $admin, private ShopBilling $billing, private Capabilities $access) {}
 
-    /** @param array{name: string, phone: string, shop_name: string, place: string, plan: string, email: ?string} $data */
+    /** @param array{name: string, phone: string, shop_name: string, place: string, email: ?string} $data */
     public function submit(array $data, string $ip): void
     {
         $phone = PhoneNumber::normalize($data['phone']) ?? throw ValidationException::withMessages(['phone' => 'adminui.phone_invalid']);
         if (DB::table('shop_requests')->where('phone', $phone)->where('created_at', '>', now()->subDay())->count() >= self::PER_PHONE_A_DAY) {
             throw ValidationException::withMessages(['phone' => 'apply.asked_already']);
         }
-        DB::table('shop_requests')->insert(['name' => $data['name'], 'phone' => $phone, 'shop_name' => $data['shop_name'], 'place' => $data['place'], 'plan' => $data['plan'],
+        DB::table('shop_requests')->insert(['name' => $data['name'], 'phone' => $phone, 'shop_name' => $data['shop_name'], 'place' => $data['place'], 'plan' => SubscriptionPlan::SLUG,
             'email' => $data['email'], 'status' => 'new', 'ip_hash' => hash_hmac('sha256', $ip, (string) config('app.key')), 'created_at' => now()]);
         // Sent after the answer, so the form is quick and a mail problem never reaches the person asking.
         defer(fn () => $this->tellAdmins($data['shop_name'], $data['name'], $phone, $data['place']));
@@ -48,7 +48,7 @@ class ShopRequests
         }
     }
 
-    /** @param array{operation_key: string, plan: string, owner_email: string} $data */
+    /** @param array{operation_key: string, owner_email: string} $data */
     public function open(User $actor, int $id, array $data): Tenant
     {
         abort_unless($this->access->allows($actor, 'platform.tenants.manage'), 403);
@@ -59,8 +59,7 @@ class ShopRequests
             if ($request->status === 'opened') {
                 return Tenant::query()->findOrFail($request->tenant_id);
             }
-            $plan = SubscriptionPlan::offered()->firstWhere('slug', $data['plan']) ?? abort(409, 'adminui.plan_required');
-            $tenant = $this->start($actor, $plan, ['operation_key' => $data['operation_key'], 'name' => $request->shop_name, 'address' => $request->place,
+            $tenant = $this->start($actor, SubscriptionPlan::current(), ['operation_key' => $data['operation_key'], 'name' => $request->shop_name, 'address' => $request->place,
                 'owner_name' => $request->name, 'owner_email' => $data['owner_email'], 'phone' => $request->phone]);
             DB::table('shop_requests')->where('id', $id)->update(['status' => 'opened', 'tenant_id' => $tenant->id, 'decided_by' => $actor->id, 'decided_at' => now()]);
 

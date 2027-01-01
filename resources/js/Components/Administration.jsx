@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Field } from './AccountLayout';
-import { buttonClass, dangerClass, inputClass, Notice } from './ui';
+import { buttonClass, dangerClass, Notice } from './ui';
 import { useTranslation } from '../hooks/useTranslation';
 
 export function useAdminForm(data) {
@@ -20,20 +20,16 @@ export function Errors({ form }) {
 
     return errors.length > 0 && <Notice tone="bad" role="alert">{errors.map((error, index) => <p key={index}>{t(typeof error === 'string' && (error.startsWith('adminui.') || error.startsWith('authui.')) ? error : 'adminui.invalid_input')}</p>)}</Notice>;
 }
+/** Shown only when the database has not been updated yet, so no shop can be opened or paid for. */
 export function PlanReadiness({ plans }) {
     const { t } = useTranslation();
-    const missing = ['Basic', 'Premium'].filter(name => !plans.some(plan => plan.name === name));
 
-    return missing.length > 0 && <Notice as="p" role="status" className="mb-5">{t('work.plan_setup', { tiers: missing.join(', ') })}</Notice>;
+    return plans.length === 0 && <Notice as="p" role="status" className="mb-5">{t('work.plan_setup')}</Notice>;
 }
-export function PlanFields({ form, plans }) {
+export function EndDateField({ form }) {
     const { timeZone } = usePage().props;
-    const { t } = useTranslation();
-    const selected = plans.find(plan => String(plan.id) === String(form.data.plan_id));
 
-    return <><label className="block text-[0.9375rem] font-semibold">{t('adminui.plan')}<select name="plan_id" required value={form.data.plan_id} onChange={e => form.setData('plan_id', e.target.value)} className={inputClass + ' mt-1.5 font-normal'}><option value="">{t('adminui.select_plan')}</option>{plans.map(plan => <option key={plan.id} value={plan.id}>{plan.name} ({plan.max_users} {t('adminui.staff_slots')})</option>)}</select></label>
-        {selected && <p role="note" className="text-[0.9375rem] text-muted">{t(selected.receiving ? 'adminui.receiving_yes' : 'adminui.receiving_no')} {t(selected.sales ? 'adminui.sales_yes' : 'adminui.sales_no')}</p>}
-        <div><Field name="ends_at" label="adminui.ends_at" type="datetime-local" value={form.data.ends_at ?? ''} onChange={e => form.setData('ends_at', e.target.value)} error={form.errors.ends_at} /><p className="mt-1.5 text-sm text-muted">{timeZone}</p></div></>;
+    return <div><Field name="ends_at" label="adminui.ends_at" type="datetime-local" value={form.data.ends_at ?? ''} onChange={e => form.setData('ends_at', e.target.value)} error={form.errors.ends_at} /><p className="mt-1.5 text-sm text-muted">{timeZone}</p></div>;
 }
 export function InvitationActions({ url, canResend = true, canCancel = true }) {
     const { t } = useTranslation();
