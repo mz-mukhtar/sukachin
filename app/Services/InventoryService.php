@@ -125,10 +125,25 @@ class InventoryService
         });
     }
 
-    private function postDraft(User $actor, InventoryReceipt $receipt, int $operationId, bool $opening = false): InventoryReceipt
+    /**
+     * The right delivery in place of a wrong one, dated and ordered as the wrong one was. Call inside the posting
+     * that takes the wrong one out, with the shop locked and the right to correct already checked.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function replacement(User $actor, InventoryReceipt $wrong, array $payload, int $operationId): InventoryReceipt
+    {
+        $receipt = new InventoryReceipt;
+        $receipt->forceFill(['supplier_id' => $wrong->supplier_id, 'actor_id' => $actor->id, 'payload_json' => $payload, 'status' => 'draft', 'lock_version' => 1])->save();
+
+        return $this->postDraft($actor, $receipt, $operationId, $wrong->batch->source_kind === StockMovement::OPENING_STOCK, $wrong);
+    }
+
+    private function postDraft(User $actor, InventoryReceipt $receipt, int $operationId, bool $opening = false, ?InventoryReceipt $wrong = null): InventoryReceipt
     {
         $payload = $receipt->payload_json;
-        $products = $this->validateReferences($payload);
+        // A supplier taken off the list since then is still who delivered it.
+        $products = $this->validateReferences($wrong ? ['supplier_id' => null] + $payload : $payload);
         $calculated = $this->calculate($payload);
         $postedAt = now('UTC');
         $batch = new InventoryBatch;
@@ -137,7 +152,7 @@ class InventoryService
             'transport_total' => null, 'labor_total' => null,
             'transport_total_minor' => intdiv($calculated['transport_cost4'], 100), 'labor_total_minor' => intdiv($calculated['labor_cost4'], 100),
             'posting_status' => 'posted', 'currency' => 'ETB', 'source_kind' => $opening ? StockMovement::OPENING_STOCK : StockMovement::SUPPLIER_RECEIPT,
-            'policy_version' => Exact::POLICY, 'available_at' => $postedAt, 'actor_id' => $actor->id])->save();
+            'policy_version' => Exact::POLICY, 'available_at' => $wrong ? $wrong->batch->available_at : $postedAt, 'actor_id' => $actor->id])->save();
         foreach ($calculated['lines'] as $line) {
             $balance = $this->stock->balance($products[$line['product_id']], true);
             abort_if($balance['legacy_pending'], 409, 'inventory.legacy_pending');

@@ -96,8 +96,10 @@ try{
  await evaluate(`(()=>{const button=document.querySelector('button[value=active]');button.closest('details').open=true;const input=button.form.querySelector('[name=current_password]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Platform-Browser-123');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  await evaluate('(()=>{const button=document.querySelector("button[value=active]");button.form.requestSubmit(button);})()');await waitFor('!document.querySelector("button[value=active]") && document.querySelector("button[value=suspended]")');await logout();
  await login('owner-browser@example.test','Owner-Browser-123');await navigate('/shop','h1');await screen('Shop portal');
- await navigate('/shop/settings','[name=description]');await screen('Shop settings');await fill('[name=name]','Browser published shop');await fill('[name=description]','A public browser test shop');
- await evaluate('(()=>{const checkbox=document.querySelector("[name=is_public_in_directory]");if(!checkbox.checked)checkbox.click();})()');await submit();await waitFor('document.querySelector("[role=status]")');
+ // The name and who can see the shop are on the shop page; the rest is in settings.
+ await navigate('/shop/page','[data-save]');await fill('[name=name]','Browser published shop');
+ await evaluate('(()=>{const checkbox=document.querySelector("[name=show]");if(!checkbox.checked)checkbox.click();})()');await submit();await waitFor('document.querySelector("main [role=status]")');
+ await navigate('/shop/settings','[name=description]');await screen('Shop settings');await fill('[name=description]','A public browser test shop');await submit();await waitFor('document.querySelector("[role=status]")');
  await navigate('/shop/staff','[data-add-person]');await screen('Shop staff');
  for(const role of ['cashier','storekeeper']){
   await navigate('/shop/staff/add','[data-job]');if(!screens.includes('Add person'))await screen('Add person');

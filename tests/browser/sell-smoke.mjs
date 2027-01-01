@@ -135,7 +135,7 @@ try {
     await waitFor(`document.body.innerText.includes('Check if the sale was saved')`);
     await navigate('/shop/sales', '[data-complete]');
     await click('[data-complete]');
-    await waitFor(`document.querySelector('[data-done]') && document.body.innerText.includes('Already posted')`);
+    await waitFor(`document.querySelector('[data-done]') && document.body.innerText.includes('Already saved')`);
     assert.equal(await evaluate(`[...document.querySelectorAll('[data-done] dd')].at(-1).textContent.slice(3)`), '0002');
     passed.push('a lost reply is recovered without a second sale');
     await click('[data-new-sale]'); await waitFor(`document.querySelector('[data-product]')`);

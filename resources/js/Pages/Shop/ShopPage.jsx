@@ -38,8 +38,10 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
                         <p className="-mt-1 text-[0.9375rem] text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></Card>}
                     <Card className="space-y-5">
                         {field('name', 'adminui.shop_name', { maxLength: 150, required: true })}
-                        {field('phone', 'adminui.phone', { type: 'tel', maxLength: 40 })}
-                        {canPublish && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="confirm_public_contact" checked={form.data.confirm_public_contact} onChange={event => form.setData('confirm_public_contact', event.target.checked)} />{t('buy.buyers_call')}</label>}
+                        <div>
+                            {field('phone', 'adminui.phone', { type: 'tel', maxLength: 40 })}
+                            {canPublish && <label className="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-control bg-page px-3.5 font-semibold"><input type="checkbox" name="confirm_public_contact" checked={form.data.confirm_public_contact} onChange={event => form.setData('confirm_public_contact', event.target.checked)} />{t('buy.buyers_call')}</label>}
+                        </div>
                         {field('address', 'buy.where', { maxLength: 500 })}
                     </Card>
                 </div>

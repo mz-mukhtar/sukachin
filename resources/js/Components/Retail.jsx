@@ -42,7 +42,7 @@ export function Pager({ page }) {
 
     return <Pages page={page} t={t} />;
 }
-export function ActionForm({ path, label, children, fixed = {}, method = 'POST', after, className = '', recoverable = false, ready = true }) {
+export function ActionForm({ path, label, values, children, fixed = {}, method = 'POST', after, className = '', recoverable = false, ready = true }) {
     const { t } = useTranslation();
     const [error,setError] = useState(''), [busy,setBusy] = useState(false);
     const recovery = useMoneyRecovery();
@@ -69,7 +69,7 @@ export function ActionForm({ path, label, children, fixed = {}, method = 'POST',
     }
     return <form className={'space-y-4 rounded-panel bg-white shadow-card p-4 sm:p-5 ' + className} onSubmit={submit}>
         {children}{error && <Notice as="p" tone="bad" tabIndex={-1} ref={message} role="alert">{t(error)}</Notice>}
-        {ready && <button disabled={busy || (recoverable && recovery.blocked)} className={buttonClass}>{t(busy ? 'authui.working' : label)}</button>}
+        {ready && <button disabled={busy || (recoverable && recovery.blocked)} className={buttonClass}>{busy ? t('authui.working') : t(label, values)}</button>}
     </form>;
 }
 export function Field({ label, ...props }) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Product;
 use App\Services\CatalogCsv;
 use App\Support\Exact;
@@ -24,7 +25,8 @@ class CatalogImportController extends Controller
 
         return Inertia::render('Shop/CatalogImport', ['preview' => $preview ? ['id' => $preview->id, 'status' => $preview->status, 'expires_at' => $preview->expires_at,
             'rows' => json_decode($preview->rows_json, true), 'errors' => json_decode($preview->errors_json, true)] : null,
-            'routes' => ['upload' => route('shop.imports.preview'), 'commit' => $id ? route('shop.imports.commit', $id) : null, 'template' => route('shop.imports.template'), 'export' => route('shop.imports.export')]]);
+            'routes' => ['upload' => route('shop.imports.preview'), 'commit' => $id ? route('shop.imports.commit', $id) : null, 'template' => route('shop.imports.template'), 'export' => route('shop.imports.export')],
+            'categories' => Category::query()->whereNull('archived_at')->orderBy('name')->limit(200)->pluck('name')]);
     }
 
     public function preview(Request $request, CatalogCsv $csv): RedirectResponse
@@ -62,7 +64,7 @@ class CatalogImportController extends Controller
             fputcsv($stream, CatalogCsv::HEADERS, ',', '"', '');
             if (! $template) {
                 foreach (Product::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->with(['category' => fn ($query) => $query->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->select(['id', 'slug'])])->orderBy('id')->lazyById(200) as $product) {
-                    fputcsv($stream, array_map(CatalogCsv::safeCell(...), [$product->sku, $product->barcode, $product->category?->slug, $product->name, $product->description, $product->unit, $product->selling_price_minor === null ? $product->selling_price : Exact::format((int) $product->selling_price_minor, 2)]), ',', '"', '');
+                    fputcsv($stream, array_map(CatalogCsv::safeCell(...), [$product->sku, $product->barcode, $product->category?->name, $product->name, $product->description, $product->unit, $product->selling_price_minor === null ? $product->selling_price : Exact::format((int) $product->selling_price_minor, 2)]), ',', '"', '');
                 }
             }
             fclose($stream);

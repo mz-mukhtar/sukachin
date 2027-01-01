@@ -56,6 +56,7 @@ class ReturnsController extends Controller
                 'reference' => $sale->reference_no, 'refund' => $record->refund_minor, 'tax' => $record->tax_minor, 'posted' => $record->posted_at,
             ]);
         }
+        $atOnce = $service->modeFor($record) === 'one' && $service->eligible($user, 'one', true);
         $list = $ledger->table('customer_returns')->when($service->delegated($user), fn ($q) => $q->where('mode', 'one'))->latest('id')->simplePaginate(20, ['id', 'sale_id', 'status', 'mode', 'refund_minor']);
         $lines = $sale ? $ledger->table('sale_lines')->where('sale_id', $sale->id)->orderBy('id')->get(['id', 'description', 'unit_snapshot', 'qty_milli'])->map(function ($l) use ($ledger) {
             $l->remaining_milli = $l->qty_milli - app(ReturnValuation::class)->returnedMilli((int) $l->id);
@@ -70,7 +71,7 @@ class ReturnsController extends Controller
         $actors = $record ? $ledger->table('users')->whereIn('id', [$record->requester_id, $record->approver_id])->pluck('name', 'id') : collect();
         $funding = isset($requestData['session']) ? (clone $drawers)->where('cash_sessions.id', $requestData['session'])->first(['cash_tills.name', 'cash_sessions.closed_at']) : null;
 
-        return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $service->modeFor($record),
+        return Inertia::render('Shop/Returns/Index', ['history' => $list, 'reference' => $lookup, 'mode' => $service->modeFor($record), 'atOnce' => $atOnce,
             'sale' => $sale ? ['id' => $sale->id, 'reference' => Sale::shortNumber($sale->receipt_no === null ? null : (int) $sale->receipt_no, $sale->sold_at) ?? $sale->reference_no,
                 'sold_at' => Sale::localTime($sale->sold_at), 'total_minor' => (int) $sale->total_minor, 'paid_by' => $service->paidBy((int) $sale->id),
                 'waiting' => $ledger->table('sale_payments')->where('sale_id', $sale->id)->where('method', '!=', 'cash')->where('status', '!=', 'arrived')->exists(), 'lines' => $lines] : null,
@@ -78,8 +79,14 @@ class ReturnsController extends Controller
                 'requester' => $actors->get($record->requester_id), 'approver' => $actors->get($record->approver_id),
                 'edit' => $user->id === (int) $record->requester_id && $record->status !== 'posted',
                 'approve' => $record->status === 'requested' && $service->eligible($user, $service->modeFor($record), true) && ($service->modeFor($record) === 'one' || $user->id !== (int) $record->requester_id),
+                'finish' => $atOnce && ($record->status === 'requested' || ($record->status === 'approved' && $user->id === (int) $record->approver_id)),
                 'post' => $record->status === 'approved' && $service->eligible($user, $service->modeFor($record), true) && $user->id === (int) $record->approver_id] : null,
             'drawers' => $sale ? $drawers->whereNull('closed_at')->select(['cash_sessions.id', 'cash_tills.name'])->get() : []]);
+    }
+
+    public function quote(Request $request, int $id, CustomerReturns $service): JsonResponse
+    {
+        return response()->json($service->preview($request->user(), $id, $request->all()));
     }
 
     public function act(Request $request, string $action, int $id, CustomerReturns $service): JsonResponse

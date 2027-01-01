@@ -19,8 +19,10 @@ class StockMovement extends Model
 
     public const OPENING_STOCK = 'opening_stock';
 
+    public const DELIVERY_FIX = 'delivery_fix';
+
     /** Every reason a movement can carry; each one needs an `inventory.*` translation. */
-    public const REASONS = [self::SUPPLIER_RECEIPT, self::CASH_SALE, self::CUSTOMER_RETURN, self::STOCK_CORRECTION, self::OPENING_STOCK];
+    public const REASONS = [self::SUPPLIER_RECEIPT, self::CASH_SALE, self::CUSTOMER_RETURN, self::STOCK_CORRECTION, self::OPENING_STOCK, self::DELIVERY_FIX];
 
     public $timestamps = false;
 

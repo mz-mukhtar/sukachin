@@ -91,7 +91,7 @@ class PortalController extends Controller
                 'money' => Gate::any(['expenses.record', 'money.owner_take']) ? route('shop.money.index') : null,
                 'today' => Gate::any(['reports.sales', 'reports.inventory', 'reports.financial']) ? route('shop.reports.index') : null,
                 'create' => $canManage && ! $atLimit ? route('shop.products.create') : null,
-                'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,
+                'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.products.index', ['add' => 'stock']) : null,
                 'stock' => Gate::allows('inventory.view') ? route('shop.inventory.index') : null,
             ],
             'atProductLimit' => $canManage && $atLimit,
@@ -109,7 +109,7 @@ class PortalController extends Controller
         $tenant = Tenant::query()->select('tenants.*')->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->findOrFail($context->requireId());
         Gate::authorize('update', $tenant);
 
-        return Inertia::render('Shop/Settings', ['shop' => $tenant->only(['name', 'description', 'email', 'phone', 'address', 'working_hours', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']), 'shopTypes' => ShopAdministration::SHOP_TYPES, 'taxModes' => ShopAdministration::taxModes($tenant),
+        return Inertia::render('Shop/Settings', ['shop' => $tenant->only(['name', 'description', 'email', 'working_hours', 'open_times', 'publish_working_hours', 'category', 'tax_mode', 'tax_inclusive']), 'shopTypes' => ShopAdministration::SHOP_TYPES, 'taxModes' => ShopAdministration::taxModes($tenant),
             'customRate' => $tenant->tax_mode === 'custom' || in_array('custom', ShopAdministration::taxModes($tenant), true) ? (int) $tenant->tax_rate_percent4 / 10000 : null, 'contactConfirmed' => $tenant->hasConfirmedContact(), 'canPublish' => Gate::allows('shop.publish'), 'action' => route('shop.settings.update')]);
     }
 

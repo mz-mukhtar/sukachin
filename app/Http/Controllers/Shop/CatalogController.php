@@ -30,10 +30,10 @@ use Inertia\Response;
 
 class CatalogController extends Controller
 {
-    public function index(Request $request, CatalogPayload $payload, TenantContext $context, PlanEligibility $plans, CatalogCsv $csv): Response
+    public function index(Request $request, CatalogPayload $payload, TenantContext $context, PlanEligibility $plans, CatalogCsv $csv, ProductIntake $intake): Response
     {
         Gate::authorize('catalog.view');
-        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'category' => ['nullable', 'integer', 'min:1'], 'status' => ['nullable', Rule::in(['active', 'archived', 'published', 'unpublished'])], 'sort' => ['nullable', Rule::in(['name', 'sku', 'selling_price', 'created_at'])], 'direction' => ['nullable', Rule::in(['asc', 'desc'])]]);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'category' => ['nullable', 'integer', 'min:1'], 'status' => ['nullable', Rule::in(['active', 'archived', 'published', 'unpublished'])], 'sort' => ['nullable', Rule::in(['name', 'sku', 'selling_price', 'created_at'])], 'direction' => ['nullable', Rule::in(['asc', 'desc'])], 'add' => ['nullable', Rule::in(['stock'])]]);
         $query = Product::query()->with('category:id,name')->when($filters['search'] ?? null, fn (Builder $q, string $term) => $q->where(fn (Builder $search) => $search->whereLike('name', '%'.$term.'%')->orWhereLike('sku', '%'.$term.'%')->orWhereLike('barcode', '%'.$term.'%')))
             ->when($filters['category'] ?? null, fn (Builder $q, int $id) => $q->where('category_id', $id));
         $status = $filters['status'] ?? 'active';
@@ -50,8 +50,9 @@ class CatalogController extends Controller
             'categories' => Category::query()->orderBy('name')->limit(500)->get(['id', 'name'])->map->only(['id', 'name']),
             'atProductLimit' => $used >= $tenant->plan_snapshot_json['max_products'],
             'shopBlocker' => app(PublicDirectoryQuery::class)->shopBlocker($tenant),
+            'adding' => isset($filters['add']) && $intake->mayReceive($request->user()),
             'filters' => $filters, 'permissions' => $this->permissions() + ['export' => $csv->canExport($request->user())], 'capacity' => Gate::allows('plans.view_assignment') ? ['used' => $used, 'limit' => $tenant->plan_snapshot_json['max_products']] : null,
-            'routes' => ['index' => route('shop.products.index'), 'create' => route('shop.products.create'), 'import' => route('shop.imports.index'), 'export' => route('shop.imports.export')],
+            'routes' => ['index' => route('shop.products.index'), 'create' => route('shop.products.create'), 'import' => route('shop.imports.index'), 'export' => route('shop.imports.export'), 'receive' => route('shop.receipts.create')],
         ]);
     }
 

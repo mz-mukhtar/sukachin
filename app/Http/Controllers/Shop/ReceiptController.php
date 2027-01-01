@@ -7,12 +7,14 @@ use App\Http\Requests\ReceiptRequest;
 use App\Models\InventoryReceipt;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Services\DeliveryFix;
 use App\Services\InventoryService;
 use App\Support\Exact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -20,14 +22,16 @@ use Inertia\Response;
 
 class ReceiptController extends Controller
 {
-    public function index(): Response
+    public function index(DeliveryFix $fixes): Response
     {
         Gate::authorize('inventory.view');
         Gate::authorize('costs.view');
 
         return Inertia::render('Shop/Inventory/Receipts', [
             'receipts' => InventoryReceipt::query()->with('supplier:id,name')->latest('id')->paginate(20)->through(fn (InventoryReceipt $receipt): array => [
-                'id' => $receipt->id, 'supplier' => $receipt->supplier?->name, 'status' => $receipt->status, 'reference' => $receipt->payload_json['reference_no'], 'url' => route('shop.receipts.show', $receipt),
+                'id' => $receipt->id, 'supplier' => $receipt->supplier?->name, 'status' => match ($receipt->status === 'posted' ? $fixes->last($receipt)?->kind : null) {
+                    'replaced' => 'replaced', 'removed' => 'removed', default => $receipt->status,
+                }, 'reference' => $receipt->payload_json['reference_no'], 'url' => route('shop.receipts.show', $receipt),
             ]), 'createUrl' => Gate::allows('inventory.receive') ? route('shop.receipts.create') : null,
         ]);
     }
@@ -100,7 +104,7 @@ class ReceiptController extends Controller
         return redirect()->route('shop.receipts.show', $receipt)->with('status', 'inventory.draft_saved');
     }
 
-    public function show(InventoryReceipt $receipt, InventoryService $inventory): Response
+    public function show(InventoryReceipt $receipt, InventoryService $inventory, DeliveryFix $fixes): Response
     {
         Gate::authorize('inventory.view', $receipt);
         Gate::authorize('costs.view', $receipt);
@@ -137,9 +141,43 @@ class ReceiptController extends Controller
             'purchase' => Exact::format($calculated['purchase_cost4'], 4), 'transport' => Exact::format($calculated['transport_cost4'], 4),
             'labor' => Exact::format($calculated['labor_cost4'], 4), 'landed' => Exact::format($calculated['landed_cost4'], 4),
             'lock_version' => $receipt->lock_version, 'posted_at' => $receipt->posted_at?->toIso8601String(),
-        ], 'editUrl' => $receipt->status === 'draft' && Gate::allows('inventory.receive') ? route('shop.receipts.edit', $receipt) : null,
+        ], 'fixed' => $this->fixed($receipt, $fixes), 'fixUrl' => $fixes->fixable($receipt) && Gate::allows('costs.correct', $receipt) ? route('shop.receipts.fix', $receipt) : null,
+            'editUrl' => $receipt->status === 'draft' && Gate::allows('inventory.receive') ? route('shop.receipts.edit', $receipt) : null,
             'cancelUrl' => $receipt->status === 'draft' && Gate::allows('inventory.receive') ? route('shop.receipts.cancel', $receipt) : null,
             'invalidSelection' => $invalidSelection && $receipt->status === 'draft', 'stockUrl' => route('shop.inventory.index'), 'postUrl' => ! $invalidSelection && $receipt->status === 'draft' && Gate::allows('inventory.receive') ? route('shop.receipts.post', $receipt) : null, 'operationKey' => (string) Str::uuid()]);
+    }
+
+    public function fix(InventoryReceipt $receipt, DeliveryFix $fixes): Response
+    {
+        Gate::authorize('costs.correct', $receipt);
+
+        return Inertia::render('Shop/Inventory/ReceiptFix', $fixes->state($receipt) + [
+            'receipt' => ['id' => $receipt->id, 'supplier' => $receipt->supplier?->name, 'received_date' => $receipt->payload_json['received_date']],
+            'action' => route('shop.receipts.fix.save', $receipt), 'backUrl' => route('shop.receipts.show', $receipt), 'stockUrl' => route('shop.inventory.index'),
+            'operationKey' => (string) Str::uuid(),
+        ]);
+    }
+
+    public function saveFix(Request $request, InventoryReceipt $receipt, DeliveryFix $fixes): RedirectResponse
+    {
+        Gate::authorize('costs.correct', $receipt);
+        $result = $fixes->fix($request->user(), $receipt, $request->except('_token'));
+        $fix = DB::table('delivery_fixes')->where('tenant_id', $receipt->tenant_id)->where('id', $result['id'])->first(['kind', 'replacement_receipt_id']);
+
+        return redirect()->route('shop.receipts.show', $fix->replacement_receipt_id ?? $receipt->id)
+            ->with('status', $fix->kind === 'removed' ? 'inventory.fix_removed_done' : 'inventory.fix_done');
+    }
+
+    /** What the screen of a delivery says about its correction, or the one it corrected. */
+    private function fixed(InventoryReceipt $receipt, DeliveryFix $fixes): ?array
+    {
+        $last = $fixes->last($receipt);
+        if ($last) {
+            return ['kind' => $last->kind, 'id' => $last->replacement_receipt_id, 'url' => $last->replacement_receipt_id ? route('shop.receipts.show', $last->replacement_receipt_id) : null];
+        }
+        $wrong = DB::table('delivery_fixes')->where('tenant_id', $receipt->tenant_id)->where('replacement_receipt_id', $receipt->id)->value('receipt_id');
+
+        return $wrong ? ['kind' => 'replaces', 'id' => (int) $wrong, 'url' => route('shop.receipts.show', $wrong)] : null;
     }
 
     public function post(Request $request, InventoryReceipt $receipt, InventoryService $inventory): RedirectResponse

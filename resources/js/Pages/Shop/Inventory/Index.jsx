@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Search, Pagination, Empty } from '../../../Components/Catalog';
 import { InventoryLinks, InventoryTable } from '../../../Components/Inventory';
-import { Badge, Card, Etb, Icon, List } from '../../../Components/ui';
+import { Badge, buttonClass, Card, Etb, Icon, List } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { trimQuantity } from '../../../quantity';
 
@@ -15,7 +15,7 @@ export default function Inventory({ products, filters, indexUrl, links, costs })
     const marks = product => <>{product.low_stock && <Badge tone="bad">{t('inventory.low_stock')}</Badge>}{product.legacy_pending && <Badge tone="wait">{t('inventory.legacy_pending')}</Badge>}</>;
     const amount = value => group(trimQuantity(String(value)));
 
-    return <AccountLayout title="inventory.title" wide>
+    return <AccountLayout title="inventory.title" wide actions={links.receive && <Link className={buttonClass} data-add-stock href="/shop/products?add=stock"><Icon name="plus" size={20} />{t('product.add_stock')}</Link>}>
         <InventoryLinks links={links} /><Search url={indexUrl} filters={filters} />
         {!products.data.length ? <Empty icon="layers" /> : <>
             <Card flush className="px-4 md:hidden"><List>{products.data.map(product => <li key={product.id}><Link href={product.url} className="flex min-h-16 items-center gap-3 py-3">

@@ -128,6 +128,14 @@ class ActivityFeed
         return $entries->concat($expenses)->concat($draws);
     }
 
+    /** A count as a person says it: 90 or 2.5, never 90.000. */
+    private static function amount(int $milli, string $unit): string
+    {
+        $text = Exact::quantityText($milli, $unit);
+
+        return str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
+    }
+
     private function stock(): Collection
     {
         // Deliveries and first stock, one line for each product in each posting.
@@ -135,12 +143,12 @@ class ActivityFeed
             ->join('products', 'products.id', '=', 'stock_movements.product_id')
             ->get(['stock_movements.id', 'stock_movements.actor_id', 'stock_movements.posted_at', 'stock_movements.quantity_delta_milli', 'products.id as product', 'products.name', 'products.unit'])
             ->map(fn (object $move): array => $this->row('stock', (int) $move->id, 'stock_added', $move, 'actor_id', 'posted_at', [
-                'detail' => ['product' => $move->name, 'quantity' => Exact::quantityText((int) $move->quantity_delta_milli, $move->unit)], 'url' => route('shop.products.show', $move->product)]));
+                'detail' => ['product' => $move->name, 'quantity' => self::amount((int) $move->quantity_delta_milli, $move->unit)], 'url' => route('shop.products.show', $move->product)]));
         $corrections = $this->from('stock_corrections', 'stock_corrections.actor_id', 'stock_corrections.created_at')
             ->join('products', 'products.id', '=', 'stock_corrections.product_id')
             ->get(['stock_corrections.id', 'stock_corrections.actor_id', 'stock_corrections.created_at', 'stock_corrections.reason', 'stock_corrections.before_milli', 'stock_corrections.after_milli', 'products.id as product', 'products.name', 'products.unit'])
             ->map(fn (object $correction): array => $this->row('correction', (int) $correction->id, 'stock_corrected', $correction, 'actor_id', 'created_at', [
-                'detail' => ['product' => $correction->name, 'reason' => $correction->reason, 'from' => Exact::quantityText((int) $correction->before_milli, $correction->unit), 'to' => Exact::quantityText((int) $correction->after_milli, $correction->unit)],
+                'detail' => ['product' => $correction->name, 'reason' => $correction->reason, 'from' => self::amount((int) $correction->before_milli, $correction->unit), 'to' => self::amount((int) $correction->after_milli, $correction->unit)],
                 'url' => route('shop.products.show', $correction->product)]));
 
         return $arrivals->concat($corrections);
@@ -158,7 +166,11 @@ class ActivityFeed
                     'email' => isset($details['old'], $details['new']) && is_string($details['new']) ? $details['old'].' → '.$details['new'] : null], fn (mixed $value): bool => $value !== null);
 
                 return $this->row('change', (int) $record->id, str_replace('.', '_', $record->event), $record, 'actor_id', 'created_at', [
-                    'detail' => $detail, 'url' => $record->subject_type === 'product' ? route('shop.products.show', $record->subject_id) : null]);
+                    'detail' => $detail, 'url' => match ($record->subject_type) {
+                        'product' => route('shop.products.show', $record->subject_id),
+                        'receipt' => route('shop.receipts.show', $record->subject_id),
+                        default => null,
+                    }]);
             });
     }
 

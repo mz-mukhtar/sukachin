@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\InventoryBatchItem;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Support\Exact;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +16,7 @@ class ReturnValuation
 {
     public const POLICY = 'p05-2026-11-29-returns';
 
-    public function __construct(private RetailLedger $ledger, private InventoryQuery $inventory) {}
+    public function __construct(private RetailLedger $ledger, private InventoryQuery $inventory, private DeliveryLots $lots, private DeliveryFix $fixes) {}
 
     /** How much of a sale line has already come back. */
     public function returnedMilli(int $lineId): int
@@ -48,11 +50,7 @@ class ReturnValuation
         $allocated = $used = $slices = $missing = [];
         $refund = $tax = $cogs = $restored = 0;
         $rows = $data['items'];
-        foreach (collect($rows)->groupBy('line') as $parts) {
-            if ($parts->pluck('disposition')->unique()->count() > 1) {
-                abort_if($parts->contains(fn (array $part): bool => empty($part['allocation'])), 422, 'retail.mixed_lots');
-            }
-        }
+        // Without a named lot, units come back newest lot first, and within a line the damaged before the good.
         usort($rows, fn ($a, $b) => [$a['line'], empty($a['allocation']), $a['allocation'] ?? 0, $a['disposition']] <=> [$b['line'], empty($b['allocation']), $b['allocation'] ?? 0, $b['disposition']]);
         foreach ($rows as $row) {
             $line = $lines->get($row['line']) ?? abort(422, 'retail.return_limit');
@@ -121,6 +119,12 @@ class ReturnValuation
                     abort_if($a->$field === null, 409, 'retail.return_limit');
                     $slice[$field] = Exact::rounded($a->$field, $before + $take, $a->qty_allocated_milli) - Exact::rounded($a->$field, $before, $a->qty_allocated_milli);
                 }
+                // Where the delivery's price was corrected since, the goods go back at the right price.
+                $root = $resell ? $this->lots->root((int) $original->id) : null;
+                if ($root !== null && $this->lots->unitCost4($root) !== (int) $original->unit_purchase_cost4) {
+                    $slice['fixed'] = ['root' => $root, 'item' => (int) $original->id, 'unit_cost4' => $this->lots->unitCost4($root),
+                        'extra_cost4' => DeliveryLots::cost($this->lots->unitCost4($root), $take) - DeliveryLots::cost((int) $original->unit_purchase_cost4, $take)];
+                }
                 $refund += $slice['gross_minor'];
                 $tax += $slice['tax_minor'];
                 if ($resell) {
@@ -150,7 +154,9 @@ class ReturnValuation
         $movements = [];
         foreach ($proposal['slices'] as $slice) {
             $destination = null;
-            if ($slice['disposition'] === 'resellable') {
+            if (isset($slice['fixed'])) {
+                $destination = $this->backAtRightPrice($returnId, $actor, $operation, $slice);
+            } elseif ($slice['disposition'] === 'resellable') {
                 $destination = $slice['source'] ?? null;
                 if ($slice['destination'] === 'linked') {
                     $batch = DB::table('inventory_batches')->insertGetId(['tenant_id' => $tenant, 'batch_code' => 'R-'.Str::ulid(), 'received_date' => $now->copy()->timezone('Africa/Addis_Ababa')->toDateString(), 'posting_status' => 'posted', 'source_kind' => 'inspected_return', 'currency' => 'ETB', 'policy_version' => self::POLICY, 'available_at' => $now, 'actor_id' => $actor]);
@@ -182,7 +188,7 @@ class ReturnValuation
 
                 continue;
             }
-            DB::table('return_allocations')->insert(Arr::except($slice, ['source', 'product', 'unit', 'destination', 'previous_milli']) + ['destination_id' => $destination, 'return_id' => $returnId, 'tenant_id' => $tenant]);
+            DB::table('return_allocations')->insert(Arr::except($slice, ['source', 'product', 'unit', 'destination', 'previous_milli', 'fixed']) + ['destination_id' => $destination, 'return_id' => $returnId, 'tenant_id' => $tenant]);
         }
         ksort($movements);
         foreach ($movements as $id => $movement) {
@@ -196,5 +202,24 @@ class ReturnValuation
             DB::table('stock_movements')->insert($movement + ['tenant_id' => $tenant, 'batch_item_id' => $id, 'product_id' => $item->product_id, 'operation_id' => $operation, 'actor_id' => $actor, 'reason' => StockMovement::CUSTOMER_RETURN, 'policy_version' => self::POLICY, 'posted_at' => $now]);
             $this->inventory->reconcile($item->refresh());
         }
+    }
+
+    /**
+     * A lot of its own for goods of a corrected delivery, and the part of the correction that comes back with them.
+     *
+     * @param  array<string, mixed>  $slice
+     */
+    private function backAtRightPrice(int $returnId, int $actor, int $operation, array $slice): int
+    {
+        $fixed = $slice['fixed'];
+        $user = User::query()->where('tenant_id', $this->ledger->context->requireId())->findOrFail($actor);
+        $tenant = Tenant::query()->findOrFail($this->ledger->context->requireId());
+        $purchase = max(0, $slice['purchase_cost4'] + $fixed['extra_cost4']);
+        $item = $this->fixes->newLot($user, InventoryBatchItem::query()->findOrFail($fixed['item']), $slice['quantity_milli'], $fixed['unit_cost4'], $purchase,
+            $slice['transport_cost4'], $slice['labor_cost4'], $operation, StockMovement::CUSTOMER_RETURN);
+        $fix = $this->fixes->record($user, $tenant, $operation, 'return', null, -($purchase - $slice['purchase_cost4']), null, $returnId);
+        $this->fixes->link($fix, $fixed['root'], $item, $fixed['unit_cost4']);
+
+        return $item;
     }
 }

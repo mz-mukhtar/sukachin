@@ -16,7 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class CatalogCsv
 {
-    public const HEADERS = ['sku', 'barcode', 'category_slug', 'name', 'description', 'unit', 'selling_price'];
+    public const HEADERS = ['sku', 'barcode', 'category', 'name', 'description', 'unit', 'selling_price'];
+
+    /** Files made from the earlier template called the third column this. They are still read. */
+    private const EARLIER_HEADERS = ['sku', 'barcode', 'category_slug', 'name', 'description', 'unit', 'selling_price'];
 
     public function __construct(private CatalogService $catalog, private TenantContext $context, private PlanEligibility $plans, private Capabilities $access) {}
 
@@ -32,7 +35,8 @@ class CatalogCsv
             fwrite($stream, preg_replace('/\A\xEF\xBB\xBF/', '', $contents));
             rewind($stream);
             try {
-                if (fgetcsv($stream, null, ',', '"', '') !== self::HEADERS) {
+                $headers = fgetcsv($stream, null, ',', '"', '');
+                if ($headers !== self::HEADERS && $headers !== self::EARLIER_HEADERS) {
                     throw ValidationException::withMessages(['file' => 'catalogui.csv_headers']);
                 }
                 $rows = [];
@@ -111,11 +115,14 @@ class CatalogCsv
         if (array_keys($row) !== self::HEADERS) {
             throw ValidationException::withMessages(['file' => 'catalogui.csv_headers']);
         }
-        $category = $row['category_slug'] === '' ? null : Category::query()->where('slug', $row['category_slug'])->whereNull('archived_at')->first();
-        if ($row['category_slug'] !== '' && ! $category) {
-            throw ValidationException::withMessages(['category_slug' => 'catalogui.invalid_category']);
+        // The name people see, whatever its capitals. The identifier from an export still works.
+        $wanted = trim($row['category']);
+        $category = $wanted === '' ? null : Category::query()->whereNull('archived_at')
+            ->where(fn ($query) => $query->where('slug', $wanted)->orWhereRaw('LOWER(name) = ?', [mb_strtolower($wanted)]))->first();
+        if ($wanted !== '' && ! $category) {
+            throw ValidationException::withMessages(['category' => 'catalogui.invalid_category']);
         }
-        unset($row['category_slug']);
+        unset($row['category']);
         $data = $row + ['category_id' => $category?->id];
         $data['sku'] = strtoupper(trim($data['sku']));
         $data['barcode'] = trim($data['barcode']) === '' ? null : strtoupper(trim($data['barcode']));

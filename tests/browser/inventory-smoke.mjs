@@ -118,9 +118,7 @@ try {
     await submit('main form'); await waitFor('location.pathname === ' + JSON.stringify(receiptPath));
     await screen('Receipt preview');
     assert.equal(await evaluate('document.querySelector("main").innerText.includes("40.03")'), true);
-    await evaluate(`Array.from(document.querySelectorAll('main button')).find(button=>button.innerText==='Post receipt').click()`);
-    await waitFor('document.querySelector("dialog[open]")');
-    await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && !Array.from(document.querySelectorAll("main button")).some(b=>b.innerText==="Post receipt")');
+    await click('[data-add-to-stock]'); await waitFor('!document.querySelector("[data-add-to-stock]")');
     await screen('Posted receipt');
     await navigate('/shop/receipts/create','[name=supplier_id]');
     await pick('supplier_id', inventory.supplier);
@@ -128,7 +126,7 @@ try {
     await fill('[name="lines.0.quantity"]','5'); await fill('[name="lines.0.unit_purchase_cost"]','1');
     await submit("main form"); await waitFor("document.querySelector('main a[href$=edit]')");
     await evaluate(`[...document.querySelectorAll('main button')].find(b=>b.innerText==='Cancel draft').click()`);
-    await submit('dialog[open] form'); await waitFor('document.body.innerText.includes("Cancelled · Stock unchanged")');
+    await click('dialog[open] button'); await waitFor('document.body.innerText.includes("Cancelled · Stock unchanged")');
 
     await navigate('/shop/inventory', 'table'); await screen('Stock overview');
     await navigate(`/shop/inventory/${inventory.products[1]}`, 'table'); await screen('Batch breakdown');
@@ -147,7 +145,7 @@ try {
     assert.equal(await evaluate('location.pathname'), ownerCount);
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /changed|Reload/i);
     await screen('Stale count review');
-    await waitFor('document.querySelector("main").innerText.includes("Reviewed — not posted")'); await screen('Count reviewed');
+    await waitFor('document.querySelector("main").innerText.includes("Checked · stock not changed")'); await screen('Count reviewed');
     await navigate(`/shop/inventory/${inventory.products[0]}`, 'table');
     assert.equal(await evaluate('document.querySelector("tbody tr td:nth-child(3)").innerText'), '3');
     await click('header nav button'); await waitFor('location.pathname==="/"');
@@ -157,9 +155,8 @@ try {
     await navigate(conflictReceipt, 'main table');
     // A second tab posts successfully; this tab still holds the previous draft version.
     assert.equal(await jsonPost(conflictReceipt + '/post', { operation_key: crypto.randomUUID(), lock_version: 1, confirmed: true }), 200);
-    await evaluate(`Array.from(document.querySelectorAll('main button')).find(b=>b.innerText==='Post receipt').click()`);
-    await waitFor('document.querySelector("dialog[open]")'); await submit('dialog[open] form');
-    await waitFor('document.querySelector("[role=alert]") && !document.querySelector("dialog[open]")');
+    await click('[data-add-to-stock]');
+    await waitFor('document.querySelector("[role=alert]")');
     assert.equal(await evaluate('location.pathname'), conflictReceipt);
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /changed|Reload/i);
     assert.equal(await evaluate('!!document.querySelector("main [role=status]")'), false);
@@ -252,8 +249,8 @@ try {
         await waitFor('document.body.innerText.includes("Check submission status")');
         await navigate(page, selector);
         await evaluate("[...document.querySelectorAll('main button')].find(b=>b.textContent==='Check submission status').click()");
-        await waitFor('document.body.innerText.includes("Do not repeat the cash movement") && !document.body.innerText.includes("Check submission status")');
-        const reference = await evaluate("document.querySelector('main [role=status]').textContent.match(/Posting reference #(\\d+)/)?.[1] ?? document.querySelector('main').innerText.match(/Posting reference #(\\d+)/)?.[1]");
+        await waitFor('document.body.innerText.includes("Do not move the cash again") && !document.body.innerText.includes("Check submission status")');
+        const reference = await evaluate("document.querySelector('main [role=status]').textContent.match(/Reference #(\\d+)/)?.[1] ?? document.querySelector('main').innerText.match(/Reference #(\\d+)/)?.[1]");
         assert.ok(reference && !postingReferences.has(reference), 'Each recovered movement must show its own posting reference.');
         postingReferences.add(reference);
     }
@@ -313,14 +310,15 @@ try {
     await submit('form:has([name=reference])');
     await waitFor('document.querySelector("main fieldset input[inputmode=decimal]")');
     await fill('main fieldset input[inputmode=decimal]','1');
+    await waitFor('document.querySelector("[data-tap-look]")');
     await click('main input[type=radio][value=resellable]');
-    await fill('[name=reason]','Shelf return'); await fill('[name=evidence]','Inspected sealed coffee');
+    assert.equal(await evaluate('!!document.querySelector("[name=evidence]")'), false, 'goods going back on the shelf need no note');
+    await fill('[name=reason]','Shelf return');
     await select('select[name=session]',await evaluate('document.querySelector("select[name=session] option:nth-child(2)").value'));
-    await submit('form:has([name=evidence])'); await waitFor('document.body.innerText.includes("Awaiting approval")');
-    await button('Approve this proposal'); await waitFor('document.body.innerText.includes("Post return and settle refund")');
+    await waitFor('[...document.querySelectorAll("main button")].some(b=>b.textContent==="Give back 100.00 ETB")');
+    await screen('Return approval'); await button('Give back 100.00 ETB');
+    await waitFor('document.body.innerText.includes("Money given back")');
     assert.ok(await evaluate('document.querySelector("main").innerText.search(/Refund cash box\\s+Coffee counter/) >= 0'));
-    await screen('Return approval'); await button('Post return and settle refund');
-    await waitFor('document.body.innerText.includes("Return posted")');
     assert.ok(await evaluate("document.querySelector('main').innerText.search(/Approved by\\s+Counter shopkeeper/) >= 0"));
     await send('Network.clearBrowserCookies');
     await login('cash-owner@example.test','Retail-Owner-123');
@@ -339,10 +337,15 @@ try {
     await evaluate(`window.shared = null; navigator.share = async data => { window.shared = data; }; navigator.clipboard.writeText = async text => { window.shared = { text }; };`);
     await click('[data-share]'); await waitFor('window.shared');
     assert.ok(await evaluate(`window.shared.text.includes('Given back: 100.00 ETB')`),'refund in the shared text');
-    await navigate('/shop/expenses','[name=title]');
-    await fill('[name=title]','Synthetic paper bags'); await fill('form:has([name=title]) [name=reason]','Counter supplies');
-    await fill('form:has([name=title]) [name=amount]','15.25'); await loseConfirmation('/shop/expenses'); await submit('form:has([name=title])');
-    await recoverMoney('/shop/expenses','[name=title]');
+    // Spending is entered in Money out; the expenses page lists it and can take it back.
+    await navigate('/shop/money','main [name=amount]');
+    await fill('main [name=amount]','15.25'); await click('[data-what="other"]'); await fill('main [name=note]','Synthetic paper bags');
+    await loseConfirmation('/shop/expenses'); await submit('main form');
+    await waitFor('document.body.innerText.includes("Check submission status")');
+    await navigate('/shop/money','main [name=amount]');
+    await evaluate("[...document.querySelectorAll('main button')].find(b=>b.textContent==='Check submission status').click()");
+    await waitFor(`!document.body.innerText.includes("Check submission status")`);
+    await navigate('/shop/expenses','[data-money-out]');
     await waitFor('document.body.innerText.includes("Synthetic paper bags")');
     await evaluate("document.querySelector('main article details').open=true");
     await fill('article [name=reason]','Duplicate expense'); await submit('article form');

@@ -85,6 +85,18 @@ class CatalogCsvTest extends TestCase
         $this->assertDatabaseCount('products', 0);
     }
 
+    public function test_a_category_is_named_the_way_people_see_it_and_files_from_the_earlier_template_still_work(): void
+    {
+        $actor = $this->signIn();
+        $category = app(TenantContext::class)->runForUser($actor, fn () => Category::factory()->create(['name' => 'Hand Tools', 'slug' => 'hand-tools']));
+
+        $this->post('/shop/catalog-imports/'.$this->preview($this->file([['TOOL-1', '', ' hand tools ', 'Saw', '', 'pcs', '10']])).'/commit', ['confirm' => true])->assertRedirect();
+        $earlier = ['sku', 'barcode', 'category_slug', 'name', 'description', 'unit', 'selling_price'];
+        $this->post('/shop/catalog-imports/'.$this->preview($this->file([['TOOL-2', '', 'hand-tools', 'File', '', 'pcs', '10']], $earlier)).'/commit', ['confirm' => true])->assertRedirect();
+
+        $this->assertSame(2, DB::table('products')->where('tenant_id', $actor->tenant_id)->where('category_id', $category->id)->count());
+    }
+
     public function test_commit_revalidates_quota_identifiers_category_and_rolls_back_all_rows_on_late_conflict(): void
     {
         $actor = $this->signIn();

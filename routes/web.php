@@ -122,7 +122,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::get('/settings/returns', [ReturnsController::class, 'settings'])->name('returns.settings');
     Route::post('/settings/returns', [ReturnsController::class, 'save']);
     Route::get('/returns', [ReturnsController::class, 'index'])->name('returns.index');
-    Route::post('/returns/{action}/{id}', [ReturnsController::class, 'act'])->whereIn('action', ['request', 'edit', 'approve', 'post'])->whereNumber('id');
+    Route::post('/returns/quote/{id}', [ReturnsController::class, 'quote'])->whereNumber('id');
+    Route::post('/returns/{action}/{id}', [ReturnsController::class, 'act'])->whereIn('action', ['request', 'edit', 'approve', 'post', 'refund', 'finish'])->whereNumber('id');
     Route::controller(ShopRecordsController::class)->group(function (): void {
         Route::get('/customers', 'customers')->name('customers.index');
         Route::get('/customers/lookup', 'customers')->name('customers.lookup');
@@ -182,6 +183,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::post('/receipts/{receipt}/cancel', [ReceiptController::class, 'cancel'])->name('receipts.cancel')->middleware('throttle:administration.write');
     Route::get('/receipts/{receipt}', [ReceiptController::class, 'show'])->name('receipts.show');
     Route::post('/receipts/{receipt}/post', [ReceiptController::class, 'post'])->name('receipts.post')->middleware('throttle:administration.write');
+    Route::get('/receipts/{receipt}/fix', [ReceiptController::class, 'fix'])->name('receipts.fix');
+    Route::post('/receipts/{receipt}/fix', [ReceiptController::class, 'saveFix'])->name('receipts.fix.save')->middleware('throttle:administration.write');
     Route::get('/stock-counts', [StockCountController::class, 'index'])->name('counts.index');
     Route::post('/stock-counts', [StockCountController::class, 'store'])->name('counts.store')->middleware('throttle:administration.write');
     Route::get('/stock-counts/{count}', [StockCountController::class, 'show'])->name('counts.show');

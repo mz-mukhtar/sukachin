@@ -151,6 +151,6 @@ class InventoryController extends Controller
     {
         return ['stock' => route('shop.inventory.index'), 'receipts' => Gate::allows('costs.view') ? route('shop.receipts.index') : null,
             'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,
-            'movements' => route('shop.movements.index'), 'counts' => Gate::allows('inventory.adjust.propose') || Gate::allows('inventory.adjust.approve') ? route('shop.counts.index') : null];
+            'movements' => route('shop.movements.index')];
     }
 }

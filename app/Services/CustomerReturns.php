@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\Validator;
 
 class CustomerReturns
 {
+    private const ITEM_RULES = [
+        'items' => 'required|array|list|min:1|max:100', 'items.*' => 'array:line,quantity,disposition,allocation,destination',
+        'items.*.line' => 'required|integer|min:1', 'items.*.quantity' => 'required|string|max:24', 'items.*.disposition' => 'required|in:pending,nonresellable,resellable',
+        'items.*.allocation' => 'nullable|integer|min:1', 'items.*.destination' => 'nullable|in:original,linked',
+    ];
+
     public function __construct(public RetailLedger $ledger, private ReturnValuation $valuation, private PlanEligibility $plans, private ActivityLog $activity) {}
 
     public function settings(): array
@@ -139,12 +145,22 @@ class CustomerReturns
 
     private function data(array $input): array
     {
-        return Validator::make($input, [
-            'reason' => 'required|string|max:300', 'evidence' => 'required|string|max:400', 'session' => 'nullable|integer|min:1',
-            'items' => 'required|array|list|min:1|max:100', 'items.*' => 'array:line,quantity,disposition,allocation,destination',
-            'items.*.line' => 'required|integer|min:1', 'items.*.quantity' => 'required|string|max:24', 'items.*.disposition' => 'required|in:pending,nonresellable,resellable',
-            'items.*.allocation' => 'nullable|integer|min:1', 'items.*.destination' => 'nullable|in:original,linked',
-        ])->validate();
+        // Goods that go straight back on the shelf need no note. Damaged or unchecked goods do.
+        $needsNote = collect(is_array($input['items'] ?? null) ? $input['items'] : [])->contains(fn (mixed $row): bool => ($row['disposition'] ?? null) !== 'resellable');
+        $data = Validator::make($input, [
+            'reason' => 'required|string|max:300', 'evidence' => [$needsNote ? 'required' : 'nullable', 'string', 'max:400'], 'session' => 'nullable|integer|min:1',
+        ] + self::ITEM_RULES)->validate();
+
+        return ['evidence' => (string) ($data['evidence'] ?? '')] + $data;
+    }
+
+    /** What a return would give back, so the money is on screen before it leaves the box. Nothing is written. */
+    public function preview(User $actor, int $saleId, array $input): array
+    {
+        abort_unless($this->eligible($actor, $this->settings()['mode']), 403);
+        $this->sale($saleId, $actor);
+
+        return ['refund' => $this->valuation->quote($saleId, Validator::make($input, self::ITEM_RULES)->validate())['refund']];
     }
 
     private function hash(int $id, int $sale, string $mode, int $version, array $data, array $quote): string
@@ -152,17 +168,26 @@ class CustomerReturns
         return hash('sha256', json_encode([ReturnValuation::POLICY, $this->ledger->context->requireId(), $id, $sale, $mode, $version, $data, $quote], JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * "request", "edit", "approve" and "post" are the steps. Where one person may do all of them,
+     * "refund" does them at once for a new return and "finish" for one already saved.
+     */
     public function act(User $actor, string $action, int $id, array $input): array
     {
         $key = $input['operation_key'] ?? '';
-        $edit = in_array($action, ['request', 'edit'], true);
-        $version = $action === 'request' ? 1 : (int) Validator::make($input, ['version' => 'required|integer|min:1'])->validate()['version'];
+        $atOnce = in_array($action, ['refund', 'finish'], true);
+        $new = in_array($action, ['request', 'refund'], true);
+        $edit = $new || $action === 'edit';
+        $version = $new ? 1 : (int) Validator::make($input, ['version' => 'required|integer|min:1'])->validate()['version'];
         $data = $edit ? $this->data($input) : [];
+        $shown = Validator::make($input, ['shown' => 'nullable|integer|min:0'])->validate()['shown'] ?? null;
 
-        return $this->ledger->run($actor, 'returns.'.$action, $key, [$id, $version, $data], function (User $user) use ($id, $action): void {
-            $record = $action === 'request' ? null : $this->record($id);
+        // Giving the money back at once is recorded as a posting, which is what the reports count as a refund.
+        return $this->ledger->run($actor, 'returns.'.($atOnce ? 'post' : $action), $key, $atOnce ? [$action, $id, $version, $data] : [$id, $version, $data], function (User $user) use ($id, $action, $atOnce, $new): void {
+            $record = $new ? null : $this->record($id);
             $mode = $this->modeFor($record);
-            abort_unless($this->eligible($user, $mode, in_array($action, ['approve', 'post'], true)), 403);
+            abort_unless($this->eligible($user, $mode, $atOnce || in_array($action, ['approve', 'post'], true)), 403);
+            abort_if($atOnce && $mode !== 'one', 403);
             if ($action === 'edit') {
                 abort_unless((int) $record->requester_id === $user->id, 403);
             }
@@ -173,31 +198,36 @@ class CustomerReturns
                 abort_unless((int) $record->approver_id === $user->id, 403);
             }
             $this->sale($record?->sale_id ?? $id, $user);
-        }, function (User $user, Tenant $tenant, int $operation) use ($action, $id, $version, $data, $edit): int {
-            $r = $action === 'request' ? null : $this->record($id);
+        }, function (User $user, Tenant $tenant, int $operation) use ($action, $atOnce, $new, $id, $version, $data, $edit, $shown): int {
+            $r = $new ? null : $this->record($id);
             $saleId = (int) ($r?->sale_id ?? $id);
             if ($r) {
                 abort_unless((int) $r->version === $version && $r->status !== 'posted', 409, 'retail.state');
             }
-            $table = $this->ledger->table('customer_returns')->where('id', $id);
             $this->requireMoney($saleId);
             if ($edit) {
                 $quote = $this->valuation->quote($saleId, $data);
                 $fields = ['request_data' => json_encode($data), 'proposal' => json_encode($quote), 'status' => in_array('pending', array_column($data['items'], 'disposition'), true) ? 'inspection' : 'requested',
                     'approver_id' => null, 'approved_at' => null, 'approved_hash' => null, 'refund_minor' => $quote['refund'], 'tax_minor' => $quote['tax'], 'reversed_cogs_minor' => $quote['cogs'], 'bridge_cost4' => $quote['bridge']];
                 if ($r) {
-                    $table->update($fields + ['version' => $version + 1]);
+                    $this->ledger->table('customer_returns')->where('id', $id)->update($fields + ['version' => $version + 1]);
 
                     return $id;
                 }
-
-                return DB::table('customer_returns')->insertGetId($fields + ['tenant_id' => $tenant->id, 'mode' => $this->settings()['mode'], 'sale_id' => $saleId, 'requester_id' => $user->id, 'policy_version' => ReturnValuation::POLICY, 'requested_at' => now('UTC')]);
+                $id = DB::table('customer_returns')->insertGetId($fields + ['tenant_id' => $tenant->id, 'mode' => $this->settings()['mode'], 'sale_id' => $saleId, 'requester_id' => $user->id, 'policy_version' => ReturnValuation::POLICY, 'requested_at' => now('UTC')]);
+                if (! $atOnce) {
+                    return $id;
+                }
+                $r = $this->record($id);
             }
+            $table = $this->ledger->table('customer_returns')->where('id', $id);
             $requester = User::query()->where('tenant_id', $tenant->id)->findOrFail($r->requester_id);
             abort_unless($this->eligible($requester, $this->modeFor($r)), 403);
             $data = json_decode($r->request_data, true, flags: JSON_THROW_ON_ERROR);
             $quote = $this->valuation->quote($saleId, $data);
             abort_unless($quote == json_decode($r->proposal, true, flags: JSON_THROW_ON_ERROR), 409, 'retail.return_changed');
+            // The button says how much; if that is no longer right, nothing moves.
+            abort_if($shown !== null && (int) $shown !== $quote['refund'], 409, 'retail.amount_changed');
             $hash = $this->hash($id, $saleId, $r->mode, $version, $data, $quote);
             if ($action === 'approve') {
                 abort_unless($r->status === 'requested', 409, 'retail.inspection_required');
@@ -205,7 +235,13 @@ class CustomerReturns
 
                 return $id;
             }
-            abort_unless($r->status === 'approved' && hash_equals($r->approved_hash, $hash), 409, 'retail.return_changed');
+            if ($atOnce && $r->status === 'requested') {
+                (clone $table)->update(['approver_id' => $user->id, 'approved_at' => now('UTC'), 'approved_hash' => $hash, 'status' => 'approved']);
+            } else {
+                abort_if($atOnce && $r->status !== 'approved', 409, 'retail.inspection_required');
+                abort_unless($r->status === 'approved' && hash_equals($r->approved_hash, $hash), 409, 'retail.return_changed');
+                abort_unless((int) $r->approver_id === $user->id, 403);
+            }
             $entry = null;
             $paidBy = $this->paidBy($saleId);
             // Only a cash sale is refunded from the box; telebirr and bank money goes back the way it came.

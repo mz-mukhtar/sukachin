@@ -32,5 +32,5 @@ export function LegacyNotice() {
     return <Notice as="p" role="status" className="my-4">{t('inventory.legacy_pending')}</Notice>;
 }
 
-const tone = { posted: 'good', completed: 'good', reviewed: 'good', draft: 'wait', open: 'wait', submitted: 'info', cancelled: 'plain' };
+const tone = { posted: 'good', completed: 'good', reviewed: 'good', draft: 'wait', open: 'wait', submitted: 'info', cancelled: 'plain', replaced: 'plain', removed: 'plain' };
 export const statusTone = status => tone[status] ?? 'plain';

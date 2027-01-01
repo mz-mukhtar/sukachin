@@ -98,11 +98,10 @@ class ShopRecordsController extends Controller
 
         $canRecord = ! $detail && $this->ledger->access->allows($actor, 'expenses.record');
         $canReverse = ! $detail && $this->ledger->access->allows($actor, 'expenses.reverse');
-        $canUseBox = $this->ledger->access->allows($actor, 'cash.move');
 
-        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'today' => CarbonImmutable::now(OwnerReports::ZONE)->toDateString(), 'records' => $rows, 'canRecord' => $canRecord, 'canReverse' => $canReverse,
-            // Names are sent only to someone who can move cash in or out of a box here.
-            'canUseBox' => $canUseBox, 'boxes' => ($canRecord && $canUseBox) || $canReverse ? $this->ledger->openBoxes($actor) : []]);
+        return Inertia::render('Shop/Records/Expenses', ['reportUrl' => $detail ? route('shop.reports.index', $reports->parameters($period)) : null, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'period' => $period, 'records' => $rows, 'canRecord' => $canRecord, 'canReverse' => $canReverse,
+            // Names are sent only to someone who may reverse one, to say which box takes the money back.
+            'boxes' => $canReverse ? $this->ledger->openBoxes($actor) : []]);
     }
 
     public function expense(Request $request, ?int $id = null): JsonResponse

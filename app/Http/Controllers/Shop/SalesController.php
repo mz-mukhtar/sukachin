@@ -63,7 +63,7 @@ class SalesController extends Controller
     {
         $actor = $request->user();
         ['can' => $can, 'history' => $history, 'cash' => $cash, 'own' => $own, 'sessions' => $sessions] = $this->counter($actor, $ledger);
-        $drawers = $cash ? $sessions->select(['id', 'till_id', 'user_id', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])
+        $drawers = $cash ? $sessions->select(['id', 'till_id', 'user_id', 'opened_at', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])
             ->selectSub($ledger->table('cash_tills')->select('name')->whereColumn('id', 'cash_sessions.till_id'), 'till_name')
             ->latest('id')->simplePaginate(15, ['*'], 'sessions')->through(fn ($s) => [...(array) $s, 'balance' => Exact::format($s->closed_at ? $s->expected_minor : $ledger->expected($s->id), 2), 'sum' => $this->sums($ledger, (int) $s->id)]) : null;
 
@@ -71,8 +71,7 @@ class SalesController extends Controller
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant),
             'canClose' => $can('cash.session.open_close', true), 'canManage' => $can('cash.tills.manage'),
             'canMove' => $can('cash.move'), 'canMoneyOut' => $can('expenses.record') || $can('money.owner_take'), 'canReview' => $can('cash.review', true), 'drawers' => $drawers,
-            'sales' => $can('sales.history') ? Sale::query()->when($actor->role === 'cashier', fn ($q) => $q->where('user_id', $actor->id))->whereNotNull('policy_version')->latest('id')->simplePaginate(20, ['id', 'reference_no', 'receipt_no', 'sold_at', 'total_minor'])->withQueryString()->through(fn (Sale $sale): array => ['id' => $sale->id,
-                'number' => Sale::shortNumber($sale->receipt_no, $sale->getRawOriginal('sold_at')) ?? $sale->reference_no, 'total_minor' => $sale->getAttribute('total_minor')]) : null,
+            'canHistory' => $can('sales.history'),
         ]);
     }
 

@@ -59,7 +59,7 @@ export default function Home({ lateToSee, expired, catalog, capacity, actions, a
         metrics.open_drawers > 0 && { key: 'open_drawers', icon: 'cash', title: t('work.open_drawers'), end: group(metrics.open_drawers), href: '/shop/sales/cash' },
     ].filter(Boolean);
     const quick = [
-        actions.receive && [actions.receive, 'inventory.receive', 'into'], actions.stock && [actions.stock, 'owner.check_stock', 'layers'], actions.money && [actions.money, 'pay.money_out', 'out'],
+        actions.receive && [actions.receive, 'product.add_stock', 'into'], actions.stock && [actions.stock, 'owner.check_stock', 'layers'], actions.money && [actions.money, 'pay.money_out', 'out'],
         catalog && [catalog.url, 'catalogui.products', 'box'], summaryUrl && !steps && [summaryUrl, 'sum.title', 'bill'],
     ].filter(Boolean);
 
