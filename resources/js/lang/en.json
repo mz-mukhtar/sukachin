@@ -1411,7 +1411,6 @@
         "privacy_ask": "Questions? Call",
         "line_messages": "Phone messages: running low, kept items and the day in short",
         "find": "Find products",
-        "open_shop": "Open your shop",
         "for_buyers": "Buying",
         "for_shops": "Selling",
         "company": "About us",
@@ -1420,7 +1419,9 @@
         "talk": "Talk to us",
         "talk_text": "Tell us about your shop. We answer your questions and tell you the rest.",
         "call_me_back": "Leave your number, we call you",
-        "you_get": "What you get"
+        "you_get": "What you get",
+        "my_shop": "My shop",
+        "shop_login": "Sign in for shops"
     },
     "keep": {
         "action": "Keep it for me",

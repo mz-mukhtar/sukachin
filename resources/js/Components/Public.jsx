@@ -22,18 +22,28 @@ const places = [['/', 'public.find', 'search'], ['/about', 'buy.about', 'info'],
 const menuLink = 'flex min-h-13 items-center gap-3 rounded-control px-3 text-lg font-medium hover:bg-soft aria-[current=page]:bg-tint aria-[current=page]:font-semibold';
 
 /**
+ * Buyers never sign in, so the public pages offer them no way to. Someone who is signed in gets one way back to
+ * their work. Shops sign in from the foot of the page, from /login, or by opening the installed app.
+ */
+function useMine() {
+    const { account, accountRoutes, workplace } = usePage().props;
+    if (!account || !accountRoutes) return null;
+    if (workplace) return workplace;
+
+    return { label: 'authui.account', url: account.verified === false ? accountRoutes.verification : accountRoutes.account };
+}
+
+/**
  * The top of every page buyers see: a bar that stays in reach, then whatever the page puts under it.
  * `list` shows the languages as a list, where a page is about something else.
  */
 export function SiteHeader({ list = false, children, skip = '#main' }) {
     const { t, locale, changeLocale } = useTranslation();
     const page = usePage();
-    const { account, accountRoutes } = page.props;
     const path = page.url.split('?')[0];
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
-    const mine = account && accountRoutes ? (account.verified === false ? accountRoutes.verification : accountRoutes.account) : accountRoutes?.login ?? '/login';
+    const mine = useMine();
     const current = href => (path === href ? 'page' : undefined);
-    const you = t(account ? 'authui.account' : 'authui.login');
 
     return <>
         <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md print:hidden">
@@ -45,8 +55,7 @@ export function SiteHeader({ list = false, children, skip = '#main' }) {
                 </nav>
                 <div className="hidden lg:block">{list ? <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className="min-h-10 max-w-32 rounded-control bg-white px-2 text-[0.9375rem] font-medium text-ink shadow-card">
                     <option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select> : <Language />}</div>
-                <Link href={mine} className="hidden min-h-11 items-center gap-2 rounded-control px-3 font-semibold whitespace-nowrap hover:bg-soft lg:flex"><Icon name="person" />{you}</Link>
-                <span className="hidden shrink-0 whitespace-nowrap xl:block"><Link href="/apply" className={quietClass}><Icon name="store" size={19} />{t('public.open_shop')}</Link></span>
+                {mine && <span className="hidden shrink-0 whitespace-nowrap lg:block"><Link data-mine href={mine.url} className={quietClass}><Icon name="store" size={19} />{t(mine.label)}</Link></span>}
                 <PublicMenu />
             </div>
         </header>
@@ -58,28 +67,27 @@ export function SiteHeader({ list = false, children, skip = '#main' }) {
 export function PublicMenu() {
     const { t } = useTranslation();
     const page = usePage();
-    const { account, accountRoutes } = page.props;
     const path = page.url.split('?')[0];
-    const mine = account && accountRoutes ? (account.verified === false ? accountRoutes.verification : accountRoutes.account) : accountRoutes?.login ?? '/login';
+    const mine = useMine();
     const current = href => (path === href ? 'page' : undefined);
 
     return <MobileMenu id="site-menu">
         <nav aria-label={t('adminui.navigation')} className="grid gap-0.5">
             {places.map(([href, label, icon]) => <Link key={href} href={href} aria-current={current(href)} className={menuLink}><Icon name={icon} />{t(label)}</Link>)}
             <Link href="/privacy" aria-current={current('/privacy')} className={menuLink}><Icon name="shield" />{t('public.privacy_title')}</Link>
-            <Link href={mine} aria-current={current(mine)} className={menuLink}><Icon name="person" />{t(account ? 'authui.account' : 'authui.login')}</Link>
+            {mine && <Link data-mine href={mine.url} aria-current={current(mine.url)} className={menuLink}><Icon name="store" />{t(mine.label)}</Link>}
         </nav>
         <div className="mt-3 border-t border-line pt-3"><p className="mb-2 px-3 text-sm font-semibold text-muted">{t('home.language')}</p><Language full /></div>
-        <Link href="/contact" className={sellClass + ' mt-3 w-full'}>{t('public.try_free')}</Link>
     </MobileMenu>;
 }
 
 /** The foot of every public page. `sell` puts the word to shop owners on top of it. */
 export function SiteFooter({ sell = false }) {
     const { t } = useTranslation();
+    const mine = useMine();
     const columns = [
         ['public.for_buyers', [['/', 'public.find'], ['/#how', 'buy.how']]],
-        ['public.for_shops', [['/contact', 'buy.contact'], ['/apply', 'public.open_shop'], ['/login', 'authui.login']]],
+        ['public.for_shops', [['/contact', 'buy.contact'], mine ? [mine.url, mine.label] : ['/login', 'public.shop_login']]],
         ['public.company', [['/about', 'buy.about'], ['/privacy', 'public.privacy_title']]],
     ];
 

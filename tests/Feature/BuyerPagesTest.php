@@ -44,4 +44,13 @@ class BuyerPagesTest extends TestCase
         $this->get('/contact')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Contact')->where('help', '+251911000000')->missing('plans'));
         $this->get('/prices')->assertStatus(301)->assertRedirect('/contact');
     }
+
+    public function test_public_pages_know_where_a_signed_in_person_works_and_nothing_for_a_buyer(): void
+    {
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('account', null)->where('workplace', null));
+
+        $owner = User::factory()->owner()->create();
+        $this->withSession(['auth_version' => $owner->session_version])->actingAs($owner)->get('/')
+            ->assertInertia(fn (Assert $page) => $page->where('workplace.label', 'public.my_shop')->where('workplace.url', route('shop.home')));
+    }
 }

@@ -1411,7 +1411,6 @@
         "privacy_ask": "Gaaffii qabdaa? Bilbili",
         "line_messages": "Ergaa bilbilaa: kan dhumaa jiru, meeshaa kaa’ame fi guyyaa gabaabinaan",
         "find": "Meeshaa barbaadi",
-        "open_shop": "Suuqii kee bani",
         "for_buyers": "Bitattootaaf",
         "for_shops": "Suuqiiwwaniif",
         "company": "Waa’ee keenya",
@@ -1420,7 +1419,9 @@
         "talk": "Nu haasofsiisaa",
         "talk_text": "Waa’ee suuqii keessanii nutti himaa. Gaaffii keessan ni deebisna; kan hafes isinitti himna.",
         "call_me_back": "Lakkoofsa keessan nuuf dhiisaa, isinii bilbilla",
-        "you_get": "Maal argattu"
+        "you_get": "Maal argattu",
+        "my_shop": "Dukkaana koo",
+        "shop_login": "Seensa dukkaanotaa"
     },
     "keep": {
         "action": "Naaf kaa’i",

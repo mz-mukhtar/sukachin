@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\CustomerReturns;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
@@ -56,6 +57,8 @@ class HandleInertiaRequests extends Middleware
         if ($request->routeIs('home')) {
             return [
                 'account' => $request->user() ? ['verified' => $request->user()->hasVerifiedEmail()] : null,
+                // For the one button this page shows someone signed in.
+                'workplace' => $request->user() ? $this->workplace($request->user()) : null,
                 'accountRoutes' => ['login' => route('login'), 'account' => route('account.show'), 'verification' => route('verification.notice')],
             ];
         }
@@ -160,5 +163,18 @@ class HandleInertiaRequests extends Middleware
                 'sendCode' => route('verification.send'), 'verifyCode' => route('verification.verify'),
             ],
         ];
+    }
+
+    /** @return array{label: string, url: string}|null */
+    private function workplace(User $user): ?array
+    {
+        if (! $user->hasVerifiedEmail()) {
+            return null;
+        }
+        if (app(Capabilities::class)->platform($user)) {
+            return ['label' => 'adminui.platform', 'url' => route('platform.overview')];
+        }
+
+        return $user->tenant?->status === 'active' ? ['label' => 'public.my_shop', 'url' => route('shop.home')] : null;
     }
 }
