@@ -32,6 +32,8 @@ function ChangePassword() {
     const { t } = useTranslation();
     const empty = { current_password: '', password: '', password_confirmation: '' };
     const form = useForm(empty);
+    // The boxes are only on the page while this is open, so nothing fills them in unasked.
+    const [open, setOpen] = useState(false);
     form.dontRemember('current_password', 'password', 'password_confirmation');
     async function submit(event) {
         event.preventDefault();
@@ -43,15 +45,15 @@ function ChangePassword() {
     }
     const box = (name, label, autoComplete) => <PasswordField name={name} label={label} required maxLength={128} autoComplete={autoComplete} value={form.data[name]} error={form.errors[name]} onChange={value => form.setData(name, value)} />;
 
-    return <More title={<span className="flex items-center gap-2.5"><Icon name="shield" size={20} className="text-muted" />{t('authui.change_password')}</span>} summary={{ 'data-change-password': true }}>
-        <form onSubmit={submit} className="space-y-4">
+    return <More title={<span className="flex items-center gap-2.5"><Icon name="shield" size={20} className="text-muted" />{t('authui.change_password')}</span>} summary={{ 'data-change-password': true }} onToggle={event => setOpen(event.currentTarget.open)}>
+        {open && <form onSubmit={submit} className="space-y-4">
             {box('current_password', 'authui.current_password', 'current-password')}
             {form.errors.current_password && <p role="alert" className="text-sm font-medium text-berbere">{t(form.errors.current_password)}</p>}
             {box('password', 'authui.new_password', 'new-password')}
             <p className="text-sm text-muted">{t('authui.password_rules')}</p>
             {box('password_confirmation', 'authui.confirm_password', 'new-password')}
             <Submit processing={form.processing} label="adminui.save" />
-        </form>
+        </form>}
         <div className="mt-4 border-t border-line pt-4"><button type="button" data-password-link className={quietClass + ' w-full'} onClick={() => router.post('/account/password-link', {}, { preserveScroll: true })}>{t('authui.forgot_current')}</button>
             <p className="mt-2 text-[0.9375rem] text-muted">{t('authui.link_by_email')}</p></div>
     </More>;
