@@ -1,9 +1,63 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
 import PasswordField from '../../Components/PasswordField';
 import { bigClass, buttonClass, Card, Cloth, dangerClass, Icon, More, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 import { current } from '../../phoneMessages';
+
+/** The name and role, with the name changed in place. */
+function Who({ role, children }) {
+    const { account } = usePage().props;
+    const { t } = useTranslation();
+    const form = useForm({ name: account.name });
+    const [open, setOpen] = useState(false);
+    function submit(event) {
+        event.preventDefault();
+        form.post('/account/name', { preserveScroll: true, onSuccess: () => setOpen(false) });
+    }
+
+    return <Card>
+        <div className="flex items-center gap-4"><span aria-hidden="true" className="block size-16 shrink-0 overflow-hidden rounded-full"><Cloth name={account.name} /></span><div className="min-w-0 flex-1"><p className="text-xl leading-snug font-bold wrap-anywhere">{account.name}</p><p className="text-muted wrap-anywhere">{role}</p></div>
+            {!open && <button type="button" data-edit-name className={quietClass + ' shrink-0'} onClick={() => { form.setData('name', account.name); setOpen(true); }}><Icon name="edit" size={18} /><span className="max-sm:sr-only">{t('authui.edit_name')}</span></button>}</div>
+        {open && <form onSubmit={submit} className="mt-4 space-y-3">
+            <Field name="name" label="authui.your_name" required autoFocus maxLength={150} autoComplete="name" value={form.data.name} onChange={event => form.setData('name', event.target.value)} error={form.errors.name} />
+            <div className="flex gap-2.5"><button className={buttonClass + ' flex-1'} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'adminui.save')}</button><button type="button" className={quietClass} onClick={() => { form.clearErrors(); setOpen(false); }}>{t('authui.cancel')}</button></div>
+        </form>}
+        {children}
+    </Card>;
+}
+
+function ChangePassword() {
+    const { t } = useTranslation();
+    const empty = { current_password: '', password: '', password_confirmation: '' };
+    const form = useForm(empty);
+    // The boxes are only on the page while this is open, so nothing fills them in unasked.
+    const [open, setOpen] = useState(false);
+    form.dontRemember('current_password', 'password', 'password_confirmation');
+    async function submit(event) {
+        event.preventDefault();
+        if (form.processing) return;
+        // This phone keeps its messages; it names itself so only the others are turned off.
+        const subscription = await current().catch(() => null);
+        form.transform(data => (subscription ? { ...data, endpoint: subscription.endpoint } : data));
+        form.post('/account/password', { preserveScroll: true, onSuccess: () => form.setData(empty) });
+    }
+    const box = (name, label, autoComplete) => <PasswordField name={name} label={label} required maxLength={128} autoComplete={autoComplete} value={form.data[name]} error={form.errors[name]} onChange={value => form.setData(name, value)} />;
+
+    return <More title={<span className="flex items-center gap-2.5"><Icon name="shield" size={20} className="text-muted" />{t('authui.change_password')}</span>} summary={{ 'data-change-password': true }} onToggle={event => setOpen(event.currentTarget.open)}>
+        {open && <form onSubmit={submit} className="space-y-4">
+            {box('current_password', 'authui.current_password', 'current-password')}
+            {form.errors.current_password && <p role="alert" className="text-sm font-medium text-berbere">{t(form.errors.current_password)}</p>}
+            {box('password', 'authui.new_password', 'new-password')}
+            <p className="text-sm text-muted">{t('authui.password_rules')}</p>
+            {box('password_confirmation', 'authui.confirm_password', 'new-password')}
+            <Submit processing={form.processing} label="adminui.save" />
+        </form>}
+        <div className="mt-4 border-t border-line pt-4"><button type="button" data-password-link className={quietClass + ' w-full'} onClick={() => router.post('/account/password-link', {}, { preserveScroll: true })}>{t('authui.forgot_current')}</button>
+            <p className="mt-2 text-[0.9375rem] text-muted">{t('authui.link_by_email')}</p></div>
+    </More>;
+}
 
 function ChangePhone() {
     const { t } = useTranslation();
@@ -36,17 +90,15 @@ export default function Account({ accessStatus, shopUrl, shopName, role, signInP
 
     return <AccountLayout title="authui.account">
         <div className="space-y-4">
-            <Card>
-                <div className="flex items-center gap-4"><span aria-hidden="true" className="block size-16 shrink-0 overflow-hidden rounded-full"><Cloth name={account.name} /></span><div className="min-w-0"><p className="text-xl leading-snug font-bold wrap-anywhere">{account.name}</p><p className="text-muted wrap-anywhere">{t(platform ? 'work.platform_role' : 'adminui.role_' + role)}{shopName && `, ${shopName}`}</p></div></div>
+            <Who role={t(platform ? 'work.platform_role' : 'adminui.role_' + role) + (shopName ? `, ${shopName}` : '')}>
                 <dl className="mt-4 divide-y divide-line border-t border-line">
                     {[['phone', signInPhone ?? t('authui.no_phone_yet'), 'authui.phone_you_use'], ['message', account.email, 'authui.email_confirmed']].map(([icon, value, label]) => <div key={icon} className="flex items-center gap-3.5 py-3"><Icon name={icon} className="text-muted" /><div className="flex min-w-0 flex-col-reverse"><dt className="text-sm text-muted">{t(label)}</dt><dd className="font-semibold wrap-anywhere">{value}</dd></div></div>)}
                 </dl>
-            </Card>
+            </Who>
             {!platform && notices[accessStatus] && <Notice as="p">{t(notices[accessStatus])}</Notice>}
             {shopUrl && <Link href={shopUrl} className={buttonClass + bigClass}><Icon name="store" />{t('owner.open')}</Link>}
             <ChangePhone />
-            <Card className="space-y-2"><button type="button" data-password-link className={quietClass + ' w-full'} onClick={() => router.post('/account/password-link', {}, { preserveScroll: true })}>{t('authui.change_password')}</button>
-                <p className="text-[0.9375rem] text-muted">{t('authui.link_by_email')}</p></Card>
+            <ChangePassword />
             <Card className="space-y-3"><h2 className="text-lg font-bold">{t('authui.lost_phone')}</h2>
                 <button type="button" data-sign-out-others className={dangerClass + ' w-full'} onClick={async () => {
                     // This phone keeps its messages; it names itself so only the others are turned off.

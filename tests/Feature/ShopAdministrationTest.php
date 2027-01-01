@@ -42,6 +42,11 @@ class ShopAdministrationTest extends TestCase
         return ['name' => 'Approved shop', 'slug' => 'approved-shop', 'owner_name' => 'New Owner', 'owner_email' => 'owner@example.test', 'plan_id' => $plan->id, 'ends_at' => null, 'operation_key' => (string) Str::uuid(), 'current_password' => 'password'];
     }
 
+    private function limitPeople(Tenant $shop, int $most): void
+    {
+        $shop->forceFill(['plan_snapshot_json' => [...$shop->fresh()->plan_snapshot_json, 'max_users' => $most]])->save();
+    }
+
     private function token(): string
     {
         parse_str(parse_url(Mail::sent(AccountRecoveryMail::class)->last()->resetUrl, PHP_URL_FRAGMENT), $fragment);
@@ -63,7 +68,7 @@ class ShopAdministrationTest extends TestCase
         $this->assertFalse($owner->is_platform_admin);
         $this->assertSame('owner', $owner->role);
         $this->assertSame($shop->id, $owner->tenant_id);
-        $this->assertSame(3, $shop->plan_snapshot_json['max_users']);
+        $this->assertSame(15, $shop->plan_snapshot_json['max_users']);
         $this->assertNotSame($this->token(), DB::table('account_links')->where('purpose', 'invite')->value('token_hash'));
         $this->signIn($actor)->post('/platform/shops', $data)->assertRedirect();
         $this->assertSame($before + 1, Tenant::query()->count());
@@ -80,6 +85,8 @@ class ShopAdministrationTest extends TestCase
         Mail::fake();
         $data = $this->payload();
         $shop = app(ShopAdministration::class)->provision($platform, $data);
+        // A small limit, so that reaching it takes three people and not fifteen.
+        $this->limitPeople($shop, 3);
         $owner = User::query()->where('email', $data['owner_email'])->sole();
         $this->assertTrue(app(AccountLinks::class)->consumeInvitation($owner->email, $this->token(), 'Owner-Password-123'));
         $this->assertTrue($owner->fresh()->is_active);
@@ -208,7 +215,8 @@ class ShopAdministrationTest extends TestCase
         $this->signIn($platform)->post('/platform/shops/'.$shop->id.'/plan', ['plan_id' => $plan->id, 'current_password' => 'password'])->assertRedirect();
         $this->assertSame(4, User::query()->where('tenant_id', $shop->id)->where('is_active', true)->count());
         $plan->update(['max_users' => 100]);
-        $this->assertSame(3, $shop->fresh()->plan_snapshot_json['max_users']);
+        $this->assertSame(15, $shop->fresh()->plan_snapshot_json['max_users']);
+        $this->limitPeople($shop, 3);
         $this->signIn($owner)->postJson('/shop/staff', ['name' => 'Denied', 'email' => 'over@example.test', 'role' => 'cashier', 'current_password' => 'password'])->assertConflict();
         $this->assertDatabaseMissing('users', ['email' => 'over@example.test']);
     }

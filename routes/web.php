@@ -30,6 +30,7 @@ use App\Http\Controllers\Shop\SalesController;
 use App\Http\Controllers\Shop\ShopRecordsController;
 use App\Http\Controllers\Shop\StaffController;
 use App\Http\Controllers\Shop\StockCountController;
+use App\Http\Controllers\ShopPictureController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOfflineSelling;
 use App\Http\Middleware\ShowPlanEnded;
@@ -43,16 +44,19 @@ Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'
 Route::get('/media/products/{id}/share.jpg', [ProductMediaController::class, 'publicShareImage'])->whereNumber('id')->name('public.product-share-image');
 
 Route::get('/media/products/{id}/card.jpg', [ProductMediaController::class, 'publicCard'])->whereNumber('id')->name('public.product-card');
+Route::get('/media/shops/{id}/picture.jpg', [ShopPictureController::class, 'publicImage'])->whereNumber('id')->name('public.shop-picture');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::controller(PublicPageController::class)->group(function (): void {
     Route::get('/about', 'about')->name('public.about');
-    Route::get('/prices', 'prices')->name('public.prices');
+    Route::get('/contact', 'contact')->name('public.contact');
     Route::get('/privacy', 'privacy')->name('public.privacy');
     Route::get('/apply', 'apply')->name('public.apply');
     Route::post('/apply', 'request')->middleware('throttle:shop.apply')->name('public.apply.store');
 });
+// Old links and shared messages still point here.
+Route::permanentRedirect('/prices', '/contact');
 Route::controller(KeepController::class)->group(function (): void {
     Route::get('/shops/{shop}/products/{item}/keep', 'create')->whereNumber(['shop', 'item'])->name('public.keep');
     Route::post('/shops/{shop}/products/{item}/keep', 'store')->whereNumber(['shop', 'item'])->middleware('throttle:keep')->name('public.keep.store');
@@ -80,6 +84,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/account/verification-code', [AccountController::class, 'send'])->middleware('throttle:otp.send')->name('verification.send');
     Route::post('/account/verify-email', [AccountController::class, 'verify'])->middleware('throttle:otp.verify')->name('verification.verify');
     Route::get('/account', [AccountController::class, 'show'])->middleware('verified')->name('account.show');
+    Route::post('/account/name', [AccountController::class, 'name'])->middleware(['verified', 'throttle:account.reset'])->name('account.name');
+    Route::post('/account/password', [AccountController::class, 'password'])->middleware(['verified', 'throttle:account.reset'])->name('account.password');
     Route::post('/account/phone', [AccountController::class, 'phone'])->middleware(['verified', 'throttle:account.reset'])->name('account.phone');
     Route::post('/account/password-link', [AccountController::class, 'passwordLink'])->middleware(['verified', 'throttle:account.recovery'])->name('account.password-link');
     Route::post('/account/sign-out-others', [AccountController::class, 'signOutOthers'])->middleware(['verified', 'throttle:account.reset'])->name('account.sign-out-others');
@@ -92,7 +98,6 @@ Route::middleware('guest')->group(function (): void {
 });
 Route::middleware(['auth', 'verified', 'platform', 'can:platform.tenants.manage'])->prefix('platform')->name('platform.')->group(function (): void {
     Route::get('/', [ShopController::class, 'overview'])->name('overview');
-    Route::get('/plans', [ShopController::class, 'tiers'])->name('plans');
     Route::get('/activity', [ShopController::class, 'activity'])->name('activity');
     Route::controller(MessageController::class)->group(function (): void {
         Route::get('/write', 'create')->name('write');
@@ -119,6 +124,11 @@ Route::prefix('platform/shops')->name('platform.shops.')->middleware(['auth', 'v
 });
 Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('home');
+    Route::controller(ShopPictureController::class)->group(function (): void {
+        Route::get('/page/picture', 'show')->name('page.picture');
+        Route::post('/page/picture', 'store')->middleware('throttle:administration.write')->name('page.picture.store');
+        Route::delete('/page/picture', 'destroy')->middleware('throttle:administration.write')->name('page.picture.delete');
+    });
     Route::get('/settings/returns', [ReturnsController::class, 'settings'])->name('returns.settings');
     Route::post('/settings/returns', [ReturnsController::class, 'save']);
     Route::get('/returns', [ReturnsController::class, 'index'])->name('returns.index');

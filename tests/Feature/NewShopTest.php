@@ -42,7 +42,7 @@ class NewShopTest extends TestCase
     /** @param array<string, string> $more */
     private function ask(array $more = []): void
     {
-        $this->post('/apply', $more + ['name' => 'Selam', 'phone' => '0911000001', 'shop_name' => 'Selam Market', 'place' => 'Bole', 'plan' => 'basic', 'email' => ''])
+        $this->post('/apply', $more + ['name' => 'Selam', 'phone' => '0911000001', 'shop_name' => 'Selam Market', 'place' => 'Bole', 'email' => ''])
             ->assertSessionHasNoErrors()->assertRedirect('/apply');
     }
 
@@ -50,7 +50,7 @@ class NewShopTest extends TestCase
     {
         $this->signIn($this->admin);
         $id = DB::table('shop_requests')->latest('id')->value('id');
-        $this->post('/platform/requests/'.$id.'/open', ['operation_key' => (string) Str::uuid(), 'plan' => 'basic', 'owner_email' => $email, 'current_password' => 'password'])->assertSessionHasNoErrors();
+        $this->post('/platform/requests/'.$id.'/open', ['operation_key' => (string) Str::uuid(), 'owner_email' => $email, 'current_password' => 'password'])->assertSessionHasNoErrors();
 
         return Tenant::query()->findOrFail(DB::table('shop_requests')->where('id', $id)->value('tenant_id'));
     }
@@ -60,7 +60,7 @@ class NewShopTest extends TestCase
     {
         $this->signIn($this->admin);
 
-        return $this->post('/platform/shops/'.$shop->id.'/payments', $more + ['operation_key' => (string) Str::uuid(), 'plan_id' => SubscriptionPlan::where('slug', 'basic')->value('id'),
+        return $this->post('/platform/shops/'.$shop->id.'/payments', $more + ['operation_key' => (string) Str::uuid(), 'plan_id' => SubscriptionPlan::current()->id,
             'months' => 1, 'amount' => '300', 'method' => 'telebirr', 'current_password' => 'password']);
     }
 
@@ -77,11 +77,11 @@ class NewShopTest extends TestCase
     {
         $this->post('/apply', ['website' => 'http://spam.test', 'name' => 'x'])->assertRedirect('/apply');
         $this->assertDatabaseCount('shop_requests', 0);
-        $this->post('/apply', ['name' => 'A', 'phone' => '12', 'shop_name' => 'B', 'place' => 'C', 'plan' => 'basic'])->assertSessionHasErrors('phone');
+        $this->post('/apply', ['name' => 'A', 'phone' => '12', 'shop_name' => 'B', 'place' => 'C'])->assertSessionHasErrors('phone');
         foreach (range(1, 3) as $time) {
             $this->ask();
         }
-        $this->post('/apply', ['name' => 'Selam', 'phone' => '+251911000001', 'shop_name' => 'Again', 'place' => 'Bole', 'plan' => 'basic'])->assertSessionHasErrors(['phone' => 'apply.asked_already']);
+        $this->post('/apply', ['name' => 'Selam', 'phone' => '+251911000001', 'shop_name' => 'Again', 'place' => 'Bole'])->assertSessionHasErrors(['phone' => 'apply.asked_already']);
         $this->assertDatabaseCount('shop_requests', 3);
     }
 
@@ -131,7 +131,7 @@ class NewShopTest extends TestCase
         $id = DB::table('shop_requests')->latest('id')->value('id');
 
         $this->get('/platform/requests/'.$id)->assertInertia(fn (Assert $page) => $page->where('freeUsed', true)->where('askedBefore', 1));
-        $this->post('/platform/requests/'.$id.'/open', ['operation_key' => (string) Str::uuid(), 'plan' => 'basic', 'owner_email' => 'second@example.test', 'current_password' => 'password'])->assertSessionHasErrors('phone');
+        $this->post('/platform/requests/'.$id.'/open', ['operation_key' => (string) Str::uuid(), 'owner_email' => 'second@example.test', 'current_password' => 'password'])->assertSessionHasErrors('phone');
         $this->assertDatabaseCount('tenants', 1);
         $this->assertDatabaseMissing('users', ['email' => 'second@example.test']);
     }
@@ -255,25 +255,26 @@ class NewShopTest extends TestCase
         $step(true);
     }
 
-    public function test_new_shops_get_what_their_plan_says(): void
+    public function test_every_new_shop_gets_the_whole_system(): void
     {
         $this->ask();
         $shop = $this->openRequest();
-        $may = fn (string $feature): bool => (bool) $shop->fresh()->plan_snapshot_json['features'][$feature];
 
-        $this->assertSame([3, 500], [$shop->plan_snapshot_json['max_users'], $shop->plan_snapshot_json['max_products']]);
-        $this->assertSame([false, false, false, false, true, true], array_map($may, ['long_reports', 'report_files', 'customer_list', 'bulk_import', 'expenses', 'role_permissions']));
-
-        $this->pay($shop, ['plan_id' => SubscriptionPlan::where('slug', 'premium')->value('id'), 'amount' => '600'])->assertSessionHasNoErrors();
-        $this->assertSame([15, 5000, true], [$shop->fresh()->plan_snapshot_json['max_users'], $shop->fresh()->plan_snapshot_json['max_products'], $may('customer_list')]);
+        $this->assertSame([15, 5000], [$shop->plan_snapshot_json['max_users'], $shop->plan_snapshot_json['max_products']]);
+        foreach (PlanEligibility::EXTRAS as $feature) {
+            $this->assertTrue($shop->plan_snapshot_json['features'][$feature], $feature);
+        }
+        $this->assertDatabaseHas('shop_requests', ['tenant_id' => $shop->id, 'plan' => SubscriptionPlan::SLUG]);
     }
 
-    public function test_basic_keeps_premium_pages_closed_for_a_new_shop(): void
+    public function test_a_shop_still_on_a_smaller_plan_keeps_those_pages_closed(): void
     {
-        $basic = SubscriptionPlan::where('slug', 'basic')->sole();
-        $new = Tenant::factory()->create(['plan_id' => $basic->id]);
-        $new->forceFill(['plan_snapshot_json' => app(PlanEligibility::class)->snapshot($basic)])->save();
-        $owner = User::factory()->owner()->create(['tenant_id' => $new->id]);
+        $plan = SubscriptionPlan::current();
+        $snapshot = app(PlanEligibility::class)->snapshot($plan);
+        $snapshot['features'] = [...$snapshot['features'], ...array_fill_keys(PlanEligibility::EXTRAS, false)];
+        $small = Tenant::factory()->create(['plan_id' => $plan->id]);
+        $small->forceFill(['plan_snapshot_json' => $snapshot])->save();
+        $owner = User::factory()->owner()->create(['tenant_id' => $small->id]);
         $this->signIn($owner);
         $today = now('Africa/Addis_Ababa')->toDateString();
 

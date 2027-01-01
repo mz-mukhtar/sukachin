@@ -157,3 +157,20 @@ body[data-busy] .stays-tabs { display: none; }
         .torn { padding-bottom: 1.75rem !important; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 14px 7px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6.5px) no-repeat; }
     }
 }
+
+/* A till slip. Thermal paper prints black only, in letters of one width. */
+@layer components {
+    .slip { width: 80mm; max-width: 100%; margin-inline: auto; padding: 5mm 5mm; background: white; color: black; font-family: ui-monospace, 'DejaVu Sans Mono', 'Liberation Mono', Menlo, Consolas, 'Noto Sans Ethiopic', monospace; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .slip hr { border: 0; border-top: 1px dashed black; margin-block: 2.5mm; }
+    .slip hr.double { border-top: 3px double black; }
+    .slip-row { display: flex; justify-content: space-between; gap: 1.5ch; }
+    .slip-row > :last-child { text-align: right; white-space: nowrap; }
+}
+
+/* Printing a screen with a slip on it prints the slip alone: no menus, no empty pages after it. */
+@media print {
+    html:has(#cash-receipt), body:has(#cash-receipt) { min-height: 0; margin: 0; padding: 0; background: white; }
+    body:has(#cash-receipt) *:not(:has(#cash-receipt), #cash-receipt, #cash-receipt *) { display: none !important; }
+    body:has(#cash-receipt) *:has(#cash-receipt) { display: block !important; width: auto !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; filter: none !important; }
+    body #cash-receipt { margin-inline: auto !important; }
+}

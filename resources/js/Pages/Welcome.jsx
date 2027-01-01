@@ -45,7 +45,8 @@ function Shops({ shops }) {
         <h2 className="text-2xl font-bold lg:text-3xl">{t('work.shops')}</h2>
         <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:mt-6 lg:grid-cols-3">{shops.map(shop => <li key={shop.id} className="relative flex flex-col overflow-hidden rounded-panel bg-white shadow-card">
             <div className="on-dark flex items-center gap-3.5 deep px-5 py-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-tile bg-white/10 text-sun"><Icon name="store" size={26} /></span>
+                {shop.picture ? <img src={shop.picture} alt="" loading="lazy" className={'size-12 shrink-0 rounded-tile bg-white ' + (shop.picture_wide ? 'object-cover' : 'object-contain')} />
+                    : <span className="grid size-12 shrink-0 place-items-center rounded-tile bg-white/10 text-sun"><Icon name="store" size={26} /></span>}
                 <span className="min-w-0"><Link className="block text-lg leading-snug font-bold wrap-anywhere after:absolute after:inset-0 after:rounded-panel" href={'/shops/' + shop.id}>{shop.name}</Link>{shop.category && <span className="block text-sm text-white/80">{shopTypeLabel(t, shop.category)}</span>}</span>
             </div>
             <div className="flex flex-1 flex-col px-5 py-3">

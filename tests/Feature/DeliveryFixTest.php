@@ -198,6 +198,23 @@ class DeliveryFixTest extends TestCase
         $this->assertSame(10000, $this->stockNow());
     }
 
+    public function test_restocking_shows_what_was_paid_before_as_corrected(): void
+    {
+        $receipt = $this->delivered();
+        $history = fn (array $prices) => $this->get('/shop/products/'.$this->product->id.'/stock')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('sells', '100.00')->where('history', fn ($rows) => collect($rows)->pluck('price')->all() === $prices));
+
+        $history(['60.00']);
+        $this->travel(1)->day();
+        $this->post('/shop/products/'.$this->product->id.'/stock', ['operation_key' => (string) Str::uuid(), 'quantity' => '1', 'unit_cost' => '65', 'supplier_name' => 'Abebe Trading'])->assertSessionHasNoErrors();
+        $history(['65.00', '60.00']);
+        $this->getJson('/shop/receipts/lookup/products')->assertJsonPath('items.0.history.0.price', '65.00')->assertJsonPath('items.0.history.0.supplier', 'Abebe Trading')->assertJsonPath('items.0.sells', '100.00');
+
+        // A delivery entered by mistake says nothing about prices any more.
+        $this->post('/shop/receipts/'.$receipt.'/fix', $this->input($receipt, 'replace', [['10', '62']]))->assertSessionHasNoErrors();
+        $history(['65.00', '62.00']);
+    }
+
     public function test_numbers_that_make_no_sense_change_nothing(): void
     {
         $receipt = $this->delivered();

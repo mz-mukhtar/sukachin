@@ -109,7 +109,7 @@ mv new/ethionext-shop ethionext-shop
 
 With a separate web folder, copy the new `public/` files there again (keep your `index.php`).
 
-**What an upgrade changes in the price plans:** Basic becomes 300 ETB a month with up to 500 products (was 250 and 100), Premium (600 ETB) is added, and Standard and Business are no longer offered. Each shop keeps the plan it has until you change it.
+**What an upgrade changes in the plans:** there is now one plan with everything (15 people, 5,000 products). Shops that were on Basic or Premium move to it and keep their end dates. Shops on an older plan keep it until you record a payment or save a new end date.
 
 ## 6. Phone message keys (once)
 

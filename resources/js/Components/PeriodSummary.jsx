@@ -33,7 +33,7 @@ export default function PeriodSummary({ summary, long, canSpend }) {
         : summary.kind === 'quarter' ? `${monthOf(summary.from)} – ${monthOf(summary.to)}` : `${day(summary.from)} – ${day(summary.to)}`;
     const difference = summary.difference_minor;
     const label = bar => bar.hours ?? (summary.kind === 'week' ? t('adminui.' + weekday(bar.from)) : summary.kind === 'month' ? String(dayOfMonth(bar.from)) : monthOf(bar.from));
-    const sums = [['rep.profit', summary.profit_minor], ['rep.cost', summary.cost_minor], ['retail.expenses', summary.expenses_minor]].filter(([, value]) => value !== null);
+    const sums = [['rep.profit', summary.profit_minor], ['rep.cost', summary.cost_minor], ['retail.expenses', summary.expenses_minor], ...summary.taken.map(line => ['sum.part_' + line.key, line.minor])].filter(([, value]) => value !== null);
     const bestTop = Math.max(1, ...(summary.best ?? []).map(item => item.total_minor));
     const paid = Object.entries(summary.paid ?? {});
     const paidTotal = Math.max(1, paid.reduce((sum, [, value]) => sum + Math.max(0, value), 0));

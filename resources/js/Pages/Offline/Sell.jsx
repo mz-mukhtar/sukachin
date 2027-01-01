@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Scan from '../../Components/Scan';
 import SellPay from '../../Components/SellPay';
+import Slip, { SlipRow } from '../../Components/Slip';
 import SellTile, { price } from '../../Components/SellTile';
 import WaitingSales, { clock, day } from '../../Components/WaitingSales';
 import { Chip, Icon, inputClass, Notice, quietClass, sellClass } from '../../Components/ui';
@@ -19,13 +20,19 @@ function PhoneReceipt({ pack, sale }) {
     const text = [pack.shop.name, pack.shop.phone, `${day(sale.soldAt)} ${clock(sale.soldAt)} · ${sale.reference}`, ...sale.lines.map(line => `${line.name}, ${line.quantity}  ${money(line.total)}`), `${t('sell.total')}: ${money(sale.total)} ETB`, t('sell.not_tax')].filter(Boolean).join('\n');
 
     return <>
-        <article id="cash-receipt" className="torn space-y-1.5 bg-white p-5 text-ink wrap-anywhere">
-            <h2 className="text-center text-xl font-bold">{pack.shop.name}</h2>{pack.shop.address && <p className="text-center">{pack.shop.address}</p>}{pack.shop.phone && <p className="text-center">{pack.shop.phone}</p>}
-            <p className="border-y-2 border-dashed border-edge py-2">{day(sale.soldAt)} {clock(sale.soldAt)} · <strong data-reference>{sale.reference}</strong><br />{t('sell.sold_by', { name: pack.seller })}</p>
-            {sale.lines.map(line => <p key={line.name} className="flex justify-between gap-2"><span>{line.name}, {line.quantity} {unitName(t, line.unit)}</span><span>{money(line.total)}</span></p>)}
-            <p className="flex justify-between gap-2 border-t-2 border-dashed border-edge pt-2 num text-2xl"><span>{t('sell.total')}</span><span>{money(sale.total)} ETB</span></p>
-            <p className="text-center text-muted">{t('sell.not_tax')}</p>
-        </article>
+        <Slip>
+            <header className="text-center"><h2 className="text-base leading-snug font-bold">{pack.shop.name}</h2>{pack.shop.address && <p>{pack.shop.address}</p>}{pack.shop.phone && <p>{t('sell.tel')} {pack.shop.phone}</p>}</header>
+            <hr />
+            <SlipRow label={t('sell.receipt_no')} value={<strong data-reference>{sale.reference}</strong>} />
+            <SlipRow label={t('sell.date')} value={`${day(sale.soldAt)} ${clock(sale.soldAt)}`} />
+            <p>{t('sell.sold_by', { name: pack.seller })}</p>
+            <hr />
+            {sale.lines.map(line => <div key={line.name}><p>{line.name}</p><SlipRow className="pl-[2ch]" label={`${line.quantity} ${unitName(t, line.unit)}`} value={money(line.total)} /></div>)}
+            <hr />
+            <SlipRow label={t('sell.total')} value={`${money(sale.total)} ETB`} className="items-baseline text-[1.0625rem] font-bold" />
+            <hr className="double" />
+            <p className="text-center">{t('sell.not_tax')}</p>
+        </Slip>
         <div className="grid grid-cols-2 gap-2"><button type="button" className={quietClass} onClick={() => window.print()}>{t('sell.print')}</button>
             {navigator.share && <button type="button" className={quietClass} onClick={() => navigator.share({ text }).catch(() => {})}>{t('sell.share')}</button>}</div>
     </>;

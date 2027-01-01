@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\OtpPurpose;
 use App\Services\AccountPhone;
+use App\Services\ActivityLog;
 use App\Services\Auth\AccountLinks;
 use App\Services\OtpService;
 use App\Support\PlanEligibility;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -64,7 +66,39 @@ class AccountController extends Controller
         return redirect()->route('account.show')->with('status', 'authui.phone_saved');
     }
 
-    /** The password is changed through a link sent to the account's own email. */
+    /** The name others in the shop see. The owner can read every change of it under "Who did what". */
+    public function name(Request $request, ActivityLog $activity): RedirectResponse
+    {
+        $name = $request->validate(['name' => ['required', 'string', 'max:150']], ['name.*' => 'adminui.invalid_input'])['name'];
+        DB::transaction(function () use ($request, $activity, $name): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            $old = $user->name;
+            if ($old === $name) {
+                return;
+            }
+            $user->forceFill(['name' => $name])->save();
+            if ($user->tenant_id !== null) {
+                $activity->record($user, (int) $user->tenant_id, 'account.name_changed', ['old' => $old, 'new' => $name], 'account', $user->id);
+            }
+        });
+
+        return redirect()->route('account.show')->with('status', 'authui.name_saved');
+    }
+
+    /** With the present password. Someone who has forgotten it uses the link sent to their email. */
+    public function password(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['current_password' => ['required', 'string', 'current_password:web'], 'password' => ['required', 'string', 'max:128', 'confirmed', Password::min(12)->mixedCase()->numbers()->symbols()]],
+            ['current_password.*' => 'adminui.password_required', 'password.*' => 'authui.password_rules']);
+        // Saving a new password ends every sign-in, so this phone is signed in again straight away.
+        $this->keepThisPhone($request, ['password' => $data['password']]);
+        $request->session()->regenerate();
+        Inertia::clearHistory();
+
+        return redirect()->route('account.show')->with('status', 'authui.password_updated');
+    }
+
+    /** The password can also be changed through a link sent to the account's own email. */
     public function passwordLink(Request $request, AccountLinks $links): RedirectResponse
     {
         $links->sendReset(strtolower((string) $request->user()->email));
@@ -75,10 +109,18 @@ class AccountController extends Controller
     /** Ends every other sign-in, including "my own phone" elsewhere, and keeps this one. */
     public function signOutOthers(Request $request): RedirectResponse
     {
+        $this->keepThisPhone($request, ['session_version' => $request->user()->session_version + 1, 'remember_token' => Str::random(60)]);
+
+        return redirect()->route('account.show')->with('status', 'authui.others_signed_out');
+    }
+
+    /** @param array<string, mixed> $changes which, once saved, end every sign-in but this one */
+    private function keepThisPhone(Request $request, array $changes): void
+    {
         $guard = Auth::guard('web');
         $remembered = $request->cookies->has($guard->getRecallerName());
         $user = $request->user();
-        $user->forceFill(['session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
+        $user->forceFill($changes)->save();
         // The other phones stop getting messages too. This one is named by the page when it has them on.
         $here = $request->input('endpoint');
         DB::table('push_subscriptions')->where('user_id', $user->id)->when(is_string($here), fn ($query) => $query->where('endpoint_hash', '!=', hash('sha256', (string) $here)))->delete();
@@ -87,8 +129,6 @@ class AccountController extends Controller
             $guard->login($user, true);
         }
         $request->session()->put('auth_version', $user->session_version);
-
-        return redirect()->route('account.show')->with('status', 'authui.others_signed_out');
     }
 
     public function verification(Request $request): Response|RedirectResponse

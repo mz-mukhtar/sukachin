@@ -8,12 +8,14 @@ use App\Models\InventoryReceipt;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\DeliveryFix;
+use App\Services\InventoryQuery;
 use App\Services\InventoryService;
 use App\Support\Exact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -36,7 +38,7 @@ class ReceiptController extends Controller
         ]);
     }
 
-    public function lookup(Request $request, string $kind): JsonResponse
+    public function lookup(Request $request, string $kind, InventoryQuery $stock): JsonResponse
     {
         Gate::authorize('inventory.receive');
         Gate::authorize('costs.view');
@@ -49,9 +51,24 @@ class ReceiptController extends Controller
             if ($products) {
                 $search->orWhereLike('sku', $term)->orWhereLike('barcode', $term);
             }
-        })->orderBy('name')->orderBy('id')->simplePaginate(20, $products ? ['id', 'name', 'sku', 'unit'] : ['id', 'name']);
+        })->orderBy('name')->orderBy('id')->simplePaginate(20, $products ? ['id', 'name', 'sku', 'unit', 'selling_price_minor'] : ['id', 'name']);
+        $items = collect($results->items());
 
-        return response()->json(['items' => $results->items(), 'more' => $results->hasMorePages()]);
+        return response()->json(['items' => $products ? $this->priced($items, $stock) : $items, 'more' => $results->hasMorePages()]);
+    }
+
+    /**
+     * Products as the delivery form wants them: with what one cost last time and what one sells for.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return list<array<string, mixed>>
+     */
+    private function priced(Collection $products, InventoryQuery $stock): array
+    {
+        $last = $stock->lastPurchases($products->pluck('id')->all());
+
+        return $products->map(fn (Product $product): array => array_diff_key($product->toArray(), ['selling_price_minor' => true])
+            + ['sells' => $product->selling_price_minor === null ? null : Exact::format((int) $product->selling_price_minor, 2), 'history' => $last[$product->id] ?? []])->values()->all();
     }
 
     public function create(): Response
@@ -69,7 +86,7 @@ class ReceiptController extends Controller
         Gate::authorize('inventory.receive');
         Gate::authorize('costs.view');
         abort_if($receipt && $receipt->status !== 'draft', 409, 'inventory.conflict');
-        $products = $receipt ? Product::query()->whereIn('id', array_column($receipt->payload_json['lines'], 'product_id'))->get(['id', 'name', 'sku', 'unit', 'archived_at']) : [];
+        $products = $receipt ? $this->priced(Product::query()->whereIn('id', array_column($receipt->payload_json['lines'], 'product_id'))->get(['id', 'name', 'sku', 'unit', 'archived_at', 'selling_price_minor']), app(InventoryQuery::class)) : [];
 
         return Inertia::render('Shop/Inventory/ReceiptForm', [
             'products' => $products, 'supplier' => $receipt?->supplier?->only('id', 'name', 'archived_at'),

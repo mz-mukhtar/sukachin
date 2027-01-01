@@ -14,8 +14,8 @@ The last build reported as working on the host is commit `d394e58` (29 November 
 - **Money:** cash box open and close, money in and out, owner withdrawals, expenses, checking telebirr and bank payments with photos.
 - **Products and stock:** add a product with a photo, receive stock, correct stock, stock counts, supplier receipts, CSV import, QR stickers, sharing pictures and link previews.
 - **People:** invitations, sign in with email or phone, per-person rights, record of who did what.
-- **Buyers:** shop and product pages, "keep it for me" for two hours, price and about pages.
-- **Site admin:** shop requests, opening a shop with a free month, Basic and Premium plans, payments, messages to owners.
+- **Buyers:** shop and product pages, a shop picture and "Show the way" to the shop, "keep it for me" for two hours, contact and about pages.
+- **Site admin:** shop requests, opening a shop with a free month, payments, messages to owners.
 - **Messages and reports:** phone messages, evening summary, reports by day to year in the Ethiopian calendar, archive of old payment photos.
 - **Without internet:** saving a sale on the phone and sending it later. Built, but switched off (`OFFLINE_SELLING=false`).
 

@@ -20,9 +20,9 @@ A web app for small shops in Ethiopia, made for phones. A shop records what it s
 - Add products with a photo; receive, correct and count stock; print QR stickers; share a product.
 - Invite staff, set what each may do, and see who did what.
 - Buyer pages, "keep it for me" for two hours, and a form to ask for a shop.
-- Phone messages, an evening summary, and reports by day, week and month; quarter and year reports with Premium.
+- Phone messages, an evening summary, and reports by day, week and month; quarter and year reports.
 - Saving sales without internet (built, switched off by default).
-- Two plans, Basic and Premium, with a free first month.
+- One system for every shop, with a free first month. No price is shown; owners contact us.
 
 ## Run it on your computer
 

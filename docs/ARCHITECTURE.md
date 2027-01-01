@@ -77,6 +77,7 @@ All shops share one database. Every shop-owned row has a `tenant_id`.
 - Models using `BelongsToTenant` add `tenant_id` to every query, refuse to run without a selected shop, and refuse to save a row of another shop.
 - **Queries written with `DB::table(...)` get none of that.** They must filter by `tenant_id` themselves.
 - Product photos and payment photos are stored under `storage/app/private/tenants/{id}/` and served only through routes that check access. Buyers get photos of published products only.
+- A shop's logo or picture (`tenants.logo`) is kept the same way, and buyers get it only while the shop is shown to them. Its place on the map (`tenants.map_location`) is two numbers or a Google Maps link; the server never fetches the link.
 - Buyer pages read several shops through `PublicDirectoryQuery`. Only active shops with a valid plan that switched their page on appear, and only their published products. Exact stock numbers and costs are never sent to buyers.
 
 ## Languages
@@ -113,7 +114,7 @@ People sign in with an email or a phone number and a password. A phone number be
 
 Recorded in the [decision register](architecture/ARCHITECTURE_DECISIONS.md) and, for late December 2026, in the [archived review](archive/redesign/REVIEW_AND_DECISIONS.md):
 
-- Basic is 300 ETB a month, Premium 600 ETB, and the first month is free.
+- There is one system. No price is written on the site: an owner contacts us, and the site admin records what was paid. The first month is free.
 - Lost stock is valued at what the shop paid.
 - Receipts say "This is not a tax receipt".
 - Payment photos are archived after a year and not deleted until an accountant says it is allowed.

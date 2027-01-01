@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Models\Product;
-use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Support\Exact;
+use App\Support\MapLocation;
 use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
 use App\TenantStatus;
@@ -59,10 +59,8 @@ class PublicDirectoryQuery
             'product_count' => $shop->products_count,
             'products' => $shop->products->map($this->productData(...))->all(),
         ]);
-        $plans = SubscriptionPlan::offered()
-            ->map(fn (SubscriptionPlan $plan): array => ['id' => $plan->id, 'name' => $plan->name, 'tagline' => $plan->tagline, 'price' => $plan->price_monthly])->all();
 
-        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'plans' => $plans, 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
+        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
             'items' => $hasPlans && $inventory ? $this->items($catalog, $search, $category) : null];
     }
 
@@ -84,7 +82,13 @@ class PublicDirectoryQuery
             ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name])->toArray();
     }
 
-    private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address'];
+    private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address', 'logo'];
+
+    /** Whether buyers can see this shop at all. */
+    public function showsShop(int $id): bool
+    {
+        return $this->shops()->whereKey($id)->exists();
+    }
 
     private function pattern(string $text): string
     {
@@ -139,6 +143,8 @@ class PublicDirectoryQuery
             'category' => $shop->category,
             'phone' => $shop->hasConfirmedContact() ? $this->phone($shop->phone) : null,
             'address' => $shop->address,
+            'picture' => ShopPicture::owned($shop->logo, (int) $shop->id) ? route('public.shop-picture', ['id' => $shop->id, 'v' => ShopPicture::version($shop->logo)], false) : null,
+            'picture_wide' => str_ends_with((string) $shop->logo, '-w.jpg'),
         ];
     }
 
@@ -167,7 +173,7 @@ class PublicDirectoryQuery
 
     public function profile(int $shopId, ?int $productId = null, string $search = ''): ?array
     {
-        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'working_hours', 'publish_working_hours', 'open_times'])
+        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'map_location', 'working_hours', 'publish_working_hours', 'open_times'])
             ->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->first();
         if (! $shop) {
             return null;
@@ -176,8 +182,10 @@ class PublicDirectoryQuery
         // Hours written as text before stay on show until the owner saves opening and closing times.
         $hours = $shop->publish_working_hours && ! $shop->open_times ? array_filter(array_intersect_key($shop->working_hours ?? [], $days), fn ($value) => is_string($value) && $value !== '') : [];
         $details = ['shop' => [...$this->shopData($shop), 'hours' => $hours, 'open' => OpeningHours::state($shop->open_times), 'times' => $shop->open_times,
-            // The phone's own map app looks the address up; no key and nothing to pay.
-            'map' => $shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->name.', '.$shop->address) : null]];
+            // The phone's own map app does the work; no key and nothing to pay. Without the shop's own spot it can only search the words.
+            'map' => $shop->map_location ? MapLocation::directions($shop->map_location)
+                : ($shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->name.', '.$shop->address) : null),
+            'map_exact' => (bool) $shop->map_location]];
         if ($productId !== null) {
             $product = $this->visibleProduct($productId)->where('tenant_id', $shopId)->first();
 

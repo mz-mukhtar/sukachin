@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import AccountLayout from '../../Components/AccountLayout';
+import SettingsShell from '../../Components/SettingsShell';
 import { SWITCHES } from '../../Components/Rights';
 import { Badge, buttonClass, Card, Cloth, Icon, Notice, Pages } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -23,7 +23,8 @@ export default function Staff({ staff, capacity, createUrl }) {
         return person.is_active ? null : t('adminui.disabled');
     }
 
-    return <AccountLayout title="adminui.staff" intro={t('staff.own_account')} actions={createUrl && <Link data-add-person className={buttonClass} href={createUrl}><Icon name="plus" size={20} />{t('staff.add')}</Link>}>
+    return <SettingsShell title="adminui.staff" actions={createUrl && <Link data-add-person className={buttonClass} href={createUrl}><Icon name="plus" size={20} />{t('staff.add')}</Link>}>
+        <div className="max-w-2xl"><p className="mb-3 text-muted">{t('staff.own_account')}</p>
         <Card flush className="px-4 sm:px-5"><ul className="divide-y divide-line">{staff.data.map(person => {
             const row = <span className="flex items-start gap-4 py-4">
                 <span aria-hidden="true" className="block size-13 shrink-0 overflow-hidden rounded-full"><Cloth name={person.name} /></span>
@@ -35,6 +36,6 @@ export default function Staff({ staff, capacity, createUrl }) {
             return <li key={person.id}>{person.url ? <Link data-person={person.id} href={person.url} className="-mx-2 block rounded-control px-2 hover:bg-page">{row}</Link> : row}</li>;
         })}</ul></Card>
         {capacity && <p className="mt-3 text-[0.9375rem] text-muted">{t('adminui.capacity_text', { used: capacity.used, limit: capacity.limit })}</p>}
-        <Pages page={staff} t={t} />
-    </AccountLayout>;
+        <Pages page={staff} t={t} /></div>
+    </SettingsShell>;
 }

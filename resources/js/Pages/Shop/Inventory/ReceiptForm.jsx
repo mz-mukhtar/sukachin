@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import ReceiptLookup from '../../../Components/ReceiptLookup';
+import LastPaid from '../../../Components/LastPaid';
 import { useForm } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Input, inputClass, buttonClass, quietClass } from '../../../Components/Catalog';
@@ -76,6 +77,7 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
                                         update(index, { product_id: item?.id ?? '', unit: item?.unit ?? 'pcs' });
                                     }} />
                                 <div className={'grid grid-cols-2 gap-3 ' + (line.product_id ? '' : 'hidden')}>{box(index, 'quantity', <>{t('inventory.quantity')} ({t(`catalogui.${line.unit}`)})</>, line.quantity)}{box(index, 'unit_purchase_cost', <>{t('inventory.unit_purchase')} (ETB)</>, line.unit_purchase_cost)}</div>
+                                {selectedProducts[line.product_id]?.history && <LastPaid history={selectedProducts[line.product_id].history} sells={selectedProducts[line.product_id].sells} unit={line.unit} value={line.unit_purchase_cost} onUse={price => update(index, { unit_purchase_cost: price })} />}
                                 {total !== null && <p className="flex justify-between gap-3 text-[0.9375rem]"><span className="text-muted">{t('inventory.line_total')}</span><strong className="num text-lg">{tidy(total)} <span className="etb">ETB</span></strong></p>}
                                 {(zero || line.zero_cost_acknowledged || wrong('zero_cost_acknowledged')) && <label className="flex items-center gap-3 text-[0.9375rem]"><input type="checkbox" name={`lines.${index}.zero_cost_acknowledged`} checked={line.zero_cost_acknowledged} onChange={event => update(index, { zero_cost_acknowledged: event.target.checked })} />{t('inventory.zero_ack')}</label>}
                                 <div className="flex flex-wrap items-start justify-between gap-x-3">

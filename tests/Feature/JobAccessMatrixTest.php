@@ -43,6 +43,7 @@ class JobAccessMatrixTest extends TestCase
         $seller = $this->staff($owner);
         $this->loginAs($owner);
         $this->post('/shop/products/'.$item->id.'/image', ['image' => $this->png(), 'lock_version' => 1])->assertRedirect();
+        $this->post('/shop/page/picture', ['image' => $this->png()])->assertRedirect();
         $category = $this->withinTenant($owner->tenant, fn () => Category::factory()->create())->id;
         $supplier = $this->withinTenant($owner->tenant, fn () => Supplier::factory()->create())->id;
         $customer = DB::table('customers')->insertGetId(['tenant_id' => $owner->tenant_id, 'name' => 'Regular', 'created_at' => now(), 'updated_at' => now()]);
@@ -112,6 +113,7 @@ class JobAccessMatrixTest extends TestCase
             ['shop.activity', 'get', 'activity', [], 'O'],
             ['shop.settings', 'get', 'settings', [], 'O'],
             ['shop.page', 'get', 'page', [], 'O'],
+            ['shop.page.picture', 'get', 'page/picture', [], 'OMCSA'],
             ['shop.alerts', 'get', 'alerts', [], 'OMCSA'],
             ['shop.alerts.phone', 'post', 'alerts/phone', ['endpoint' => 'https://fcm.googleapis.com/x', 'p256dh' => 'abc', 'auth' => 'def'], 'OMCSA'],
             ['shop.alerts.phone.off', 'delete', 'alerts/phone', ['endpoint' => 'https://fcm.googleapis.com/x'], 'OMCSA'],
@@ -122,6 +124,8 @@ class JobAccessMatrixTest extends TestCase
             ['shop.kept.index', 'get', 'kept', [], 'OMC'],
             ['shop.kept.back', 'post', 'kept/'.$s['keep'].'/back', [], 'OMC'],
             ['shop.settings.update', 'patch', 'settings', ['name' => 'New name'], 'O'],
+            ['shop.page.picture.store', 'post', 'page/picture', ['image' => $this->png()], 'O'],
+            ['shop.page.picture.delete', 'delete', 'page/picture', [], 'O'],
             ['shop.returns.settings', 'get', 'settings/returns', [], 'O'],
             ['shop.', 'post', 'settings/returns', ['mode' => 'two'], 'O'],
 

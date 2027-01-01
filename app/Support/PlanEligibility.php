@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class PlanEligibility
 {
-    /** Premium's extras. A shop saved before they were named has them, so a missing one means yes. */
+    /** Extras that a shop saved before they were named already has, so a missing one means yes. */
     public const EXTRAS = ['long_reports', 'report_files', 'customer_list', 'bulk_import'];
 
     public const FEATURES = ['live_showcase', 'walk_in_pos', 'multi_language', 'inventory_batches', 'expenses', 'multi_branch', 'role_permissions', 'api_access', ...self::EXTRAS];

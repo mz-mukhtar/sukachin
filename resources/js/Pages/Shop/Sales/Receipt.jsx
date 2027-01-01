@@ -3,14 +3,12 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import PaymentPhoto from '../../../Components/PaymentPhoto';
+import Slip, { SlipRow } from '../../../Components/Slip';
 import { money, uploadPhoto } from '../../../Components/Retail';
 import { buttonClass, Card, Icon, linkClass, Notice, quietClass } from '../../../Components/ui';
 import { group, unitName } from '../../../format';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { trimQuantity } from '../../../quantity';
-
-const rule = 'border-t-2 border-dashed border-edge';
-const Line = ({ label, value, className = '' }) => <p className={'flex justify-between gap-3 ' + className}><span className="min-w-0 wrap-anywhere">{label}</span><span className="num shrink-0 font-semibold whitespace-nowrap">{value}</span></p>;
 
 export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canHistory, canAddPhoto, hasPhoto, children }) {
     const { t } = useTranslation();
@@ -27,7 +25,8 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
     const tax = sale.tax_amount_minor > 0 && t(sale.tax_inclusive ? 'sell.tax_included' : 'sell.tax_added', { rate: sale.tax_rate });
     // With tax added on top, the lines are shown before tax so that they add up to the subtotal.
     const onTop = tax && !sale.tax_inclusive;
-    const rows = lines.map(line => [`${line.description}, ${quantity(line)} × ${money(line.unit_price_minor)}`, money(onTop ? line.net_minor : line.line_total_minor)]);
+    const items = lines.map(line => [line.description, `${quantity(line)} × ${money(line.unit_price_minor)}`, money(onTop ? line.net_minor : line.line_total_minor)]);
+    const rows = items.map(([name, each, amount]) => [`${name}, ${each}`, amount]);
     const total = [t('sell.total'), etb(sale.total_minor)];
     const taxed = tax && [tax, etb(sale.tax_amount_minor)];
     const sums = onTop ? [[t('sell.subtotal'), etb(sale.subtotal_minor)], taxed, total] : [total, taxed].filter(Boolean);
@@ -49,21 +48,28 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
     }
 
     return <AccountLayout title="retail.receipt" back={canHistory !== false ? '/shop/sales/history' : '/shop/sales'} wide>
-        <style media="print">{'body * {visibility:hidden} #cash-receipt, #cash-receipt * {visibility:visible} #cash-receipt {position:absolute;inset:0 auto auto 0;width:100%;border:0;filter:none}'}</style>
-        <div className="mx-auto grid max-w-4xl items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10">
-            <div className="drop-shadow-[0_6px_18px_rgb(10_59_44/0.13)]">
+        <div className="mx-auto grid max-w-3xl items-start gap-6 lg:grid-cols-[80mm_minmax(0,1fr)] lg:gap-10">
+            <div className="mx-auto w-full max-w-[80mm] drop-shadow-[0_6px_18px_rgb(10_59_44/0.13)]">
                 {new URLSearchParams(location.search).has('replayed') && <Notice as="p" role="status" className="mb-4">{t('retail.replayed')}</Notice>}
-                <article id="cash-receipt" className="torn bg-white wrap-anywhere">
-                    <div className="space-y-3 px-5 pt-5 sm:px-6">
-                        <div className="text-center"><h2 className="text-2xl leading-tight font-bold">{shop.name}</h2>{shop.address && <p className="mt-1 text-[0.9375rem]">{shop.address}</p>}{shop.phone && <p className="text-[0.9375rem]">{shop.phone}</p>}</div>
-                        <div className={rule + ' border-b-2 py-2.5 text-[0.9375rem]'}><Line label={shown(sale.time)} value={<strong>{sale.number}</strong>} /><p>{t('sell.sold_by', { name: sale.seller })}</p>
-                            {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: shown(offline.sold), sent: shown(offline.sent) })}</p>}</div>
-                        {rows.map(([label, value], index) => <Line key={index} label={label} value={value} />)}
-                        <div className={rule + ' space-y-1.5 pt-3'}>{sums.map(row => <Line key={row[0]} label={row[0]} value={row[1]} className={row === total ? 'items-baseline text-2xl font-bold [&>span:last-child]:text-3xl' : ''} />)}
-                            {paid.map(([label, value]) => <Line key={label} label={label} value={value} />)}</div>
-                        <p className="pt-3 text-center font-medium">{t('sell.thanks')}</p><p className="text-center text-sm text-muted">{t('sell.not_tax')}</p>
-                    </div>
-                </article>
+                <Slip>
+                    <header className="text-center"><h2 className="text-base leading-snug font-bold">{shop.name}</h2>{shop.address && <p>{shop.address}</p>}{shop.phone && <p>{t('sell.tel')} {shop.phone}</p>}</header>
+                    <hr />
+                    <SlipRow label={t('sell.receipt_no')} value={<strong>{sale.number}</strong>} />
+                    <SlipRow label={t('sell.date')} value={shown(sale.time)} />
+                    <p>{t('sell.sold_by', { name: sale.seller })}</p>
+                    {offline && <p data-offline-times>{t('pay.temporary_number', { number: offline.reference })}<br />{t('pay.sold_and_sent', { sold: shown(offline.sold), sent: shown(offline.sent) })}</p>}
+                    <hr />
+                    {items.map(([name, each, amount], index) => <div key={index}><p>{name}</p><SlipRow className="pl-[2ch]" label={each} value={amount} /></div>)}
+                    <hr />
+                    {sums.filter(row => row !== total && onTop).map(row => <SlipRow key={row[0]} label={row[0]} value={row[1]} />)}
+                    <SlipRow label={total[0]} value={total[1]} className="items-baseline text-[1.0625rem] font-bold" />
+                    {!onTop && taxed && <SlipRow label={taxed[0]} value={taxed[1]} />}
+                    <hr className="double" />
+                    {paid.map(([label, value]) => <SlipRow key={label} label={label} value={value} />)}
+                    <SlipRow label={t('sell.item_count')} value={lines.length} />
+                    <hr />
+                    <p className="text-center font-bold">{t('sell.thanks')}</p><p className="text-center">{t('sell.not_tax')}</p>
+                </Slip>
             </div>
             <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2.5">

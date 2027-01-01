@@ -129,7 +129,7 @@ class ProductMedia
     }
 
     /** Re-encodes an upload as a clean PNG or JPEG, turned upright, at most 1600 px and with no camera data. */
-    public function sanitize(UploadedFile $file, string $format = 'png'): string
+    public function sanitize(UploadedFile $file, string $format = 'png', int $longestSide = 1600): string
     {
         if (! $this->available()) {
             throw ValidationException::withMessages(['image' => 'catalogui.media_unavailable']);
@@ -141,14 +141,14 @@ class ProductMedia
             || $info[0] > 3000 || $info[1] > 3000 || $info[0] * $info[1] > 4000000) {
             throw ValidationException::withMessages(['image' => 'catalogui.image_invalid']);
         }
-        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', $formats[$info[2]][1].':-[0]', '-auto-orient', '-strip', '-resize', '1600x1600>', '-define', 'png:exclude-chunk=all', ...($format === 'jpeg' ? ['-background', 'white', '-flatten', '-quality', '82'] : []), $format.':-']);
+        $process = new Process([config('catalog.image_binary'), '-limit', 'memory', '256MiB', '-limit', 'map', '256MiB', '-limit', 'disk', '0', '-limit', 'thread', '1', '-limit', 'time', '5', $formats[$info[2]][1].':-[0]', '-auto-orient', '-strip', '-resize', $longestSide.'x'.$longestSide.'>', '-define', 'png:exclude-chunk=all', ...($format === 'jpeg' ? ['-background', 'white', '-flatten', '-quality', '82'] : []), $format.':-']);
         $process->setInput(file_get_contents($file->getRealPath()));
         $process->setTimeout(8);
         try {
             $process->run();
             $bytes = $process->getOutput();
             $output = @getimagesizefromstring($bytes);
-            if (! $process->isSuccessful() || strlen($bytes) > 10000000 || ! $output || $output[2] !== ($format === 'jpeg' ? IMAGETYPE_JPEG : IMAGETYPE_PNG) || max($output[0], $output[1]) > 1600) {
+            if (! $process->isSuccessful() || strlen($bytes) > 10000000 || ! $output || $output[2] !== ($format === 'jpeg' ? IMAGETYPE_JPEG : IMAGETYPE_PNG) || max($output[0], $output[1]) > $longestSide) {
                 throw new \RuntimeException('Invalid sanitized image.');
             }
         } catch (Throwable) {

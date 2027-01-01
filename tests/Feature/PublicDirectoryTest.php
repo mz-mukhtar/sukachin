@@ -42,7 +42,7 @@ class PublicDirectoryTest extends TestCase
             ->has('shops.data', 1)->where('shops.data.0.name', 'Public shop')
             ->has('shops.data.0.products', 1)->where('shops.data.0.products.0.price', '125.50')
             ->where('shops.data.0.products.0.availability', 'ask_shop')->where('shops.data.0.products.0.image_url', null)
-            ->where('stats.shops', 1)->where('stats.products', 1)->has('plans', 1)->etc());
+            ->where('stats.shops', 1)->where('stats.products', 1)->missing('plans')->etc());
         $props = $response->viewData('page')['props'];
         $this->assertStringNotContainsString('"password":', json_encode($props, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('"remember_token":', json_encode($props, JSON_THROW_ON_ERROR));

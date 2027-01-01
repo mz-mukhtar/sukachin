@@ -26,7 +26,7 @@ const groups = [
     ['adminui.settings', ['adminui.settings', 'msg.title']],
 ];
 const adminPlaces = [['/platform', 'work.overview', 'home'], ['/platform/shops', 'work.shops', 'store'], ['/platform/requests', 'adminui.requests', 'phone'],
-    ['/platform/write', 'msg.write', 'message'], ['/platform/plans', 'work.plans', 'tag'], ['/platform/activity', 'work.activity', 'list']];
+    ['/platform/write', 'msg.write', 'message'], ['/platform/activity', 'work.activity', 'list']];
 const quickSale = 'hidden min-h-10 items-center gap-2 rounded-control bg-sun px-4 text-[0.9375rem] font-bold whitespace-nowrap text-ink shadow-sun hover:bg-sun-dark xl:flex';
 const quiet = 'min-h-10 max-w-36 rounded-control bg-white shadow-card px-2.5 text-[0.9375rem] font-medium';
 const sideLink = 'flex min-h-10 items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-muted hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-card';
@@ -45,6 +45,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     const { t, locale, changeLocale, calendar, changeCalendar } = useTranslation();
     const { accountRoutes, status, navigation = [], account, workspace, errors = {}, operationRetryAfter } = usePage().props;
     const drawer = useRef(null);
+    const side = useRef(null);
     const failure = useRef(null);
     const operation = errors.operation ?? Object.values(errors).find(error => error && typeof error === 'object' && error.operation)?.operation;
     const page = usePage();
@@ -60,6 +61,8 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         if (!waiting.length) turnOff().catch(() => {});
     }
     useEffect(() => { drawer.current?.close(); }, [page.url]);
+    // The sidebar starts again from the top on each screen, so bring the place you are on back into sight.
+    useEffect(() => { side.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' }); }, [page.url]);
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
     useEffect(() => { if (operation) failure.current?.focus(); }, [operation, page.url, operationRetryAfter]);
     const operationError = operation && <Notice ref={failure} tone="bad" role="alert" tabIndex={-1} className="mb-5"><p>{t(operation)}</p>{operationRetryAfter && <p className="mt-1">{t('authui.retry_after', { seconds: operationRetryAfter })}</p>}</Notice>;
@@ -99,6 +102,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             const destination = new URL(link.url).pathname;
             if (path === destination) return true;
             if (link.label === 'adminui.portal') return false;
+            if (link.label === 'adminui.settings' && path === '/shop/page') return true;
             if (link.label === 'inventory.title' && /^\/shop\/(receipts|stock-counts|stock-movements)(\/|$)/.test(path)) return true;
             return path.startsWith(destination + '/');
         };
@@ -118,14 +122,14 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Skip />
             <aside className="stays-side fixed inset-y-0 left-0 z-20 hidden w-62 flex-col border-r border-line bg-page lg:flex">
                 <Brand href={accountRoutes.home} />
-                <nav aria-label={t('adminui.navigation')} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
+                <nav ref={side} aria-label={t('adminui.navigation')} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
                     {navigation.filter(link => link.label === 'adminui.portal').map(navLink(sideLink))}
                     {sections(sideLink, 'px-3 pb-1 text-[0.8125rem] text-muted')}</nav>
                 <div className="space-y-1 border-t border-line p-3"><Help side />
                     <Link href={accountRoutes.home} className={sideLink}><Icon name="store" size={20} />{t('authui.directory')}</Link></div>
             </aside>
             <header className={(bare ? 'max-lg:hidden ' : '') + 'stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden'}>
-                <Who icon="store" name={workspace.name} />
+                <Who icon="store" name={workspace.name} picture={workspace.picture} />
                 <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
                 <div className="flex shrink-0 lg:hidden">{messages && <Link href={messages.url} aria-label={t('msg.title')} className={iconClass}><Icon name="bell" /></Link>}
                     <Link href={accountRoutes.account} aria-label={t('authui.account')} className={iconClass + ' -mr-2'}><Icon name="person" /></Link></div>
@@ -227,11 +231,12 @@ function Brand({ href }) {
 }
 
 /** Whose pages these are, and today's date in the calendar chosen on this phone. */
-function Who({ icon, name }) {
+function Who({ icon, name, picture }) {
     const { t } = useTranslation();
     const now = new Date().toISOString();
 
-    return <span className="flex min-w-0 items-center gap-2.5"><span className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-forest text-sun"><Icon name={icon} size={21} /></span>
+    return <span className="flex min-w-0 items-center gap-2.5">{picture ? <img src={picture} alt="" className="size-10 shrink-0 rounded-[0.7rem] bg-white object-cover ring-1 ring-line" />
+        : <span className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-forest text-sun"><Icon name={icon} size={21} /></span>}
         <span className="min-w-0 leading-tight"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted">{t('adminui.' + weekday(now))}, {day(now)}</span></span></span>;
 }
 

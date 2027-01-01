@@ -21,21 +21,21 @@ class RoleWorkspaceTest extends TestCase
         return $this->actingAs($user)->withSession(['auth_version' => $user->session_version]);
     }
 
-    public function test_only_canonical_tiers_are_offered_while_existing_assignments_survive_reseeding(): void
+    public function test_only_the_one_plan_is_offered_while_existing_assignments_survive_reseeding(): void
     {
         $old = SubscriptionPlan::factory()->create(['name' => 'Basic 7']);
         $shop = Tenant::factory()->create(['plan_id' => $old->id]);
         $snapshot = $shop->plan_snapshot_json;
         $this->seed(SubscriptionPlanSeeder::class);
         $this->seed(SubscriptionPlanSeeder::class);
-        $this->assertSame(['Basic', 'Premium'], SubscriptionPlan::offered()->pluck('name')->all());
+        $this->assertSame(['Sukachin'], SubscriptionPlan::offered()->pluck('name')->all());
         $actor = User::factory()->superAdmin()->create(['is_platform_admin' => true]);
         $this->login($actor)->get('/platform/shops/'.$shop->id)->assertInertia(fn (Assert $page) => $page
-            ->where('shop.assigned_plan', 'Basic 7')->where('shop.legacy_plan', true)->has('plans', 2));
+            ->where('shop.assigned_plan', 'Basic 7')->where('shop.legacy_plan', true)->has('plans', 1));
         $this->postJson('/platform/shops/'.$shop->id.'/plan', ['plan_id' => $old->id, 'current_password' => 'password'])->assertUnprocessable()->assertJsonValidationErrors('plan_id');
-        SubscriptionPlan::where('slug', 'premium')->update(['max_users' => 1]);
-        $this->get('/platform/plans')->assertInertia(fn (Assert $page) => $page->has('plans', 1)->where('plans.0.slug', 'basic'));
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('plans', 1));
+        // A plan row that was edited by hand is not offered until it says what the code says.
+        SubscriptionPlan::where('slug', SubscriptionPlan::SLUG)->update(['max_users' => 1]);
+        $this->get('/platform/shops/'.$shop->id)->assertInertia(fn (Assert $page) => $page->has('plans', 0));
         $this->assertSame($snapshot, $shop->fresh()->plan_snapshot_json);
         $this->assertSame($old->id, $shop->fresh()->plan_id);
     }

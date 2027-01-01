@@ -1,6 +1,8 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AccountLayout from '../../Components/AccountLayout';
+import MapSpot from '../../Components/MapSpot';
+import SettingsShell from '../../Components/SettingsShell';
+import ShopPhoto from '../../Components/ShopPhoto';
 import Switch from '../../Components/Switch';
 import { bigClass, buttonClass, Card, Icon, inputClass, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -8,10 +10,10 @@ import { useTranslation } from '../../hooks/useTranslation';
 const USUAL = { from: '08:00', to: '20:00' };
 
 /** "Shop page and hours": what buyers see, and which days and times the shop is open. */
-export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl }) {
+export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl, picture, pictureAction, mediaAvailable }) {
     const { t } = useTranslation();
     const form = useForm({
-        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '',
+        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '', map_location: shop.map_location ?? '',
         open_times: Object.fromEntries(days.map(day => [day, shop.open_times ? shop.open_times[day] ?? null : null])),
         ...(canPublish ? { is_public_in_directory: !!shop.is_public_in_directory, confirm_public_contact: contactConfirmed } : {}),
     });
@@ -29,13 +31,14 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
         <input name={name} className={inputClass + ' mt-1.5 font-normal'} value={form.data[name]} onChange={event => form.setData(name, event.target.value)} {...props} />
         {form.errors[name] && <span role="alert" className="mt-1.5 block text-sm font-medium text-berbere">{t('adminui.invalid_input')}</span>}</label>;
 
-    return <AccountLayout title="buy.shop_page" wide actions={publicUrl && <Link className={quietClass} href={publicUrl}><Icon name="store" size={19} />{t('buy.see_as_buyer')}</Link>}>
+    return <SettingsShell actions={publicUrl && <Link className={quietClass} href={publicUrl}><Icon name="store" size={19} />{t('buy.see_as_buyer')}</Link>}>
         <form onSubmit={submit}>
             {Object.keys(form.errors).length > 0 && <Notice as="p" tone="bad" role="alert" className="mb-5">{t('adminui.invalid_input')}</Notice>}
-            <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+            <div className="grid items-start gap-5 xl:grid-cols-2">
                 <div className="space-y-5">
                     {canPublish && <Card className={form.data.is_public_in_directory ? 'bg-tint!' : ''}><Switch name="show" label={<span className="text-lg">{t('buy.show_shop')}</span>} checked={form.data.is_public_in_directory} onChange={on => form.setData('is_public_in_directory', on)} />
                         <p className="-mt-1 text-[0.9375rem] text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></Card>}
+                    <ShopPhoto picture={picture} action={pictureAction} mediaAvailable={mediaAvailable} />
                     <Card className="space-y-5">
                         {field('name', 'adminui.shop_name', { maxLength: 150, required: true })}
                         <div>
@@ -44,6 +47,7 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
                         </div>
                         {field('address', 'buy.where', { maxLength: 500 })}
                     </Card>
+                    <MapSpot value={form.data.map_location} onChange={value => form.setData('map_location', value)} error={form.errors.map_location} />
                 </div>
                 <Card as="fieldset"><legend className="sr-only">{t('buy.when_open')}</legend>
                     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{t('buy.when_open')}</h2><button type="button" data-same className={quietClass} onClick={same}>{t('buy.same_every_day')}</button></div>
@@ -58,5 +62,5 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
             </div>
             <button data-save disabled={form.processing} className={buttonClass + bigClass + ' mt-5 lg:w-auto lg:min-w-64'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>
         </form>
-    </AccountLayout>;
+    </SettingsShell>;
 }

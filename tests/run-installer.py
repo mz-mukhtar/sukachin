@@ -140,8 +140,6 @@ def verify_account_messages(browser, origin, admin, mailbox):
     browser.run("document.querySelector('main a[href$=create]').click()")
     visible("owner_email")
     browser.fill({"name": "የቡና ገበያ", "owner_name": "Synthetic Owner", "phone": "0900000101", "owner_email": owner})
-    assert browser.run("return document.querySelectorAll('[data-plan]').length") == 2
-    browser.run("document.querySelectorAll('[data-plan]')[1].click()")
     # Without the free month the shop waits for the site admin, who activates it below.
     browser.run("document.querySelector('[name=free_month]').click()")
     browser.fill({"current_password": admin["password"]})

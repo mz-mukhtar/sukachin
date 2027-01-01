@@ -65,7 +65,7 @@ class PhaseZeroSetupTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $this->assertDatabaseCount('subscription_plans', 3);
+        $this->assertDatabaseCount('subscription_plans', 2);
         $this->assertSame($configuredValues, $plan->fresh()->getAttributes());
         $this->assertDatabaseEmpty('users');
         $this->assertDatabaseEmpty('tenants');
