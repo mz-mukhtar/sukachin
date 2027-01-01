@@ -1,29 +1,42 @@
 import { shown } from '../../../dates';
 import { group, unitName } from '../../../format';
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
-import { ActionForm, Field, Pager, inputClass, money } from '../../../Components/Retail';
-import { Badge, buttonClass, Card, chipLink, choice, dangerClass, Etb, Icon, linkClass, List, More, Notice, Pairs, Row } from '../../../Components/ui';
+import { ActionForm, Field, Pager, inputClass, money, send } from '../../../Components/Retail';
+import { Badge, buttonClass, Card, chipLink, choice, dangerClass, Etb, Icon, linkClass, List, Notice, Pairs, Row } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
 
-export default function Returns({history,sale,reference,record,drawers,mode}) {
+export default function Returns({history,sale,reference,record,drawers,mode,atOnce}) {
     const {t}=useTranslation();
     const Editor=record?'details':'section';
     const paid = sale?.paid_by === 'cash';
-    const blank = line => ({ line, quantity: '', disposition: 'pending', allocation: '', destination: 'original' });
+    const blank = line => ({ line, quantity: '', disposition: '' });
     // One row for every product on the receipt. A row with no quantity is not coming back and is not sent.
     const [rows, setRows] = useState(() => (sale?.lines ?? []).flatMap(line => {
         const saved = (record?.data.items ?? []).filter(row => row.line == line.id);
 
-        return (saved.length ? saved : [blank(line.id)]).map(row => ({ ...row, line: line.id }));
+        return (saved.length ? saved : [blank(line.id)]).map(row => ({ line: line.id, quantity: row.quantity, disposition: row.disposition }));
     }));
     const [reason, setReason] = useState(record?.data.reason ?? '');
     const update = (i, key, value) => setRows(all => all.map((row, n) => n === i ? { ...row, [key]: value } : row));
     const items = rows.filter(row => !['', '0'].includes(String(row.quantity).trim()));
+    const looked = items.every(row => row.disposition);
+    const later = items.some(row => row.disposition === 'pending');
+    const needsNote = items.some(row => row.disposition && row.disposition !== 'resellable');
+    const direct = atOnce && !record && !later;
+    const [due, setDue] = useState(null), [problem, setProblem] = useState('');
+    const asked = direct && looked && items.length ? JSON.stringify(items) : '';
+    useEffect(() => {
+        setDue(null); setProblem('');
+        if (!asked) return;
+        let current = true;
+        const timer = setTimeout(() => send('/shop/returns/quote/' + sale.id, { items: JSON.parse(asked) })
+            .then(result => current && setDue(result.refund), error => current && setProblem(error.status ? error.message : 'retail.uncertain')), 250);
+        return () => { current = false; clearTimeout(timer); };
+    }, [asked]);
     const open=result=>location.assign('/shop/returns?return='+result.id+(result.replay?'&replayed=1':''));
     const word = 'block min-w-0 text-[0.9375rem] font-semibold [&>select]:mt-1.5 [&>select]:font-normal';
-    const pick = (label, value, onChange, options) => <label className={word}>{t(label)}<select className={inputClass} value={value} onChange={event => onChange(event.target.value)}>{options}</select></label>;
     const states = { posted: 'good', approved: 'info', requested: 'wait', inspection: 'wait' };
     const stepper = 'grid size-12 shrink-0 place-items-center rounded-control bg-white text-2xl font-semibold shadow-card hover:bg-soft disabled:opacity-40';
 
@@ -47,18 +60,15 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
                     {coming && <>
                         <div role="radiogroup" aria-label={t('retail.disposition')} className="grid gap-2 sm:grid-cols-3">{['resellable', 'nonresellable', 'pending'].map(k => <label key={k} className={choice(row.disposition === k) + ' flex min-h-12 cursor-pointer items-center justify-center rounded-control px-3 py-2 text-center font-semibold has-focus-visible:outline-3 has-focus-visible:outline-brand'}>
                             <input type="radio" className="sr-only" name={'condition-' + i} value={k} checked={row.disposition === k} onChange={() => update(i, 'disposition', k)} />{t('retail.is_' + k)}</label>)}</div>
-                        <More bare title={<span className="text-[0.9375rem] text-muted">{t('retail.more_options')}</span>} open={row.allocation || row.destination === 'linked' || own.length > 1 ? true : undefined} inside="space-y-3 pb-1">
-                            {pick('retail.attribution', row.allocation || '', value => update(i, 'allocation', value), <><option value="">{t('retail.fungible')}</option>{sold.allocations.map(a => <option key={a.id} value={a.id}>#{a.inventory_batch_item_id}</option>)}</>)}
-                            {row.disposition === 'resellable' && pick('retail.destination', row.destination || 'original', value => update(i, 'destination', value), ['original', 'linked'].map(k => <option key={k} value={k}>{t('retail.' + k)}</option>))}
-                            <button type="button" className={linkClass} onClick={() => setRows([...rows.slice(0, i + 1), blank(sold.id), ...rows.slice(i + 1)])}><Icon name="plus" size={18} />{t('retail.split')}</button>
-                        </More>
+                        <button type="button" data-split className={linkClass + ' justify-start! text-left'} onClick={() => setRows([...rows.slice(0, i + 1), blank(sold.id), ...rows.slice(i + 1)])}><Icon name="plus" size={18} />{t('retail.split')}</button>
                     </>}
                     {own.length > 1 && <button type="button" className={dangerClass} onClick={() => setRows(rows.filter((_, n) => n !== i))}>{t('catalogui.remove')}</button>}
                 </div>; })}
         </fieldset>;
     }
 
-    const form = sale && <ActionForm path={'/shop/returns/' + (record ? 'edit/' + record.id : 'request/' + sale.id)} fixed={{ items, version: record?.version }} label="retail.save_request" after={open} ready={items.length > 0} className="[&>button:last-child]:min-h-14 [&>button:last-child]:w-full [&>button:last-child]:text-lg">
+    const form = sale && <ActionForm path={'/shop/returns/' + (record ? 'edit/' + record.id : (direct ? 'refund/' : 'request/') + sale.id)} fixed={{ items, version: record?.version, shown: direct ? due : undefined }}
+        label={direct ? 'retail.give_back' : later ? 'retail.save_check' : 'retail.save_request'} values={{ amount: money(due) }} after={open} ready={items.length > 0 && looked && (!direct || due !== null)} className="[&>button:last-child]:min-h-14 [&>button:last-child]:w-full [&>button:last-child]:text-lg">
         <h3 className="text-xl font-bold">{t('retail.what_came_back')}</h3>
         {sale.lines.map(line)}
         {items.length > 0 && <>
@@ -66,9 +76,11 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
                 <label className={word}>{t('retail.why')}<input name="reason" className={inputClass + ' mt-1.5 font-normal'} required maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /></label>
                 <div className="flex flex-wrap gap-2">{['changed_mind', 'wrong_item', 'faulty'].map(k => <button key={k} type="button" aria-pressed={reason === t('retail.why_' + k)} className={chipLink(reason === t('retail.why_' + k))} onClick={() => setReason(t('retail.why_' + k))}>{t('retail.why_' + k)}</button>)}</div>
             </div>
-            <Field label="retail.evidence" name="evidence" defaultValue={record?.data.evidence} required maxLength={400} />
+            {needsNote && <Field label="retail.evidence" name="evidence" defaultValue={record?.data.evidence} required maxLength={400} />}
             {paid && <label className={word}>{t('retail.funding_drawer')}<select name="session" className={inputClass} defaultValue={record ? record.data.session || '' : drawers.length === 1 ? drawers[0].id : ''}><option value="">{t('retail.zero_drawer')}</option>{drawers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
         </>}
+        {items.length > 0 && !looked && <p data-tap-look className="font-semibold text-muted">{t('retail.tap_look')}</p>}
+        {problem && <Notice as="p" tone="bad" role="alert">{t(problem)}</Notice>}
     </ActionForm>;
 
     return <AccountLayout title="retail.returns" back={sale ? '/shop/returns' : undefined} wide><div className="min-w-0 wrap-anywhere">
@@ -80,13 +92,13 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
             </div>
             <div className="min-w-0 space-y-5">
                 {history.data.length > 0 ? past() : <Card><h2 className="text-lg font-bold">{t('buy.how')}</h2>
-                    <ol className="mt-4 space-y-4">{['find', 'choose', 'money'].map((key, index) => <li key={key} className="flex items-center gap-4"><span aria-hidden="true" className="num grid size-9 shrink-0 place-items-center rounded-full bg-soft text-lg">{index + 1}</span><span>{t('retail.how_' + key)}</span></li>)}</ol></Card>}
+                    <ol className="mt-4 space-y-4">{['find', 'choose', atOnce ? 'money_one' : 'money'].map((key, index) => <li key={key} className="flex items-center gap-4"><span aria-hidden="true" className="num grid size-9 shrink-0 place-items-center rounded-full bg-soft text-lg">{index + 1}</span><span>{t('retail.how_' + key)}</span></li>)}</ol></Card>}
             </div>
         </div>}
         {sale && <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
             <Card className="lg:sticky lg:top-24 lg:order-2"><h2 className="text-[0.9375rem] font-normal text-muted">{t('retail.receipt')} {sale.reference}</h2><p data-sale-summary className="mt-1 text-lg font-semibold"><span className="num block text-3xl">{money(sale.total_minor)} <span className="etb">ETB</span></span>{shown(sale.sold_at)}</p>
                 <p data-paid-by={sale.paid_by} className="mt-2">{t('sell.paid_with')}: {t('pay.' + sale.paid_by)}. {!paid && t('pay.refund_same_way')}</p>
-                <p className="mt-1 text-[0.9375rem] text-muted">{t('retail.mode_' + mode)}</p>
+                {mode === 'two' && <p className="mt-1 text-[0.9375rem] text-muted">{t('retail.mode_two')}</p>}
                 {sale.waiting && <Notice as="p" role="alert" className="mt-3 font-semibold">{t('retail.not_arrived')}</Notice>}</Card>
             <div className="min-w-0 space-y-5">
             {record && <Card><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-bold">{t('retail.return_' + record.status)}</h3><Etb className="text-3xl">{money(record.refund)}</Etb></div>
@@ -94,8 +106,8 @@ export default function Returns({history,sale,reference,record,drawers,mode}) {
                     [t('retail.requester'), record.requester], record.approver && [t('retail.approver'), record.approver], [t('retail.tax'), money(record.tax) + ' ETB'],
                     sale.paid_by === 'cash' && [t('retail.funding_drawer'), record.refund === 0 ? t('retail.zero_drawer') : record.funding ? record.funding.name + (record.funding.closed_at ? ' (' + t('retail.closed') + ')' : '') : t('retail.funding')],
                     ...record.data.items.map(row => [sale.lines.find(l => l.id == row.line)?.description, row.quantity + ', ' + t('retail.' + row.disposition)]),
-                    [t('retail.reason'), record.data.reason], [t('retail.evidence'), record.data.evidence]]} />
-                <div className="mt-4 space-y-3 empty:hidden">{['approve', 'post'].map(action => record[action] && <ActionForm key={action} path={'/shop/returns/' + action + '/' + record.id} fixed={{ version: record.version }} label={'retail.' + action + '_return'} after={open} className="border-0! p-0! [&>button]:min-h-14 [&>button]:w-full [&>button]:text-lg" />)}</div></Card>}
+                    [t('retail.reason'), record.data.reason], record.data.evidence && [t('retail.evidence'), record.data.evidence]]} />
+                <div className="mt-4 space-y-3 empty:hidden">{(record.finish ? ['finish'] : ['approve', 'post'].filter(action => record[action])).map(action => <ActionForm key={action} path={'/shop/returns/' + action + '/' + record.id} fixed={{ version: record.version }} label={action === 'finish' ? 'retail.give_back' : 'retail.' + action + '_return'} values={{ amount: money(record.refund) }} after={open} className="border-0! shadow-none! p-0! [&>button]:min-h-14 [&>button]:w-full [&>button]:text-lg" />)}</div></Card>}
             {!sale.waiting && (!record || record.edit) && <Editor {...(record ? { open: record.status === 'inspection' } : {})}>{record && <summary className="flex min-h-12 items-center gap-2 font-semibold text-brand"><Icon name="edit" size={18} />{t('retail.edit_request')}</summary>}{form}</Editor>}
             </div>
         </section>}

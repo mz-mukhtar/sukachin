@@ -146,9 +146,7 @@ class CustomerReturnsTest extends TestCase
         $this->transact('returns/approve/'.$id, ['version' => 1])->assertConflict();
         $data['items'][0]['disposition'] = 'nonresellable';
         $data['items'][] = array_replace($data['items'][0], ['quantity' => '2', 'disposition' => 'resellable', 'destination' => 'linked']);
-        $this->transact('returns/edit/'.$id, $data + ['version' => 1])->assertUnprocessable();
-        $data['items'][0]['allocation'] = DB::table('sale_batch_allocations')->where('sequence', 2)->value('id');
-        $data['items'][1]['allocation'] = DB::table('sale_batch_allocations')->where('sequence', 1)->value('id');
+        // No lot is named: the damaged one comes off the newest lot, the good ones after it.
         $this->transact('returns/edit/'.$id, $data + ['version' => 1])->assertOk();
         $this->transact('returns/approve/'.$id, ['version' => 2])->assertOk();
         $this->transact('returns/post/'.$id, ['version' => 2])->assertOk();
@@ -198,5 +196,54 @@ class CustomerReturnsTest extends TestCase
         $this->get('/shop/returns?return='.$id)->assertInertia(fn ($page) => $page->where('record.approve', true));
         $this->transact('returns/approve/'.$id, ['version' => 1])->assertOk();
         $this->transact('returns/post/'.$id, ['version' => 1])->assertOk();
+    }
+
+    public function test_one_person_gives_the_money_back_in_one_step(): void
+    {
+        [$owner,$sale,$data] = $this->example();
+        unset($data['evidence']);
+        $this->postJson('/shop/returns/quote/'.$sale, ['items' => $data['items']])->assertOk()->assertExactJson(['refund' => 10000]);
+        $this->assertDatabaseCount('customer_returns', 0);
+
+        $this->transact('returns/refund/'.$sale, $data + ['shown' => 9999])->assertConflict()->assertJsonPath('message', 'retail.amount_changed');
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertSame(0, DB::table('cash_entries')->where('kind', 'refund')->count());
+
+        $key = ['operation_key' => (string) Str::uuid(), 'shown' => 10000];
+        $id = $this->transact('returns/refund/'.$sale, $data + $key)->assertOk()->json('id');
+        $this->transact('returns/refund/'.$sale, $data + $key)->assertOk()->assertJsonPath('replay', true)->assertJsonPath('id', $id);
+
+        $this->assertDatabaseHas('customer_returns', ['status' => 'posted', 'requester_id' => $owner->id, 'approver_id' => $owner->id, 'poster_id' => $owner->id, 'refund_minor' => 10000]);
+        $this->assertSame(1, DB::table('cash_entries')->where('kind', 'refund')->count());
+        $this->assertSame(1, DB::table('tenant_operations')->where('kind', 'returns.post')->where('result_id', $id)->count(), 'the reports count it as a refund');
+    }
+
+    public function test_the_one_step_refund_is_refused_where_the_steps_would_be(): void
+    {
+        [$owner,$sale,$data] = $this->example();
+        $this->transact('returns/refund/'.$sale, array_replace($data, ['items' => [['disposition' => 'pending'] + $data['items'][0]]]))->assertConflict();
+        $manager = User::factory()->create(['role' => 'manager', 'tenant_id' => $owner->tenant_id]);
+        $this->loginAs($manager);
+        $this->transact('returns/refund/'.$sale, $data)->assertForbidden();
+        $this->loginAs(User::factory()->owner()->create());
+        $this->transact('returns/refund/'.$sale, $data)->assertNotFound();
+        $this->postJson('/shop/returns/quote/'.$sale, ['items' => $data['items']])->assertNotFound();
+        $this->loginAs($owner);
+        $this->transact('settings/returns', ['mode' => 'two', 'staff' => []])->assertOk();
+        $this->transact('returns/refund/'.$sale, $data)->assertForbidden();
+        $this->assertDatabaseCount('customer_returns', 0);
+        $this->assertSame(0, DB::table('cash_entries')->where('kind', 'refund')->count());
+    }
+
+    public function test_a_note_is_needed_only_for_goods_that_are_not_going_back_on_the_shelf(): void
+    {
+        [,$sale,$data] = $this->example();
+        unset($data['evidence']);
+        $damaged = array_replace($data, ['items' => [['disposition' => 'nonresellable'] + $data['items'][0]]]);
+        $this->transact('returns/request/'.$sale, $damaged)->assertUnprocessable();
+        $id = $this->transact('returns/request/'.$sale, $data)->assertOk()->json('id');
+        $this->get('/shop/returns?return='.$id)->assertInertia(fn ($page) => $page->where('record.finish', true));
+        $this->transact('returns/finish/'.$id, ['version' => 1, 'shown' => 10000])->assertOk();
+        $this->assertDatabaseHas('customer_returns', ['id' => $id, 'status' => 'posted']);
     }
 }
