@@ -53,4 +53,32 @@ class BuyerPagesTest extends TestCase
         $this->withSession(['auth_version' => $owner->session_version])->actingAs($owner)->get('/')
             ->assertInertia(fn (Assert $page) => $page->where('workplace.label', 'public.my_shop')->where('workplace.url', route('shop.home')));
     }
+
+    public function test_buyers_narrow_products_by_area_price_and_stock_and_sort_them_by_price(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $owner->tenant->forceFill(['is_public_in_directory' => true, 'address' => 'Main road', 'city' => 'harar', 'area' => 'Jugol'])->save();
+        $stocked = $this->stock($owner);
+        $cheap = $this->withinTenant($owner->tenant, fn () => Product::factory()->create(['selling_price' => '40.50', 'selling_price_minor' => 4050]));
+        DB::table('products')->update(['is_published_publicly' => true]);
+        $found = fn (string $query): array => array_column($this->get('/?'.$query)->assertOk()->viewData('page')['props']['items']['data'], 'id');
+
+        $this->assertSame([$stocked->id, $cheap->id], $found('area=jugol'));
+        $this->assertSame([$stocked->id, $cheap->id], $found('area=main'));
+        $this->assertSame([], $found('area=Bole'));
+        $this->assertSame([$stocked->id, $cheap->id], $found('city=harar'));
+        $this->assertSame([], $found('city=adama'));
+        // A shop that has not chosen a town is found by the town in its address.
+        $owner->tenant->forceFill(['city' => null, 'address' => 'Kebele 4, Adama'])->save();
+        $this->assertSame([$stocked->id, $cheap->id], $found('city=adama'));
+        $owner->tenant->forceFill(['city' => 'harar'])->save();
+        $this->assertSame([$cheap->id], $found('max=40.50'));
+        $this->assertSame([$stocked->id], $found('min=40.51'));
+        $this->assertSame([$stocked->id], $found('stock=1'));
+        $this->assertSame([$cheap->id, $stocked->id], $found('sort=price_asc'));
+        $this->assertSame([$stocked->id, $cheap->id], $found('sort=price_desc'));
+        // Nonsense in the address is left out, not an error.
+        $this->assertCount(2, $found('min=abc&max=-1&sort=drop&stock=0'));
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('areas', ['Jugol']));
+    }
 }

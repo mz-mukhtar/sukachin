@@ -119,17 +119,17 @@ export function Pages({ page, t }) {
 }
 
 /** The first letter of the name on plain stone, in place of a photo. */
-export function Cloth({ name, label, plain = false }) {
+export function Cloth({ name, label, plain = false, icon = 'box' }) {
     const { letter, dye } = clothOf(name);
 
-    return <span role={label ? 'img' : undefined} aria-label={label} className="cloth" style={{ '--dye': dye }}>{plain ? <Icon name="box" size={40} weight={1.2} /> : <span aria-hidden="true">{letter}</span>}</span>;
+    return <span role={label ? 'img' : undefined} aria-label={label} className="cloth" style={{ '--dye': dye }}>{plain ? <Icon name={icon} size={40} weight={1.2} /> : <span aria-hidden="true">{letter}</span>}</span>;
 }
 
 /** A product's photo, or its cloth when there is none. `backup` is tried when the small copy cannot be made. */
-export function Picture({ url, backup, name, alt = '', fallback, eager = false, fit = 'object-cover', plain = false }) {
+export function Picture({ url, backup, name, alt = '', fallback, eager = false, fit = 'object-cover', plain = false, icon }) {
     const [failures, setFailures] = useState(0);
     const source = [url, backup].filter(Boolean)[failures];
-    if (!source) return <Cloth name={name} label={fallback} plain={plain} />;
+    if (!source) return <Cloth name={name} label={fallback} plain={plain} icon={icon} />;
 
     return <img key={source} src={source} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailures(count => count + 1)} className={'size-full ' + fit} />;
 }

@@ -10,11 +10,11 @@ export function ProductImage({ name, ...props }) {
 }
 
 /** One product as buyers see it in a list: the picture, the price, then its name. The whole card opens it. */
-export default function ListingCard({ product, heading: Heading = 'h3', href, shop, eager = false }) {
+export default function ListingCard({ product, heading: Heading = 'h3', href, shop, eager = false, icon }) {
     const { t } = useTranslation();
 
     return <div className="group relative flex h-full flex-col">
-        <div className="aspect-square overflow-hidden rounded-panel bg-white shadow-card"><div className="size-full transition-transform duration-300 group-hover:scale-[1.03]"><ProductImage eager={eager} key={product.image_url ?? product.id} url={product.card ?? product.image_url} backup={product.card && product.image_url} name={product.name} fallback={t('home.imageUnavailable')} /></div></div>
+        <div className="aspect-square overflow-hidden rounded-panel bg-white shadow-card"><div className="size-full transition-transform duration-300 group-hover:scale-[1.03]"><ProductImage icon={icon} eager={eager} key={product.image_url ?? product.id} url={product.card ?? product.image_url} backup={product.card && product.image_url} name={product.name} fallback={t('home.imageUnavailable')} /></div></div>
         <div className="flex min-w-0 flex-1 flex-col pt-2.5">
             <p className="num text-[1.35rem] leading-none">{birr(product.price)} <span className="etb">ETB{product.unit !== 'pcs' && ' / ' + unitName(t, product.unit)}</span></p>
             <Heading className="mt-1.5 line-clamp-2 text-base leading-snug font-medium tracking-normal wrap-anywhere">{href ? <Link className="after:absolute after:inset-0 after:rounded-panel" href={href}>{product.name}</Link> : product.name}</Heading>

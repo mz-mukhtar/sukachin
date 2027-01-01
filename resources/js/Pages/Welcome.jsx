@@ -1,49 +1,65 @@
 import { BRAND } from '../brand';
-import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import ListingCard, { ProductImage, productGrid } from '../Components/ListingCard';
-import { Availability } from '../Components/Storefront';
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import Filters, { priceLabel } from '../Components/Filters';
+import ListingCard from '../Components/ListingCard';
 import { SiteFooter, SiteHeader, wrap } from '../Components/Public';
-import { buttonClass, chipLink, Empty, Icon, quietClass } from '../Components/ui';
+import { buttonClass, Empty, Icon, quietClass } from '../Components/ui';
 import { useTranslation } from '../hooks/useTranslation';
-import shopTypeLabel from '../shopTypes';
+import shopTypeLabel, { shopTypeIcon } from '../shopTypes';
 import { birr } from '../format';
 import { keptTokens } from '../keptItems';
 
-/** Goods with a photo are shown large. The rest read as a price list, which looks finished without one. */
+/** Everything on the shelves, in one grid: the picture first, then the price. */
 function Products({ products }) {
-    const { t } = useTranslation();
-    const pictured = products.filter(product => product.image_url || product.card), listed = products.filter(product => !(product.image_url || product.card));
-    const price = product => <>{birr(product.price)} <span className="etb">ETB{product.unit === 'kg' && ' / ' + t('unit.kg')}</span></>;
-    const state = product => product.availability !== 'in_stock' && <span className="mt-1 block"><Availability value={product.availability} /></span>;
-    const open = product => `/shops/${product.shop_id}/products/${product.id}`;
+    return <ul className="grid grid-cols-2 gap-x-2.5 gap-y-5 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4 2xl:grid-cols-5 min-[112rem]:grid-cols-6">{products.map((product, index) => <li key={product.id} data-item={product.id}>
+        <ListingCard product={product} shop={product.shop} icon={shopTypeIcon(product.shop_category)} eager={index < 4} href={`/shops/${product.shop_id}/products/${product.id}`} />
+    </li>)}</ul>;
+}
 
-    return <>
-        {pictured.length > 0 && <ul className={productGrid}>{pictured.map((product, index) => <li key={product.id} data-item={product.id}>
-            <Link href={open(product)} className="group block">
-                <span className="block aspect-square overflow-hidden rounded-panel bg-white shadow-card"><span className="block size-full transition-transform duration-300 group-hover:scale-[1.03]"><ProductImage eager={index < 2} url={product.card ?? product.image_url} backup={product.card && product.image_url} name={product.name} fallback={t('home.imageUnavailable')} /></span></span>
-                <span className="num mt-2.5 block text-[1.35rem] leading-none">{price(product)}</span>
-                <span className="mt-1.5 line-clamp-2 leading-snug font-medium wrap-anywhere">{product.name}</span>
-                <span className="mt-0.5 block truncate text-sm text-muted">{product.shop}</span>
-                {state(product)}
-            </Link>
-        </li>)}</ul>}
-        {listed.length > 0 && <ul data-price-list className={'grid gap-px overflow-hidden rounded-panel bg-line shadow-card md:grid-cols-2 xl:grid-cols-3 ' + (pictured.length ? 'mt-6' : '')}>{listed.map((product, index) => <li key={product.id} data-item={product.id} className={'bg-white ' + (listed.length % 2 && index === listed.length - 1 ? 'md:max-xl:col-span-2' : '')}>
-            <Link href={open(product)} className="flex h-full items-center gap-4 px-4 py-3.5 hover:bg-page sm:px-5">
-                <span className="min-w-0 flex-1"><span className="block text-[1.0625rem] leading-snug font-semibold wrap-anywhere">{product.name}</span><span className="mt-0.5 block truncate text-sm text-muted">{product.shop}</span>{state(product)}</span>
-                <span className="num shrink-0 text-right text-[1.35rem] leading-none">{price(product)}</span>
-            </Link>
-        </li>)}{Array.from({ length: (3 - listed.length % 3) % 3 }, (_, i) => <li key={'gap' + i} aria-hidden="true" className="hidden bg-white xl:block" />)}</ul>}
-    </>;
+const NOTHING = { q: '', category: '', city: '', area: '', min: '', max: '', stock: '', sort: '' };
+
+/** The choices live in the address, so a filtered page can be sent to a friend. */
+const homeUrl = filters => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
+
+    return query ? '/?' + query : '/';
+};
+const go = filters => router.get(homeUrl(filters), {}, { preserveScroll: true, preserveState: true });
+
+function Sort({ filters, className = '' }) {
+    const { t } = useTranslation();
+
+    return <label className={'flex items-center gap-2 text-sm text-muted ' + className}><span className="max-lg:sr-only">{t('filter.sort')}</span>
+        <select name="sort" value={filters.sort} onChange={event => go({ ...filters, sort: event.target.value })} className="min-h-11 w-full min-w-0 rounded-control border border-line bg-white px-3 font-semibold text-ink lg:min-h-10">
+            <option value="">{t('filter.newest')}</option><option value="price_asc">{t('filter.cheapest')}</option><option value="price_desc">{t('filter.dearest')}</option>
+        </select>
+    </label>;
+}
+
+/** On a phone the filters slide up over the page and take effect together. */
+function Sheet({ sheet, filters, types, areas }) {
+    const { t } = useTranslation();
+    const [draft, setDraft] = useState(filters);
+    useEffect(() => { setDraft(filters); }, [filters]);
+    const close = () => sheet.current.close();
+
+    return <dialog ref={sheet} aria-label={t('filter.filters')} onClose={() => setDraft(filters)} onClick={event => { if (event.target === sheet.current) close(); }} className="mx-0 mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-white p-0 text-ink backdrop:bg-ink/50 lg:hidden">
+        <form className="flex max-h-[88dvh] flex-col" onSubmit={event => { event.preventDefault(); close(); go(draft); }}>
+            <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4.5"><p className="text-lg font-bold">{t('filter.filters')}</p><button type="button" aria-label={t('filter.close')} onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-soft"><Icon name="close" size={22} /></button></div>
+            <div className="min-h-0 flex-1 overflow-y-auto"><Filters value={draft} onChange={setDraft} types={types} areas={areas} /></div>
+            <div className="flex gap-2.5 border-t border-line p-3"><button type="button" className={quietClass + ' flex-1'} onClick={() => setDraft({ ...NOTHING, q: draft.q, sort: draft.sort })}>{t('filter.clear')}</button><button data-show className={buttonClass + ' flex-2'}>{t('filter.show')}</button></div>
+        </form>
+    </dialog>;
 }
 
 /** Each shop with where it is and a taste of what it sells. */
 function Shops({ shops }) {
     const { t } = useTranslation();
 
-    return <section className="mt-10 lg:mt-14">
-        <h2 className="text-2xl font-bold lg:text-3xl">{t('work.shops')}</h2>
-        <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:mt-6 lg:grid-cols-3">{shops.map(shop => <li key={shop.id} className="relative flex flex-col overflow-hidden rounded-panel bg-white shadow-card">
+    return <section className="mt-8">
+        <h2 className="text-xl font-bold lg:text-2xl">{t('work.shops')}</h2>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{shops.map(shop => <li key={shop.id} className="relative flex flex-col overflow-hidden rounded-panel bg-white shadow-card">
             <div className="on-dark flex items-center gap-3.5 deep px-5 py-4">
                 {shop.picture ? <img src={shop.picture} alt="" loading="lazy" className={'size-12 shrink-0 rounded-tile bg-white ' + (shop.picture_wide ? 'object-cover' : 'object-contain')} />
                     : <span className="grid size-12 shrink-0 place-items-center rounded-tile bg-white/10 text-sun"><Icon name="store" size={26} /></span>}
@@ -58,52 +74,67 @@ function Shops({ shops }) {
     </section>;
 }
 
-export default function Welcome({ shops, items, filters, shopTypes }) {
+export default function Welcome({ shops, items, filters, areas, shopTypes }) {
     const { t } = useTranslation();
     const [kept, setKept] = useState([]);
+    const sheet = useRef(null);
     useEffect(() => { setKept(keptTokens()); }, []);
-    useEffect(() => { sessionStorage.setItem('directory-search', location.pathname + location.search); }, [filters.q, filters.category, items?.current_page]);
+    useEffect(() => { sessionStorage.setItem('directory-search', location.pathname + location.search); }, [filters, items?.current_page]);
     const products = items?.data ?? [];
-    const filtered = Boolean(filters.q || filters.category);
-    const types = [...new Set([...shopTypes, filters.category].filter(Boolean))];
-    const Title = filtered ? 'h1' : 'h2';
+    const { q, category, city, area, min, max, stock } = filters;
+    const narrowed = [
+        category && [shopTypeLabel(t, category), { category: '' }],
+        city && [t('city.' + city), { city: '', area: '' }],
+        area && [area, { area: '' }],
+        (min || max) && [priceLabel(t, min, max) + ' ETB', { min: '', max: '' }],
+        stock && [t('filter.stock'), { stock: '' }],
+    ].filter(Boolean);
+    const filtered = Boolean(q) || narrowed.length > 0;
+    const types = [...new Set([...shopTypes, category].filter(Boolean))];
+    // Shops are not chosen by price, so they step aside when a price or stock filter is on.
+    const showShops = shops.data.length > 0 && !min && !max && !stock;
 
     return <div className="flex min-h-screen flex-col">
         <Head title={BRAND} />
-        <SiteHeader skip="#directory">
-            <div className={wrap + ' grid items-end gap-x-16 gap-y-5 pt-5 pb-6 ' + (filtered ? '' : 'sm:pt-10 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-16')}>
-                {!filtered && <h1 className="max-w-xl text-[2.125rem] leading-[1.06] font-bold tracking-[-0.035em] sm:text-5xl lg:text-[4.25rem]">{t('home.title')}</h1>}
-                <form action="/" role="search" className={'flex gap-1.5 rounded-panel bg-white p-1.5 shadow-card focus-within:ring-2 focus-within:ring-brand ' + (filtered ? 'max-w-2xl' : 'lg:mb-2')}>
-                    <label className="flex min-w-0 flex-1 items-center gap-2.5 pl-3"><Icon name="search" className="text-muted" />
-                        <input type="search" name="q" key={filters.q} defaultValue={filters.q} maxLength={100} aria-label={t('buy.looking_for')} placeholder={t('buy.looking_for')} className="h-12 w-full min-w-0 text-ellipsis bg-transparent sm:text-lg placeholder:text-muted focus:outline-none" /></label>
-                    {filters.category && <input type="hidden" name="category" value={filters.category} />}
-                    <button className={buttonClass + ' min-h-12 px-5'}>{t('directory.find')}</button>
-                </form>
+        <SiteHeader skip="#directory" search={{ q, keep: { ...filters, q: '' } }} />
+        <main id="directory" className={wrap + ' pt-3 pb-12 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:pt-6'}>
+            <aside aria-label={t('filter.filters')} className="hidden rounded-panel bg-white shadow-card lg:block">
+                <Filters instant value={filters} onChange={go} types={types} areas={areas} />
+            </aside>
+            <div className="min-w-0">
+                <div className="flex gap-2.5 lg:hidden">
+                    <button type="button" data-filters className={quietClass + ' flex-1'} onClick={() => sheet.current.showModal()}><Icon name="settings" size={19} />{t('filter.filters')}{narrowed.length > 0 && <span className="grid size-6 place-items-center rounded-full bg-brand text-sm text-white">{narrowed.length}</span>}</button>
+                    <Sort filters={filters} className="min-w-0 flex-1" />
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-4 lg:mt-0">
+                    <h1 className="text-xl font-bold lg:text-2xl">{t(filtered ? 'buy.found' : 'buy.in_stock_near')}</h1>
+                    <Sort filters={filters} className="max-lg:hidden [&_select]:w-auto" />
+                </div>
+                {narrowed.length > 0 && <ul className="mt-3 flex flex-wrap items-center gap-2">
+                    {narrowed.map(([label, without]) => <li key={label}><button type="button" aria-label={t('filter.remove', { name: label })} className="flex min-h-9 items-center gap-1.5 rounded-full bg-tint pr-2.5 pl-3.5 text-sm font-semibold text-brand" onClick={() => go({ ...filters, ...without })}>{label}<Icon name="close" size={16} /></button></li>)}
+                    {narrowed.length > 1 && <li><button type="button" className="min-h-9 px-2 text-sm font-semibold underline" onClick={() => go({ ...NOTHING, q, sort: filters.sort })}>{t('filter.clear')}</button></li>}
+                </ul>}
+                {kept.length > 0 && <Link data-my-keep href={'/kept/' + kept[0]} className={quietClass + ' mt-3 w-full sm:w-auto'}><Icon name="hold" size={20} />{t('keep.mine')}</Link>}
+                {q && showShops && <Shops shops={shops.data} />}
+                <div className="mt-3 lg:mt-4">
+                    {products.length > 0 && <Products products={products} />}
+                    {!products.length && !(q && showShops) && <Empty icon="search">{t(filtered ? 'buy.nothing' : 'home.empty')}</Empty>}
+                </div>
+                {(items?.prev_page_url || items?.next_page_url) && <nav className="mt-6 flex justify-between gap-3">
+                    {items.prev_page_url ? <Link className={quietClass} href={items.prev_page_url}><Icon name="back" size={18} />{t('home.previous')}</Link> : <span />}
+                    {items.next_page_url && <Link className={buttonClass} href={items.next_page_url}>{t('sell.show_more')}<Icon name="next" size={18} /></Link>}
+                </nav>}
+                {!q && showShops && <Shops shops={shops.data} />}
+                {!filtered && products.length > 0 && <section id="how" className="mt-10 scroll-mt-32">
+                    <h2 className="text-xl font-bold lg:text-2xl">{t('buy.how')}</h2>
+                    <ol className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-3">{[['search', 'find'], ['hold', 'keep'], ['store', 'pay']].map(([icon, key], index) => <li key={key} className="flex gap-3 border-t-2 border-forest pt-3">
+                        <Icon name={icon} size={24} className="mt-0.5 text-brand" />
+                        <span><span className="block leading-snug font-bold"><span className="num mr-2 text-muted">{index + 1}</span>{t('buy.how_' + key)}</span><span className="mt-1 block text-[0.9375rem] text-muted">{t('buy.how_' + key + '_help')}</span></span>
+                    </li>)}</ol>
+                </section>}
             </div>
-        </SiteHeader>
-        <main id="directory" className={wrap + ' pt-5 pb-14 lg:pt-8'}>
-            <nav aria-label={t('directory.category')} className="rail pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-                <Link href={filters.q ? '/?q=' + encodeURIComponent(filters.q) : '/'} aria-current={filters.category ? undefined : 'true'} className={chipLink(!filters.category)}>{t('sell.all')}</Link>
-                {types.map(type => <Link key={type} href={'/?' + new URLSearchParams({ ...(filters.q ? { q: filters.q } : {}), category: type })} aria-current={filters.category === type ? 'true' : undefined} className={chipLink(filters.category === type)}>{shopTypeLabel(t, type)}</Link>)}
-            </nav>
-            {kept.length > 0 && <Link data-my-keep href={'/kept/' + kept[0]} className={quietClass + ' mt-4 w-full sm:w-auto'}><Icon name="hold" size={20} />{t('keep.mine')}</Link>}
-            {filtered && shops.data.length > 0 && <Shops shops={shops.data} />}
-            {(products.length > 0 || !filtered) && <Title className="mt-6 mb-4 text-2xl font-bold lg:mt-9 lg:mb-6 lg:text-3xl">{t(filtered ? 'buy.found' : 'buy.in_stock_near')}</Title>}
-            <Products products={products} />
-            {!products.length && !(filtered && shops.data.length) && <div className="mt-6"><Empty icon="search">{t(filtered ? 'buy.nothing' : 'home.empty')}</Empty></div>}
-            {(items?.prev_page_url || items?.next_page_url) && <nav className="mt-8 flex justify-between gap-3">
-                {items.prev_page_url ? <Link className={quietClass} href={items.prev_page_url}><Icon name="back" size={18} />{t('home.previous')}</Link> : <span />}
-                {items.next_page_url && <Link className={buttonClass} href={items.next_page_url}>{t('sell.show_more')}<Icon name="next" size={18} /></Link>}
-            </nav>}
-            {!filtered && shops.data.length > 0 && <Shops shops={shops.data} />}
-            {!filtered && products.length > 0 && <section id="how" className="mt-12 scroll-mt-24 lg:mt-20">
-                <h2 className="text-2xl font-bold lg:text-3xl">{t('buy.how')}</h2>
-                <ol className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-3 lg:mt-6">{[['search', 'find'], ['hold', 'keep'], ['store', 'pay']].map(([icon, key], index) => <li key={key} className="flex gap-4 border-t-2 border-forest pt-4">
-                    <Icon name={icon} size={26} className="mt-0.5 text-brand" />
-                    <span><span className="block text-lg leading-snug font-bold"><span className="num mr-2 text-muted">{index + 1}</span>{t('buy.how_' + key)}</span><span className="mt-1 block text-[0.9375rem] text-muted">{t('buy.how_' + key + '_help')}</span></span>
-                </li>)}</ol>
-            </section>}
         </main>
-        <SiteFooter sell />
+        <Sheet sheet={sheet} filters={filters} types={types} areas={areas} />
+        <SiteFooter />
     </div>;
 }

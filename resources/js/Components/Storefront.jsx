@@ -3,8 +3,8 @@ import { useTranslation } from '../hooks/useTranslation';
 import { SiteFooter, SiteHeader } from './Public';
 import { Badge, Icon, quietClass } from './ui';
 
-export function Storefront({ title, main, children }) {
-    return <div className="flex min-h-screen flex-col"><Head title={title} /><SiteHeader list skip={'#' + main} />{children}<SiteFooter /></div>;
+export function Storefront({ title, main, children, search }) {
+    return <div className="flex min-h-screen flex-col"><Head title={title} /><SiteHeader list search={search} skip={'#' + main} />{children}<SiteFooter /></div>;
 }
 
 export function MarketPager({ page }) {

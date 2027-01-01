@@ -99,7 +99,8 @@ class PublicDirectoryTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page->has('shops.data', 9)->has('shops.data.0.products', 6)
             ->where('shops.data.0.product_count', 8)->where('shops.total', 10)->where('stats.products', 80)->etc());
         $selects = array_filter($queries, fn (array $query): bool => str_starts_with(strtolower(ltrim($query['query'])), 'select'));
-        $this->assertLessThanOrEqual(7, count($selects));
+        // A fixed number however many shops there are; two of them are for the location filter.
+        $this->assertLessThanOrEqual(9, count($selects));
         $firstIds = array_column($response->viewData('page')['props']['shops']['data'], 'id');
         $second = $this->get('/?page=2');
         $second->assertInertia(fn (Assert $page) => $page->has('shops.data', 1)->where('shops.current_page', 2)->etc());

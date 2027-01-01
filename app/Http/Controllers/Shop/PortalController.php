@@ -121,7 +121,7 @@ class PortalController extends Controller
         $tenant = Tenant::query()->select('tenants.*')->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->findOrFail($context->requireId());
         Gate::authorize('update', $tenant);
 
-        return Inertia::render('Shop/ShopPage', ['shop' => $tenant->only(['name', 'phone', 'address', 'map_location', 'open_times', 'working_hours', 'is_public_in_directory']), 'days' => OpeningHours::DAYS,
+        return Inertia::render('Shop/ShopPage', ['shop' => $tenant->only(['name', 'phone', 'address', 'city', 'area', 'map_location', 'open_times', 'working_hours', 'is_public_in_directory']), 'days' => OpeningHours::DAYS,
             'contactConfirmed' => $tenant->hasConfirmedContact(), 'canPublish' => Gate::allows('shop.publish'), 'action' => route('shop.settings.update'),
             'publicUrl' => $tenant->is_public_in_directory ? route('directory.shop', $tenant->id) : null,
             'picture' => ShopPicture::owned($tenant->logo, (int) $tenant->id) ? route('shop.page.picture', ['v' => ShopPicture::version($tenant->logo)], false) : null,

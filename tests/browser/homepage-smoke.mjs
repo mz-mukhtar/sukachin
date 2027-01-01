@@ -102,7 +102,7 @@ try {
             await waitFor(`document.querySelector('[name=q]') && new URL(location.href).searchParams.get('q') === ${JSON.stringify(name)}`);
         }
         await search('Shelf coffee 15');
-        await evaluate("Array.from(document.querySelectorAll('#directory [data-item] a')).find(a => [...a.querySelectorAll('span')].some(part => part.textContent === 'Shelf coffee 15')).click()");
+        await evaluate("Array.from(document.querySelectorAll('#directory [data-item] a')).find(a => a.textContent === 'Shelf coffee 15').click()");
         await waitFor("document.querySelector('main h1')?.textContent === 'Shelf coffee 15'");
         assert.ok(await evaluate('document.body.innerText.includes("52.25 ETB") && !!document.querySelector("a[href^=tel]")'));
         for (const language of ['am', 'om', 'en']) {

@@ -338,7 +338,7 @@ class ShopAdministration
             if (array_key_exists('is_public_in_directory', $data) || array_key_exists('publish_working_hours', $data) || array_key_exists('confirm_public_contact', $data)) {
                 abort_unless($this->access->allows($actor, 'shop.publish', $tenant), 403);
             }
-            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'map_location', 'working_hours', 'open_times', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']));
+            $safe = array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'address', 'city', 'area', 'map_location', 'working_hours', 'open_times', 'publish_working_hours', 'is_public_in_directory', 'category', 'tax_mode', 'tax_inclusive']));
             if (isset($safe['map_location'])) {
                 $safe['map_location'] = MapLocation::read($safe['map_location']);
             }
