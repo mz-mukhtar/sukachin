@@ -1602,7 +1602,14 @@
         "open": "The cash box is not closed yet",
         "all_fine": "Nothing needs you today.",
         "send": "Send me this every evening",
-        "after_closing": "After the cash box is closed, or at closing time"
+        "after_closing": "After the cash box is closed, or at closing time",
+        "part_net_tax": "Tax",
+        "part_net_cogs": "What the sold goods cost",
+        "part_expenses": "Expenses",
+        "part_stock_loss": "Lost or broken stock",
+        "part_money_lost": "Money that did not arrive",
+        "part_stock_difference": "Cost difference for stock sold unrecorded",
+        "part_delivery_fix": "Delivery price corrections"
     },
     "photos": {
         "title": "Old payment photos",

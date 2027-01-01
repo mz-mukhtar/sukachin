@@ -77,6 +77,31 @@ class OwnerReports
         return $period;
     }
 
+    /**
+     * What came off the money sold to leave the profit, line by line, so that a loss explains itself.
+     *
+     * @param  array<string, int>  $totals
+     * @return list<array{key: string, minor: int}>
+     */
+    public static function takenFromSales(array $totals): array
+    {
+        if (! isset($totals['gross_profit'])) {
+            return [];
+        }
+        $keys = ['net_tax', 'net_cogs'];
+        if (isset($totals['after_expenses'])) {
+            array_push($keys, 'expenses', 'stock_loss', 'money_lost', 'stock_difference', 'delivery_fix');
+        }
+        $taken = [];
+        foreach ($keys as $key) {
+            if (($totals[$key] ?? 0) !== 0) {
+                $taken[] = ['key' => $key, 'minor' => (int) $totals[$key]];
+            }
+        }
+
+        return $taken;
+    }
+
     public function parameters(array $period): array
     {
         return array_intersect_key($period, array_flip(['from', 'to', 'snapshot']));

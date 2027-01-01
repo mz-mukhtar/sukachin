@@ -43,6 +43,7 @@ class DaySummary
             'sold_minor' => (int) ($today['after_refunds'] ?? 0),
             'difference_minor' => (int) ($today['after_refunds'] ?? 0) - (int) ($before['after_refunds'] ?? 0),
             'profit_minor' => $today['after_expenses'] ?? $today['gross_profit'] ?? null,
+            'taken' => OwnerReports::takenFromSales($today),
             'missing_minor' => -(int) $missing->sum('variance_minor'),
             'missing' => $missing->map(fn (object $row): array => ['name' => $row->name, 'missing_minor' => -(int) $row->variance_minor, 'counted_minor' => (int) $row->counted_minor])->all(),
             'check' => DB::table('sale_payments')->where('tenant_id', $tenant)->whereIn('status', ['unchecked', 'problem'])->count(),

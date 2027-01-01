@@ -67,6 +67,8 @@ class PeriodReport
             'profit_minor' => $totals['after_expenses'] ?? $totals['gross_profit'] ?? null,
             'cost_minor' => $totals['net_cogs'] ?? null,
             'expenses_minor' => $totals['expenses'] ?? null,
+            // Cost and expenses have their own lines above; these are the rest of what lowers the profit.
+            'taken' => array_values(array_filter(OwnerReports::takenFromSales($totals), fn (array $line): bool => ! in_array($line['key'], ['net_cogs', 'expenses'], true))),
             'paid' => $sales ? ['cash' => (int) $totals['sales_cash'], 'telebirr' => (int) $totals['sales_telebirr'], 'bank' => (int) $totals['sales_bank']] : null,
             'bars' => $sales ? $this->bars($kind, $calendar, $range, $period) : null,
             'best' => $sales ? $this->best($period) : null,

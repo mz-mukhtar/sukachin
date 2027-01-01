@@ -34,6 +34,7 @@ export default function DaySummary({ figures, day, isToday, sendEvening }) {
                 <p className="num mt-1 text-[clamp(2.6rem,14.2vw,3.75rem)] leading-none wrap-anywhere sm:text-7xl">{amount(figures.sold_minor)} <span className="etb">ETB</span></p>
                 <p className="mt-3 text-white/80">{t(difference >= 0 ? 'rep.more_than_today' : 'rep.less_than_today', { amount: etb(Math.abs(difference)) })}</p>
                 {figures.profit_minor !== null && <p className="mt-5 flex items-baseline justify-between border-t border-white/15 pt-4"><span className="text-white/80">{t('rep.profit')}</span><strong className="num text-3xl leading-none">{amount(figures.profit_minor)} <span className="etb">ETB</span></strong></p>}
+                {figures.taken.length > 0 && <dl data-taken className="mt-3 space-y-1.5 text-[0.9375rem]">{figures.taken.map(line => <div key={line.key} className="flex items-baseline justify-between gap-3"><dt className="text-white/70">{t('sum.part_' + line.key)}</dt><dd className="num whitespace-nowrap">{amount(-line.minor)}</dd></div>)}</dl>}
             </div></section>
             {todo.length > 0 ? <Card flush className="px-4 sm:px-5"><List>{todo.map(item => <li key={item.key}><Link href={item.href} className="-mx-2 block rounded-control px-2 hover:bg-page"><Row icon={item.icon} tone={item.warn ? 'bad' : 'wait'} title={item.title} detail={item.detail} go /></Link></li>)}</List></Card>
                 : <Notice as="p" tone="good">{t('sum.all_fine')}</Notice>}

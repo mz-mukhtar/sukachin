@@ -69,6 +69,8 @@ class StockCorrectionTest extends TestCase
         $this->assertDatabaseHas('stock_corrections', ['reason' => 'broken', 'before_milli' => 5000, 'after_milli' => 2000, 'loss_minor' => 13000, 'actor_id' => $owner->id]);
         $this->assertDatabaseHas('shop_activity', ['event' => 'stock.corrected', 'actor_id' => $owner->id, 'subject_id' => $product->id]);
         $this->get('/shop/reports')->assertInertia(fn ($page) => $page->where('totals.stock_loss', 13000)->where('totals.after_expenses', -13000));
+        // A day in loss says what took the money.
+        $this->get('/shop/summary')->assertInertia(fn ($page) => $page->where('figures.profit_minor', -13000)->where('figures.taken', [['key' => 'stock_loss', 'minor' => 13000]]));
     }
 
     public function test_found_stock_is_added_at_the_price_the_shop_paid(): void

@@ -1602,7 +1602,14 @@
         "open": "Saanduqni maallaqaa hin cufamne",
         "all_fine": "Har’a wanti si barbaadu hin jiru.",
         "send": "Galgala hunda naaf ergi",
-        "after_closing": "Erga saanduqni maallaqaa cufamee booda, ykn sa’aatii cufiinsaatti"
+        "after_closing": "Erga saanduqni maallaqaa cufamee booda, ykn sa’aatii cufiinsaatti",
+        "part_net_tax": "Taaksii",
+        "part_net_cogs": "Gatii meeshaa gurguramee",
+        "part_expenses": "Baasii",
+        "part_stock_loss": "Meeshaa bade ykn cabe",
+        "part_money_lost": "Maallaqa hin gahin",
+        "part_stock_difference": "Garaagarummaa gatii meeshaa osoo hin galmaa'in gurguramee",
+        "part_delivery_fix": "Sirreeffama gatii meeshaa galee"
     },
     "photos": {
         "title": "Suuraa kaffaltii durii",

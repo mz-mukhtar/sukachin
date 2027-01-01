@@ -1602,7 +1602,14 @@
         "open": "የገንዘብ ሳጥኑ ገና አልተዘጋም",
         "all_fine": "ዛሬ የሚያስፈልግዎ ነገር የለም።",
         "send": "ይህን በየምሽቱ ላክልኝ",
-        "after_closing": "የገንዘብ ሳጥኑ ከተዘጋ በኋላ፣ ወይም በመዝጊያ ሰዓት"
+        "after_closing": "የገንዘብ ሳጥኑ ከተዘጋ በኋላ፣ ወይም በመዝጊያ ሰዓት",
+        "part_net_tax": "ታክስ",
+        "part_net_cogs": "የተሸጠው ዕቃ ዋጋ",
+        "part_expenses": "ወጪ",
+        "part_stock_loss": "የጠፋ ወይም የተሰበረ ዕቃ",
+        "part_money_lost": "ያልደረሰ ገንዘብ",
+        "part_stock_difference": "ሳይመዘገብ የተሸጠ ዕቃ የዋጋ ልዩነት",
+        "part_delivery_fix": "የተስተካከለ የገቢ ዕቃ ዋጋ"
     },
     "photos": {
         "title": "የቆዩ የክፍያ ፎቶዎች",
