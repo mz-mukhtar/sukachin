@@ -4,9 +4,9 @@ import { useEffect } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
 import { birr } from '../format';
 import MobileMenu from './MobileMenu';
-import { Icon, iconClass, inputClass, Mark, quietClass, sellClass } from './ui';
+import { Icon, iconClass, inputClass, Mark, quietClass } from './ui';
 
-export const wrap = 'mx-auto w-full max-w-7xl px-4 sm:px-8';
+export const wrap = 'mx-auto w-full max-w-[105rem] px-3 sm:px-6 lg:px-8';
 
 /** The three languages, each in its own letters. `full` writes their names out, for the menu. */
 export function Language({ full = false }) {
@@ -22,77 +22,87 @@ const places = [['/', 'public.find', 'search'], ['/about', 'buy.about', 'info'],
 const menuLink = 'flex min-h-13 items-center gap-3 rounded-control px-3 text-lg font-medium hover:bg-soft aria-[current=page]:bg-tint aria-[current=page]:font-semibold';
 
 /**
+ * Buyers never sign in, so the public pages offer them no way to. Someone who is signed in gets one way back to
+ * their work. Shops sign in from the foot of the page, from /login, or by opening the installed app.
+ */
+function useMine() {
+    const { account, accountRoutes, workplace } = usePage().props;
+    if (!account || !accountRoutes) return null;
+    if (workplace) return workplace;
+
+    return { label: 'authui.account', url: account.verified === false ? accountRoutes.verification : accountRoutes.account };
+}
+
+/**
  * The top of every page buyers see: a bar that stays in reach, then whatever the page puts under it.
  * `list` shows the languages as a list, where a page is about something else.
  */
-export function SiteHeader({ list = false, children, skip = '#main' }) {
+export function SiteHeader({ list = false, search, skip = '#main' }) {
     const { t, locale, changeLocale } = useTranslation();
-    const page = usePage();
-    const { account, accountRoutes } = page.props;
-    const path = page.url.split('?')[0];
     useEffect(() => { document.documentElement.lang = locale; }, [locale]);
-    const mine = account && accountRoutes ? (account.verified === false ? accountRoutes.verification : accountRoutes.account) : accountRoutes?.login ?? '/login';
-    const current = href => (path === href ? 'page' : undefined);
-    const you = t(account ? 'authui.account' : 'authui.login');
+    const mine = useMine();
 
     return <>
         <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md print:hidden">
             <a href={skip} className="sr-only focus:not-sr-only">{t('catalogui.skip')}</a>
-            <div className={wrap + ' flex min-h-16 items-center gap-2 lg:min-h-19 lg:gap-6'}>
-                <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center gap-2 text-base leading-tight font-bold sm:gap-2.5 sm:text-lg lg:mr-4"><Mark size={32} /><span>{BRAND}</span></Link>
-                <nav aria-label={t('adminui.navigation')} className="mr-auto hidden items-stretch gap-1 lg:flex">
-                    {places.map(([href, label]) => <Link key={href} href={href} aria-current={current(href)} className="flex min-h-19 items-center whitespace-nowrap border-b-2 border-transparent px-3 font-medium text-muted hover:text-ink aria-[current=page]:border-forest aria-[current=page]:font-semibold aria-[current=page]:text-ink">{t(label)}</Link>)}
-                </nav>
-                <div className="hidden lg:block">{list ? <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className="min-h-10 max-w-32 rounded-control bg-white px-2 text-[0.9375rem] font-medium text-ink shadow-card">
+            <div className={wrap + ' flex min-h-16 flex-wrap items-center gap-x-2 lg:min-h-19 lg:flex-nowrap lg:gap-x-6'}>
+                <Link href="/" className="mr-auto flex min-h-16 min-w-0 items-center gap-2 text-base leading-tight font-bold sm:gap-2.5 sm:text-lg lg:mr-0"><Mark size={32} /><span>{BRAND}</span></Link>
+                {search && <Search {...search} />}
+                <div className="hidden lg:ml-auto lg:block">{list ? <select aria-label={t('home.language')} value={locale} onChange={event => changeLocale(event.target.value)} className="min-h-10 max-w-32 rounded-control bg-white px-2 text-[0.9375rem] font-medium text-ink shadow-card">
                     <option value="en">English</option><option value="am">አማርኛ</option><option value="om">Afaan Oromo</option></select> : <Language />}</div>
-                <Link href={mine} className="hidden min-h-11 items-center gap-2 rounded-control px-3 font-semibold whitespace-nowrap hover:bg-soft lg:flex"><Icon name="person" />{you}</Link>
-                <span className="hidden shrink-0 whitespace-nowrap xl:block"><Link href="/apply" className={quietClass}><Icon name="store" size={19} />{t('public.open_shop')}</Link></span>
+                {mine && <span className="hidden shrink-0 whitespace-nowrap lg:block"><Link data-mine href={mine.url} className={quietClass}><Icon name="store" size={19} />{t(mine.label)}</Link></span>}
                 <PublicMenu />
             </div>
         </header>
-        {children && <div className="border-b border-line bg-white">{children}</div>}
     </>;
+}
+
+/** Looking for a thing is what most people come to do, so the box for it stays at the top. */
+function Search({ q = '', keep = {} }) {
+    const { t } = useTranslation();
+
+    // On a phone it takes the line under the name and the menu.
+    return <form action="/" role="search" className="order-last mb-3 flex w-full items-center gap-2 rounded-full bg-soft p-1 pl-4 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand lg:order-none lg:mb-0 lg:max-w-2xl lg:flex-1">
+        <Icon name="search" size={20} className="text-muted" />
+        <input type="search" name="q" key={q} defaultValue={q} maxLength={100} aria-label={t('buy.looking_for')} placeholder={t('buy.looking_for')} className="h-10 min-w-0 flex-1 bg-transparent text-ellipsis placeholder:text-muted focus:outline-none" />
+        {Object.entries(keep).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+        <button className="min-h-10 shrink-0 rounded-full bg-brand px-5 font-semibold text-white">{t('directory.find')}</button>
+    </form>;
 }
 
 /** On a phone everything that is not the name of the site is in here. */
 export function PublicMenu() {
     const { t } = useTranslation();
     const page = usePage();
-    const { account, accountRoutes } = page.props;
     const path = page.url.split('?')[0];
-    const mine = account && accountRoutes ? (account.verified === false ? accountRoutes.verification : accountRoutes.account) : accountRoutes?.login ?? '/login';
+    const mine = useMine();
     const current = href => (path === href ? 'page' : undefined);
 
     return <MobileMenu id="site-menu">
         <nav aria-label={t('adminui.navigation')} className="grid gap-0.5">
             {places.map(([href, label, icon]) => <Link key={href} href={href} aria-current={current(href)} className={menuLink}><Icon name={icon} />{t(label)}</Link>)}
             <Link href="/privacy" aria-current={current('/privacy')} className={menuLink}><Icon name="shield" />{t('public.privacy_title')}</Link>
-            <Link href={mine} aria-current={current(mine)} className={menuLink}><Icon name="person" />{t(account ? 'authui.account' : 'authui.login')}</Link>
+            {mine && <Link data-mine href={mine.url} aria-current={current(mine.url)} className={menuLink}><Icon name="store" />{t(mine.label)}</Link>}
         </nav>
         <div className="mt-3 border-t border-line pt-3"><p className="mb-2 px-3 text-sm font-semibold text-muted">{t('home.language')}</p><Language full /></div>
-        <Link href="/contact" className={sellClass + ' mt-3 w-full'}>{t('public.try_free')}</Link>
     </MobileMenu>;
 }
 
 /** The foot of every public page. `sell` puts the word to shop owners on top of it. */
-export function SiteFooter({ sell = false }) {
+export function SiteFooter() {
     const { t } = useTranslation();
+    const mine = useMine();
     const columns = [
         ['public.for_buyers', [['/', 'public.find'], ['/#how', 'buy.how']]],
-        ['public.for_shops', [['/contact', 'buy.contact'], ['/apply', 'public.open_shop'], ['/login', 'authui.login']]],
+        ['public.for_shops', [['/contact', 'public.sell_here'], mine ? [mine.url, mine.label] : ['/login', 'public.shop_login']]],
         ['public.company', [['/about', 'buy.about'], ['/privacy', 'public.privacy_title']]],
     ];
 
     return <footer className="on-dark mt-auto deep print:hidden"><div className={wrap + ' pt-10 pb-6 lg:pt-14'}>
-        {sell && <section className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-white/15 pb-10">
-            <div className="max-w-xl"><h2 className="text-3xl leading-tight font-bold sm:text-4xl">{t('buy.have_shop')}</h2><p className="mt-2 text-lg text-white/80">{t('buy.shop_reasons')}</p></div>
-            <Link href="/contact" className={sellClass + ' w-full px-7 sm:w-auto'}>{t('public.try_free')}</Link>
-        </section>}
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
             <div className="col-span-2 lg:col-span-1">
                 <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 text-xl font-bold"><span className="rounded-[0.6rem] ring-1 ring-white/25"><Mark size={34} /></span>{BRAND}</Link>
-                <p className="mt-2 text-2xl leading-snug font-semibold text-balance">{t('public.slogan')}</p>
-                <p className="mt-1 text-white/70">{t('home.eyebrow')}</p>
+                <p className="mt-2 text-white/70">{t('home.eyebrow')}</p>
             </div>
             {columns.map(([title, links]) => <nav key={title} aria-label={t(title)}>
                 <h2 className="text-base font-bold text-sun">{t(title)}</h2>

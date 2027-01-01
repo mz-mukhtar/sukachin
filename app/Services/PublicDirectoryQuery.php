@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Support\Cities;
 use App\Support\Exact;
 use App\Support\MapLocation;
 use App\Support\OpeningHours;
@@ -22,8 +23,15 @@ class PublicDirectoryQuery
 
     public const PRODUCTS_PER_SHOP = 6;
 
-    public function home(string $search = '', string $category = ''): array
+    private const FILTERS = ['q' => '', 'category' => '', 'city' => '', 'area' => '', 'min' => '', 'max' => '', 'stock' => '', 'sort' => ''];
+
+    /** @param  array<string, string>  $filters  any of FILTERS; prices are decimal strings already checked */
+    public function home(array $filters = []): array
     {
+        $filters = [...self::FILTERS, ...$filters];
+        ['q' => $search, 'category' => $category] = $filters;
+        // False only while the database is still from before shops could say their area.
+        $this->hasAreas = Schema::hasColumn('tenants', 'area');
         $tables = Schema::getTableListing(schemaQualified: false);
         $hasPlans = in_array('staff_invitations', $tables, true);
         $catalog = $hasPlans && in_array('catalog_imports', $tables, true);
@@ -40,6 +48,7 @@ class PublicDirectoryQuery
         if ($category !== '') {
             $shopsQuery->where('category', $category);
         }
+        $this->inPlace($shopsQuery, $filters);
 
         $count = ['products' => fn (Builder $items) => $this->published($items, $catalog)];
         $counts = (clone $shopsQuery)->select('id')->withCount($count);
@@ -53,15 +62,51 @@ class PublicDirectoryQuery
             }])
             ->withCount($count)->orderBy('name')->orderBy('id')->paginate(self::SHOPS_PER_PAGE, total: (int) $totals->shops);
         abort_if($shops->currentPage() > $shops->lastPage(), 404);
-        $shops->appends(array_filter(['q' => $search, 'category' => $category], fn ($value) => $value !== ''));
+        $shops->appends($this->given($filters));
         $shops->through(fn (Tenant $shop): array => [
             ...$this->shopData($shop),
             'product_count' => $shop->products_count,
             'products' => $shop->products->map($this->productData(...))->all(),
         ]);
 
-        return ['filters' => ['q' => $search, 'category' => $category], 'shops' => $shops->toArray(), 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
-            'items' => $hasPlans && $inventory ? $this->items($catalog, $search, $category) : null];
+        return ['filters' => $filters, 'shops' => $shops->toArray(), 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
+            'items' => $hasPlans && $inventory ? $this->items($catalog, $filters) : null,
+            'areas' => $hasPlans && $this->hasAreas ? $this->shops()->whereNotNull('area')->where('area', '!=', '')
+                ->when($filters['city'] !== '', fn (Builder $query) => $query->where('city', $filters['city']))
+                ->distinct()->orderBy('area')->limit(50)->pluck('area')->all() : []];
+    }
+
+    /** The filters that say something, for the addresses of the next pages. */
+    private function given(array $filters): array
+    {
+        return array_filter($filters, fn (string $value): bool => $value !== '');
+    }
+
+    /**
+     * The town and neighbourhood a buyer asked for. A shop that has not chosen its town yet is still
+     * found when its written address names it.
+     */
+    private function inPlace(Builder $shops, array $filters): void
+    {
+        if ($filters['city'] !== '') {
+            $named = $this->pattern(Cities::NAMES[$filters['city']]);
+            $shops->where(function (Builder $matches) use ($filters, $named): void {
+                if (! $this->hasAreas) {
+                    $matches->whereRaw("address like ? escape '!'", [$named]);
+
+                    return;
+                }
+                $matches->where('city', $filters['city'])
+                    ->orWhere(fn (Builder $unsaid) => $unsaid->whereNull('city')->whereRaw("address like ? escape '!'", [$named]));
+            });
+        }
+        if ($filters['area'] !== '') {
+            $pattern = $this->pattern($filters['area']);
+            $shops->where(function (Builder $matches) use ($pattern): void {
+                $matches->whereRaw("address like ? escape '!'", [$pattern])
+                    ->when($this->hasAreas, fn (Builder $query) => $query->orWhereRaw("area like ? escape '!'", [$pattern]));
+            });
+        }
     }
 
     public const ITEMS_PER_PAGE = 24;
@@ -69,17 +114,34 @@ class PublicDirectoryQuery
     /** False only while the database is still from before items could be kept. */
     private bool $keeping = true;
 
-    /** Every shop's products on one page, what is in stock first. A buyer looks for things before shops. */
-    private function items(bool $catalog, string $search, string $category): array
-    {
-        $shops = $this->shops()->when($category !== '', fn (Builder $query) => $query->where('category', $category));
+    private bool $hasAreas = false;
 
-        return $this->productFields(Product::query(), $catalog)->whereIn('tenant_id', (clone $shops)->select('id'))
+    /** Every shop's products on one page, what is in stock first. A buyer looks for things before shops. */
+    private function items(bool $catalog, array $filters): array
+    {
+        $shops = $this->shops()->when($filters['category'] !== '', fn (Builder $query) => $query->where('category', $filters['category']))
+            ->tap(fn (Builder $query) => $this->inPlace($query, $filters));
+        // Prices are compared in cents, as whole numbers.
+        $price = 'COALESCE(selling_price_minor, selling_price * 100)';
+        $cents = fn (string $value): int => Exact::parse($value, 2, Exact::MONEY_MAX);
+
+        $items = $this->productFields(Product::query(), $catalog)->whereIn('tenant_id', (clone $shops)->select('id'))
             ->selectSub(DB::table('tenants')->select('name')->whereColumn('tenants.id', 'products.tenant_id'), 'shop_name')
-            ->when($search !== '', fn ($query) => $query->whereRaw("products.name like ? escape '!'", [$this->pattern($search)]))
-            ->orderByDesc('has_stock')->orderByDesc('id')->simplePaginate(self::ITEMS_PER_PAGE, pageName: 'items')
-            ->appends(array_filter(['q' => $search, 'category' => $category], fn ($value) => $value !== ''))
-            ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name])->toArray();
+            ->selectSub(DB::table('tenants')->select('category')->whereColumn('tenants.id', 'products.tenant_id'), 'shop_category')
+            ->when($filters['q'] !== '', fn ($query) => $query->whereRaw("products.name like ? escape '!'", [$this->pattern($filters['q'])]))
+            ->when($filters['min'] !== '', fn ($query) => $query->whereRaw("$price >= ?", [$cents($filters['min'])]))
+            ->when($filters['max'] !== '', fn ($query) => $query->whereRaw("$price <= ?", [$cents($filters['max'])]))
+            ->when($filters['stock'] !== '', fn ($query) => $query->whereExists($this->stock(true, false)));
+        match ($filters['sort']) {
+            'price_asc' => $items->orderByRaw("$price asc"),
+            'price_desc' => $items->orderByRaw("$price desc"),
+            // What is in stock first, and among that what has a photo to look at.
+            default => $items->orderByDesc('has_stock')->orderByRaw('case when image_url is null'.($catalog ? ' and image_path is null' : '').' then 1 else 0 end'),
+        };
+
+        return $items->orderByDesc('id')->simplePaginate(self::ITEMS_PER_PAGE, pageName: 'items')
+            ->appends($this->given($filters))
+            ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name, 'shop_category' => $product->shop_category])->toArray();
     }
 
     private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address', 'logo'];

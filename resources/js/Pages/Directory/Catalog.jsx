@@ -8,6 +8,7 @@ import { wrap } from '../../Components/Public';
 import { Availability, MarketPager, Storefront } from '../../Components/Storefront';
 import { bigClass, buttonClass, Card, Empty, Icon, inputClass, linkClass, More, Notice, Pairs, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
+import { shopTypeIcon } from '../../shopTypes';
 
 /** "Open now, until 22:00", and which days the shop is closed. Said only when the owner has set hours. */
 function OpenNow({ open }) {
@@ -53,7 +54,7 @@ export default function Catalog({ shop, product, products, q, sharing }) {
     if (product) {
         const pictured = Boolean(sharing?.pictures?.[0] || product.image_url);
 
-        return <Storefront title={product.name} main="catalog"><main id="catalog" className={wrap + ' pb-14 lg:pt-10'}>
+        return <Storefront title={product.name} main="catalog" search={{}}><main id="catalog" className={wrap + ' pb-14 lg:pt-10'}>
             <article className={'grid gap-x-14 ' + (pictured ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'mx-auto max-w-2xl')}>
                 {pictured && <div className="-mx-4 sm:mx-0 sm:pt-5 lg:sticky lg:top-24 lg:self-start lg:pt-0"><div className="aspect-[5/4] overflow-hidden bg-white ring-1 ring-line sm:rounded-3xl lg:aspect-square">
                     <ProductImage eager key={product.image_url} url={sharing?.pictures?.[0] ?? product.image_url} backup={product.image_url} name={product.name} fallback={t('home.imageUnavailable')} fit="object-contain" /></div></div>}
@@ -75,8 +76,6 @@ export default function Catalog({ shop, product, products, q, sharing }) {
         </main></Storefront>;
     }
 
-    const pictured = products.data.filter(item => item.image_url), listed = products.data.filter(item => !item.image_url);
-
     return <Storefront title={shop.name} main="catalog"><main id="catalog" className={wrap + ' pt-4 pb-14 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-x-12 lg:pt-9'}>
         <div className="lg:sticky lg:top-24 lg:self-start">
             <Link className={linkClass + ' mb-1'} href={lastPath('directory-search', '/')}><Icon name="back" size={18} />{t('home.shops')}</Link>
@@ -94,13 +93,7 @@ export default function Catalog({ shop, product, products, q, sharing }) {
                     <input type="search" name="q" maxLength={100} defaultValue={q} aria-label={t('owner.product_name')} placeholder={t('owner.product_name')} className={inputClass + ' min-h-11 sm:w-64'} />
                     <button className={quietClass}><Icon name="search" size={19} /><span className="max-sm:sr-only">{t('directory.find')}</span></button>{q && <Link className={quietClass} href={shopPath} aria-label={t('directory.clear')}><Icon name="close" size={19} /></Link>}
                 </form></div>
-            {pictured.length > 0 && <ul className={productGrid.replace('lg:grid-cols-4', 'lg:grid-cols-3').replace('xl:grid-cols-5', 'xl:grid-cols-4')}>{pictured.map((item, index) => <li key={item.id}><ListingCard eager={index === 0} product={item} href={`${shopPath}/products/${item.id}`} /></li>)}</ul>}
-            {listed.length > 0 && <ul data-price-list className={'divide-y divide-line overflow-hidden rounded-panel bg-white shadow-card ' + (pictured.length ? 'mt-6' : '')}>{listed.map(item => <li key={item.id}>
-                <Link href={`${shopPath}/products/${item.id}`} className="flex min-h-16 items-center gap-4 px-4 py-3.5 hover:bg-page sm:px-5">
-                    <span className="min-w-0 flex-1"><span className="block text-[1.0625rem] leading-snug font-semibold wrap-anywhere">{item.name}</span>{item.availability !== 'in_stock' && <span className="mt-1 block"><Availability value={item.availability} /></span>}</span>
-                    <span className="num shrink-0 text-right text-[1.35rem] leading-none">{birr(item.price)} <span className="etb">ETB{item.unit === 'kg' && ' / ' + unitName(t, 'kg')}</span></span>
-                </Link>
-            </li>)}</ul>}
+            {products.data.length > 0 && <ul className={productGrid.replace('lg:grid-cols-4', 'lg:grid-cols-3').replace('xl:grid-cols-5', 'xl:grid-cols-4')}>{products.data.map((item, index) => <li key={item.id}><ListingCard icon={shopTypeIcon(shop.category)} eager={index < 2} product={item} href={`${shopPath}/products/${item.id}`} /></li>)}</ul>}
             {!products.data.length && <Empty>{t(q ? 'directory.noMatch' : 'home.noProducts')}</Empty>}
             <MarketPager page={products} />
         </div>

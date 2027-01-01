@@ -5,6 +5,7 @@ import SettingsShell from '../../Components/SettingsShell';
 import ShopPhoto from '../../Components/ShopPhoto';
 import Switch from '../../Components/Switch';
 import { bigClass, buttonClass, Card, Icon, inputClass, Notice, quietClass } from '../../Components/ui';
+import { CITIES } from '../../cities';
 import { useTranslation } from '../../hooks/useTranslation';
 
 const USUAL = { from: '08:00', to: '20:00' };
@@ -13,7 +14,7 @@ const USUAL = { from: '08:00', to: '20:00' };
 export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl, picture, pictureAction, mediaAvailable }) {
     const { t } = useTranslation();
     const form = useForm({
-        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '', map_location: shop.map_location ?? '',
+        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '', city: shop.city ?? '', area: shop.area ?? '', map_location: shop.map_location ?? '',
         open_times: Object.fromEntries(days.map(day => [day, shop.open_times ? shop.open_times[day] ?? null : null])),
         ...(canPublish ? { is_public_in_directory: !!shop.is_public_in_directory, confirm_public_contact: contactConfirmed } : {}),
     });
@@ -46,6 +47,11 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
                             {canPublish && <label className="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-control bg-page px-3.5 font-semibold"><input type="checkbox" name="confirm_public_contact" checked={form.data.confirm_public_contact} onChange={event => form.setData('confirm_public_contact', event.target.checked)} />{t('buy.buyers_call')}</label>}
                         </div>
                         {field('address', 'buy.where', { maxLength: 500 })}
+                        <label className="block text-[0.9375rem] font-semibold">{t('filter.city')}
+                            <select name="city" className={inputClass + ' mt-1.5 font-normal'} value={form.data.city} onChange={event => form.setData('city', event.target.value)}>
+                                <option value="">{t('filter.city_choose')}</option>{CITIES.map(key => <option key={key} value={key}>{t('city.' + key)}</option>)}
+                            </select></label>
+                        <div>{field('area', 'filter.area', { maxLength: 80, placeholder: t('filter.area_example'), 'aria-describedby': 'area-help' })}<p id="area-help" className="mt-1.5 text-sm text-muted">{t('filter.area_help')}</p></div>
                     </Card>
                     <MapSpot value={form.data.map_location} onChange={value => form.setData('map_location', value)} error={form.errors.map_location} />
                 </div>
