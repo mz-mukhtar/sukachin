@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import MapSpot from '../../Components/MapSpot';
 import SettingsShell from '../../Components/SettingsShell';
 import ShopPhoto from '../../Components/ShopPhoto';
 import Switch from '../../Components/Switch';
@@ -12,7 +13,7 @@ const USUAL = { from: '08:00', to: '20:00' };
 export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl, picture, pictureAction, mediaAvailable }) {
     const { t } = useTranslation();
     const form = useForm({
-        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '',
+        from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '', map_location: shop.map_location ?? '',
         open_times: Object.fromEntries(days.map(day => [day, shop.open_times ? shop.open_times[day] ?? null : null])),
         ...(canPublish ? { is_public_in_directory: !!shop.is_public_in_directory, confirm_public_contact: contactConfirmed } : {}),
     });
@@ -46,6 +47,7 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
                         </div>
                         {field('address', 'buy.where', { maxLength: 500 })}
                     </Card>
+                    <MapSpot value={form.data.map_location} onChange={value => form.setData('map_location', value)} error={form.errors.map_location} />
                 </div>
                 <Card as="fieldset"><legend className="sr-only">{t('buy.when_open')}</legend>
                     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{t('buy.when_open')}</h2><button type="button" data-same className={quietClass} onClick={same}>{t('buy.same_every_day')}</button></div>

@@ -8,8 +8,10 @@ use App\Services\ShopAdministration;
 use App\Services\ShopBilling;
 use App\Support\AccessSwitches;
 use App\Support\Capabilities;
+use App\Support\MapLocation;
 use App\Support\OpeningHours;
 use App\Support\TenantContext;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,7 +52,7 @@ class AdministrationRequest extends FormRequest
             // Adding a person is a name, an email and a job. Changing what an existing person can do asks for the password.
             'shop.staff.store' => ['name' => $name, 'email' => $email, 'role' => ['required', Rule::in(ShopAdministration::STAFF_ROLES)], ...$this->switchRules()],
             'shop.staff.update' => ['email' => ['sometimes', ...$email], 'name' => $name, 'phone' => ['nullable', 'string', 'max:40'], 'role' => ['required', Rule::in(['owner', ...ShopAdministration::STAFF_ROLES])], 'is_active' => ['required', 'boolean'], 'denied' => ['sometimes', 'array', 'list', 'max:60'], 'denied.*' => ['string', Rule::in(array_filter(array_keys(Capabilities::ROLES), fn (string $key): bool => ! str_starts_with($key, 'platform.')))], ...$this->switchRules(), ...$password],
-            'shop.settings.update' => ['name' => $name, 'description' => ['nullable', 'string', 'max:2000'], 'email' => ['nullable', 'email:filter', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:500'], 'working_hours' => ['nullable', 'array', 'max:7'], 'working_hours.*' => ['nullable', 'string', 'max:100'], 'confirm_public_contact' => ['sometimes', 'boolean'], 'publish_working_hours' => ['sometimes', 'boolean'], 'is_public_in_directory' => ['sometimes', 'boolean'], ...$this->hoursRules(), ...$this->shopTypeAndTaxRules()],
+            'shop.settings.update' => ['name' => $name, 'description' => ['nullable', 'string', 'max:2000'], 'email' => ['nullable', 'email:filter', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:500'], 'map_location' => ['sometimes', 'nullable', 'string', 'max:2000', fn (string $attribute, mixed $value, Closure $fail) => is_string($value) && MapLocation::read($value) === null ? $fail('buy.map_invalid') : null], 'working_hours' => ['nullable', 'array', 'max:7'], 'working_hours.*' => ['nullable', 'string', 'max:100'], 'confirm_public_contact' => ['sometimes', 'boolean'], 'publish_working_hours' => ['sometimes', 'boolean'], 'is_public_in_directory' => ['sometimes', 'boolean'], ...$this->hoursRules(), ...$this->shopTypeAndTaxRules()],
             default => [],
         };
         foreach (['tenant_id', 'is_platform_admin', 'permissions_json', 'tax_mode', 'tax_rate', 'password', 'session_version'] as $key) {
@@ -93,7 +95,7 @@ class AdministrationRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['plan_id.in' => 'adminui.plan_required', '*' => 'adminui.invalid_input', 'current_password.*' => 'adminui.password_required'];
+        return ['plan_id.in' => 'adminui.plan_required', 'map_location.*' => 'buy.map_invalid', '*' => 'adminui.invalid_input', 'current_password.*' => 'adminui.password_required'];
     }
 
     protected function getRedirectUrl(): string

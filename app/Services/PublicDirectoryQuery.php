@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Support\Exact;
+use App\Support\MapLocation;
 use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
 use App\TenantStatus;
@@ -172,7 +173,7 @@ class PublicDirectoryQuery
 
     public function profile(int $shopId, ?int $productId = null, string $search = ''): ?array
     {
-        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'working_hours', 'publish_working_hours', 'open_times'])
+        $shop = $this->shops()->whereKey($shopId)->select([...self::SHOP_FIELDS, 'map_location', 'working_hours', 'publish_working_hours', 'open_times'])
             ->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->first();
         if (! $shop) {
             return null;
@@ -181,8 +182,10 @@ class PublicDirectoryQuery
         // Hours written as text before stay on show until the owner saves opening and closing times.
         $hours = $shop->publish_working_hours && ! $shop->open_times ? array_filter(array_intersect_key($shop->working_hours ?? [], $days), fn ($value) => is_string($value) && $value !== '') : [];
         $details = ['shop' => [...$this->shopData($shop), 'hours' => $hours, 'open' => OpeningHours::state($shop->open_times), 'times' => $shop->open_times,
-            // The phone's own map app looks the address up; no key and nothing to pay.
-            'map' => $shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->name.', '.$shop->address) : null]];
+            // The phone's own map app does the work; no key and nothing to pay. Without the shop's own spot it can only search the words.
+            'map' => $shop->map_location ? MapLocation::directions($shop->map_location)
+                : ($shop->address ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($shop->name.', '.$shop->address) : null),
+            'map_exact' => (bool) $shop->map_location]];
         if ($productId !== null) {
             $product = $this->visibleProduct($productId)->where('tenant_id', $shopId)->first();
 

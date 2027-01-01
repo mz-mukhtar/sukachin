@@ -1529,7 +1529,20 @@
         "shop_picture_help": "Your logo, or a photo of the shop front. Buyers see it.",
         "add_picture": "Add a picture",
         "change_picture": "Change the picture",
-        "remove_picture": "Remove"
+        "remove_picture": "Remove",
+        "map_title": "Location on the map",
+        "map_help": "Buyers press “Show the way” and their map takes them to your shop.",
+        "map_here": "Use where I am now",
+        "map_here_help": "Stand in your shop when you press this.",
+        "map_finding": "Finding you…",
+        "map_found": "Found, to about {{n}} metres. Press Save to keep it.",
+        "map_rough": "Your phone is only sure to about {{n}} metres. Step outside and try again, or paste a link from Google Maps.",
+        "map_failed": "Your phone did not give a location. Allow location for this site, or paste a link from Google Maps.",
+        "map_paste": "Or paste a Google Maps link",
+        "map_see": "See it on the map",
+        "map_remove": "Remove",
+        "map_invalid": "Paste a Google Maps link, or two numbers like 9.0108, 38.7612.",
+        "map_search": "Search on map"
     },
     "msg": {
         "title": "Phone messages",

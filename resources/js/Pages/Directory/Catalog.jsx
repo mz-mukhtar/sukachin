@@ -34,7 +34,7 @@ function Contact({ shop, product }) {
 
     return <div className="space-y-3">
         <OpenNow open={shop.open} />
-        {shop.address && <p className="flex gap-2.5"><Icon name="pin" size={19} className="mt-0.5 text-muted" /><span className="wrap-anywhere">{shop.address}{shop.map && <> <a className="font-semibold whitespace-nowrap text-brand underline underline-offset-4" href={shop.map} target="_blank" rel="noreferrer">{t('buy.show_way')}</a></>}</span></p>}
+        {(shop.address || shop.map_exact) && <p className="flex gap-2.5"><Icon name="pin" size={19} className="mt-0.5 text-muted" /><span className="wrap-anywhere">{shop.address}{shop.map && <> <a data-map className="font-semibold whitespace-nowrap text-brand underline underline-offset-4" href={shop.map} target="_blank" rel="noreferrer">{t(shop.map_exact ? 'buy.show_way' : 'buy.map_search')}</a></>}</span></p>}
         <ShopContact shop={shop} product={product} />
         <Hours shop={shop} />
     </div>;

@@ -21,6 +21,7 @@ class Tenant extends Model
         'name',
         'slug',
         'logo',
+        'map_location',
         'banner',
         'description',
         'category',

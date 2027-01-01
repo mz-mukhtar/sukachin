@@ -1529,7 +1529,20 @@
         "shop_picture_help": "Loogoo keessan, yookaan suuraa fuula dukkaanaa. Bittoonni ni argu.",
         "add_picture": "Suuraa dabali",
         "change_picture": "Suuraa jijjiiri",
-        "remove_picture": "Haqi"
+        "remove_picture": "Haqi",
+        "map_title": "Bakka kaartaa irraa",
+        "map_help": "Bittoonni “Karaa agarsiisi” yommuu tuqan kaartaan isaanii gara dukkaana keessanitti geessa.",
+        "map_here": "Bakka amma jiru fayyadami",
+        "map_here_help": "Yommuu kana tuqxan dukkaana keessan keessa dhaabadhaa.",
+        "map_finding": "Bakka keessan barbaadaa jira…",
+        "map_found": "Argameera, gara meetira {{n}}tti. Olkaa’uuf Olkaa’i tuqaa.",
+        "map_rough": "Bilbilli keessan gara meetira {{n}}tti qofa mirkanaa’a. Ala ba’aatii irra deebi’aa yaalaa, yookaan liinkii Google Maps maxxansaa.",
+        "map_failed": "Bilbilli keessan bakka hin kennine. Marsariitii kanaaf bakka hayyamaa, yookaan liinkii Google Maps maxxansaa.",
+        "map_paste": "Yookaan liinkii Google Maps maxxansaa",
+        "map_see": "Kaartaa irratti ilaali",
+        "map_remove": "Haqi",
+        "map_invalid": "Liinkii Google Maps yookaan lakkoofsa lama akka 9.0108, 38.7612 maxxansaa.",
+        "map_search": "Kaartaa irratti barbaadi"
     },
     "msg": {
         "title": "Ergaa bilbilaa",
