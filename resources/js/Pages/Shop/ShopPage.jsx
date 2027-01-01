@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import SettingsShell from '../../Components/SettingsShell';
+import ShopPhoto from '../../Components/ShopPhoto';
 import Switch from '../../Components/Switch';
 import { bigClass, buttonClass, Card, Icon, inputClass, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -8,7 +9,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 const USUAL = { from: '08:00', to: '20:00' };
 
 /** "Shop page and hours": what buyers see, and which days and times the shop is open. */
-export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl }) {
+export default function ShopPage({ shop, days, contactConfirmed, canPublish, action, publicUrl, picture, pictureAction, mediaAvailable }) {
     const { t } = useTranslation();
     const form = useForm({
         from: 'page', name: shop.name ?? '', phone: shop.phone ?? '', address: shop.address ?? '',
@@ -36,6 +37,7 @@ export default function ShopPage({ shop, days, contactConfirmed, canPublish, act
                 <div className="space-y-5">
                     {canPublish && <Card className={form.data.is_public_in_directory ? 'bg-tint!' : ''}><Switch name="show" label={<span className="text-lg">{t('buy.show_shop')}</span>} checked={form.data.is_public_in_directory} onChange={on => form.setData('is_public_in_directory', on)} />
                         <p className="-mt-1 text-[0.9375rem] text-muted">{t(form.data.is_public_in_directory ? 'buy.shown' : 'buy.hidden')}</p></Card>}
+                    <ShopPhoto picture={picture} action={pictureAction} mediaAvailable={mediaAvailable} />
                     <Card className="space-y-5">
                         {field('name', 'adminui.shop_name', { maxLength: 150, required: true })}
                         <div>

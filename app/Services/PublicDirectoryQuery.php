@@ -81,7 +81,13 @@ class PublicDirectoryQuery
             ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name])->toArray();
     }
 
-    private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address'];
+    private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address', 'logo'];
+
+    /** Whether buyers can see this shop at all. */
+    public function showsShop(int $id): bool
+    {
+        return $this->shops()->whereKey($id)->exists();
+    }
 
     private function pattern(string $text): string
     {
@@ -136,6 +142,8 @@ class PublicDirectoryQuery
             'category' => $shop->category,
             'phone' => $shop->hasConfirmedContact() ? $this->phone($shop->phone) : null,
             'address' => $shop->address,
+            'picture' => ShopPicture::owned($shop->logo, (int) $shop->id) ? route('public.shop-picture', ['id' => $shop->id, 'v' => ShopPicture::version($shop->logo)], false) : null,
+            'picture_wide' => str_ends_with((string) $shop->logo, '-w.jpg'),
         ];
     }
 

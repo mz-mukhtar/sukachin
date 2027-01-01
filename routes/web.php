@@ -30,6 +30,7 @@ use App\Http\Controllers\Shop\SalesController;
 use App\Http\Controllers\Shop\ShopRecordsController;
 use App\Http\Controllers\Shop\StaffController;
 use App\Http\Controllers\Shop\StockCountController;
+use App\Http\Controllers\ShopPictureController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireOfflineSelling;
 use App\Http\Middleware\ShowPlanEnded;
@@ -43,6 +44,7 @@ Route::get('/media/products/{id}', [ProductMediaController::class, 'publicImage'
 Route::get('/media/products/{id}/share.jpg', [ProductMediaController::class, 'publicShareImage'])->whereNumber('id')->name('public.product-share-image');
 
 Route::get('/media/products/{id}/card.jpg', [ProductMediaController::class, 'publicCard'])->whereNumber('id')->name('public.product-card');
+Route::get('/media/shops/{id}/picture.jpg', [ShopPictureController::class, 'publicImage'])->whereNumber('id')->name('public.shop-picture');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -122,6 +124,11 @@ Route::prefix('platform/shops')->name('platform.shops.')->middleware(['auth', 'v
 });
 Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('home');
+    Route::controller(ShopPictureController::class)->group(function (): void {
+        Route::get('/page/picture', 'show')->name('page.picture');
+        Route::post('/page/picture', 'store')->middleware('throttle:administration.write')->name('page.picture.store');
+        Route::delete('/page/picture', 'destroy')->middleware('throttle:administration.write')->name('page.picture.delete');
+    });
     Route::get('/settings/returns', [ReturnsController::class, 'settings'])->name('returns.settings');
     Route::post('/settings/returns', [ReturnsController::class, 'save']);
     Route::get('/returns', [ReturnsController::class, 'index'])->name('returns.index');

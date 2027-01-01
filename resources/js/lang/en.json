@@ -422,7 +422,8 @@
         "access_on": "Switched on",
         "end_date": "End date",
         "change_end_date": "Change the end date",
-        "save_end_date": "Save the end date"
+        "save_end_date": "Save the end date",
+        "event_shop_picture": "Shop picture changed"
     },
     "catalogui": {
         "products": "Products",
@@ -1523,7 +1524,12 @@
         "how_pay_help": "Go there, look at it, pay and take it.",
         "see_all": "See all {{n}} products",
         "edited_on_page": "Change the name, phone, address and who can see the shop on",
-        "contact": "Contact us"
+        "contact": "Contact us",
+        "shop_picture": "Logo or shop picture",
+        "shop_picture_help": "Your logo, or a photo of the shop front. Buyers see it.",
+        "add_picture": "Add a picture",
+        "change_picture": "Change the picture",
+        "remove_picture": "Remove"
     },
     "msg": {
         "title": "Phone messages",

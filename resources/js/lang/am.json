@@ -422,7 +422,8 @@
         "access_on": "በርቷል",
         "end_date": "የማብቂያ ቀን",
         "change_end_date": "የማብቂያ ቀኑን ቀይር",
-        "save_end_date": "የማብቂያ ቀኑን አስቀምጥ"
+        "save_end_date": "የማብቂያ ቀኑን አስቀምጥ",
+        "event_shop_picture": "የሱቅ ፎቶ ተቀይሯል"
     },
     "catalogui": {
         "products": "ምርቶች",
@@ -1523,7 +1524,12 @@
         "how_pay_help": "ሄደው አይተው ይክፈሉና ይውሰዱ።",
         "see_all": "ሁሉንም {{n}} እቃዎች ይመልከቱ",
         "edited_on_page": "ስም፣ ስልክ፣ አድራሻ እና ሱቁን ማን እንደሚያይ የሚቀይሩት በዚህ ነው፦",
-        "contact": "ያግኙን"
+        "contact": "ያግኙን",
+        "shop_picture": "ሎጎ ወይም የሱቅ ፎቶ",
+        "shop_picture_help": "ሎጎዎን ወይም የሱቁን ፊት ፎቶ። ገዢዎች ያዩታል።",
+        "add_picture": "ፎቶ ጨምር",
+        "change_picture": "ፎቶውን ቀይር",
+        "remove_picture": "አስወግድ"
     },
     "msg": {
         "title": "የስልክ መልእክቶች",

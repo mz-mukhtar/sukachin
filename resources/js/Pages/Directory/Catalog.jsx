@@ -80,8 +80,11 @@ export default function Catalog({ shop, product, products, q, sharing }) {
     return <Storefront title={shop.name} main="catalog"><main id="catalog" className={wrap + ' pt-4 pb-14 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-x-12 lg:pt-9'}>
         <div className="lg:sticky lg:top-24 lg:self-start">
             <Link className={linkClass + ' mb-1'} href={lastPath('directory-search', '/')}><Icon name="back" size={18} />{t('home.shops')}</Link>
-            <div className="flex items-center gap-4 lg:block"><span className="grid size-18 shrink-0 place-items-center rounded-panel deep text-sun lg:size-24"><Icon name="store" size={34} /></span>
-                <h1 className="min-w-0 text-[1.75rem] leading-[1.1] font-bold wrap-anywhere lg:mt-5 lg:text-4xl">{shop.name}</h1></div>
+            {shop.picture && shop.picture_wide && <img data-shop-picture src={shop.picture} alt={shop.name} className="mb-4 aspect-[16/9] w-full rounded-panel bg-white object-cover ring-1 ring-line" />}
+            <div className="flex items-center gap-4 lg:block">
+                {shop.picture ? !shop.picture_wide && <img data-shop-picture src={shop.picture} alt="" className="size-18 shrink-0 rounded-panel bg-white object-contain ring-1 ring-line lg:size-24" />
+                    : <span className="grid size-18 shrink-0 place-items-center rounded-panel deep text-sun lg:size-24"><Icon name="store" size={34} /></span>}
+                <h1 className={'min-w-0 text-[1.75rem] leading-[1.1] font-bold wrap-anywhere lg:text-4xl ' + (shop.picture && shop.picture_wide ? '' : 'lg:mt-5')}>{shop.name}</h1></div>
             {shop.description && <p className="mt-3 text-muted">{shop.description}</p>}
             <div className="mt-4 border-t border-line pt-4"><Contact shop={shop} /></div>
         </div>

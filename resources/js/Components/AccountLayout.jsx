@@ -129,7 +129,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                     <Link href={accountRoutes.home} className={sideLink}><Icon name="store" size={20} />{t('authui.directory')}</Link></div>
             </aside>
             <header className={(bare ? 'max-lg:hidden ' : '') + 'stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden'}>
-                <Who icon="store" name={workspace.name} />
+                <Who icon="store" name={workspace.name} picture={workspace.picture} />
                 <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
                 <div className="flex shrink-0 lg:hidden">{messages && <Link href={messages.url} aria-label={t('msg.title')} className={iconClass}><Icon name="bell" /></Link>}
                     <Link href={accountRoutes.account} aria-label={t('authui.account')} className={iconClass + ' -mr-2'}><Icon name="person" /></Link></div>
@@ -231,11 +231,12 @@ function Brand({ href }) {
 }
 
 /** Whose pages these are, and today's date in the calendar chosen on this phone. */
-function Who({ icon, name }) {
+function Who({ icon, name, picture }) {
     const { t } = useTranslation();
     const now = new Date().toISOString();
 
-    return <span className="flex min-w-0 items-center gap-2.5"><span className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-forest text-sun"><Icon name={icon} size={21} /></span>
+    return <span className="flex min-w-0 items-center gap-2.5">{picture ? <img src={picture} alt="" className="size-10 shrink-0 rounded-[0.7rem] bg-white object-cover ring-1 ring-line" />
+        : <span className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-forest text-sun"><Icon name={icon} size={21} /></span>}
         <span className="min-w-0 leading-tight"><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted">{t('adminui.' + weekday(now))}, {day(now)}</span></span></span>;
 }
 

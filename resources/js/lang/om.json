@@ -422,7 +422,8 @@
         "access_on": "Baneera",
         "end_date": "Guyyaa xumuraa",
         "change_end_date": "Guyyaa xumuraa jijjiiri",
-        "save_end_date": "Guyyaa xumuraa olkaa’i"
+        "save_end_date": "Guyyaa xumuraa olkaa’i",
+        "event_shop_picture": "Suuraan dukkaanaa jijjiirameera"
     },
     "catalogui": {
         "products": "Oomishaalee",
@@ -1523,7 +1524,12 @@
         "how_pay_help": "Dhaqii ilaali, kaffaliitii fudhadhu.",
         "see_all": "Meeshaalee {{n}} hunda ilaali",
         "edited_on_page": "Maqaa, bilbila, teessoo fi eenyu suuqii akka argu asitti jijjiirta:",
-        "contact": "Nu qunnamaa"
+        "contact": "Nu qunnamaa",
+        "shop_picture": "Loogoo yookaan suuraa dukkaanaa",
+        "shop_picture_help": "Loogoo keessan, yookaan suuraa fuula dukkaanaa. Bittoonni ni argu.",
+        "add_picture": "Suuraa dabali",
+        "change_picture": "Suuraa jijjiiri",
+        "remove_picture": "Haqi"
     },
     "msg": {
         "title": "Ergaa bilbilaa",

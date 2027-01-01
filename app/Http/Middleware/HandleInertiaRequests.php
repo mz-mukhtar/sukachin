@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\CustomerReturns;
 use App\Services\PaymentService;
 use App\Services\RetailLedger;
+use App\Services\ShopPicture;
 use App\Support\Capabilities;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
@@ -147,7 +148,8 @@ class HandleInertiaRequests extends Middleware
                 'email' => $request->user()->email,
                 'verified' => $request->user()->hasVerifiedEmail(),
             ] : null,
-            'workspace' => fn (): ?array => $request->routeIs('shop.*') && $request->user()?->tenant ? ['name' => $request->user()->tenant->name] : null,
+            'workspace' => fn (): ?array => $request->routeIs('shop.*') && ($tenant = $request->user()?->tenant) ? ['name' => $tenant->name,
+                'picture' => ShopPicture::owned($tenant->logo, (int) $tenant->id) ? route('shop.page.picture', ['v' => ShopPicture::version($tenant->logo)], false) : null] : null,
             'timeZone' => config('app.timezone'),
             'status' => fn (): ?string => $request->session()->get('status'),
             'operationRetryAfter' => fn (): ?string => $request->session()->get('operationRetryAfter'),

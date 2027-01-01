@@ -12,8 +12,10 @@ use App\Services\InventoryQuery;
 use App\Services\Keeps;
 use App\Services\OwnerReports;
 use App\Services\PaymentService;
+use App\Services\ProductMedia;
 use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
+use App\Services\ShopPicture;
 use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
@@ -114,14 +116,16 @@ class PortalController extends Controller
     }
 
     /** "Shop page and hours": what buyers see, and when the shop is open. */
-    public function page(TenantContext $context): Response
+    public function page(TenantContext $context, ProductMedia $media): Response
     {
         $tenant = Tenant::query()->select('tenants.*')->selectSub(Tenant::confirmedContactFingerprint(), 'confirmed_contact_hash')->findOrFail($context->requireId());
         Gate::authorize('update', $tenant);
 
         return Inertia::render('Shop/ShopPage', ['shop' => $tenant->only(['name', 'phone', 'address', 'open_times', 'working_hours', 'is_public_in_directory']), 'days' => OpeningHours::DAYS,
             'contactConfirmed' => $tenant->hasConfirmedContact(), 'canPublish' => Gate::allows('shop.publish'), 'action' => route('shop.settings.update'),
-            'publicUrl' => $tenant->is_public_in_directory ? route('directory.shop', $tenant->id) : null]);
+            'publicUrl' => $tenant->is_public_in_directory ? route('directory.shop', $tenant->id) : null,
+            'picture' => ShopPicture::owned($tenant->logo, (int) $tenant->id) ? route('shop.page.picture', ['v' => ShopPicture::version($tenant->logo)], false) : null,
+            'pictureAction' => route('shop.page.picture.store'), 'mediaAvailable' => $media->available()]);
     }
 
     public function update(AdministrationRequest $request, TenantContext $context, ShopAdministration $admin): RedirectResponse
