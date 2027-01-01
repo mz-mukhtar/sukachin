@@ -3,6 +3,7 @@ import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Input } from '../../../Components/Catalog';
 import Stepper from '../../../Components/Stepper';
+import LastPaid from '../../../Components/LastPaid';
 import { bigClass, buttonClass, Card, Icon, linkClass, Notice, Picture, quietClass } from '../../../Components/ui';
 import { group, unitName } from '../../../format';
 import { useTranslation } from '../../../hooks/useTranslation';
@@ -12,7 +13,7 @@ const number = text => /^\d+(\.\d{1,4})?$/.test(String(text).trim()) ? Number(te
 const plain = value => String(Math.round(value * 1000) / 1000);
 
 /** New stock without a supplier form: how many, what each cost, and optionally transport and who it came from. */
-export default function Stock({ product, current, suppliers, action, backUrl, fullFormUrl }) {
+export default function Stock({ product, current, history, sells, suppliers, action, backUrl, fullFormUrl }) {
     const { t } = useTranslation();
     const [key] = useState(() => crypto.randomUUID());
     const form = useForm({ operation_key: key, quantity: '', unit_cost: '', transport: '', supplier_name: '' });
@@ -36,10 +37,11 @@ export default function Stock({ product, current, suppliers, action, backUrl, fu
                         <input id="quantity" name="quantity" inputMode="decimal" autoComplete="off" aria-invalid={!!form.errors.quantity} className="num h-16 w-full min-w-0 rounded-control bg-transparent text-center text-4xl focus:bg-white focus:outline-2 focus:outline-brand" value={form.data.quantity} onChange={event => form.setData('quantity', event.target.value)} /></Stepper>
                     {form.errors.quantity && <p role="alert" className="mt-1.5 text-sm font-medium text-berbere">{t(form.errors.quantity)}</p>}
                 </div>
-                <div className="grid grid-cols-2 items-end gap-3 sm:gap-5">
+                <div className="space-y-2.5"><div className="grid grid-cols-2 items-end gap-3 sm:gap-5">
                     <Input name="unit_cost" label="retail.paid_each" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />
                     <Input name="transport" label="catalogui.transport_if_any" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />
                 </div>
+                    <LastPaid history={history} sells={sells} unit={product.unit} value={form.data.unit_cost} onUse={price => form.setData('unit_cost', price)} /></div>
                 <Input name="supplier_name" label="catalogui.bought_from" form={form} maxLength={255} list="suppliers" autoComplete="off" />
                 <datalist id="suppliers">{suppliers.map(name => <option key={name} value={name} />)}</datalist>
             </Card>

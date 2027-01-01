@@ -677,7 +677,15 @@
         "fix_note_removed": "This delivery was removed. It adds no stock.",
         "fix_note_price": "The price was corrected later. What is in stock now uses the new price.",
         "fix_open": "Open #{{id}}",
-        "delivery_fix": "Delivery corrected"
+        "delivery_fix": "Delivery corrected",
+        "last_paid": "Last time you paid",
+        "use_price": "Use this price",
+        "first_buy": "No earlier price for this one.",
+        "price_up": "{{amount}} ETB more than last time",
+        "price_down": "{{amount}} ETB less than last time",
+        "you_sell": "You sell one for {{amount}} ETB",
+        "not_below": "That is not below your selling price of {{amount}} ETB. Check it.",
+        "one_or_all": "Much more than last time. Type the price of one, not of all."
     },
     "owner": {
         "counter": "Counter",

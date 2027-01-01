@@ -677,7 +677,15 @@
         "fix_note_removed": "Galiin kun haqameera. Kuusaatti homaa hin dabalu.",
         "fix_note_price": "Gatiin booda sirreeffameera. Kan amma kuusaa jiru gatii haaraa fayyadama.",
         "fix_open": "#{{id}} bani",
-        "delivery_fix": "Galiin sirreeffame"
+        "delivery_fix": "Galiin sirreeffame",
+        "last_paid": "Yeroo darbe kan kaffaltan",
+        "use_price": "Gatii kana fayyadamaa",
+        "first_buy": "Meeshaa kanaaf gatiin duraa hin jiru.",
+        "price_up": "Yeroo darbe irra ETB {{amount}}n caala",
+        "price_down": "Yeroo darbe irra ETB {{amount}}n xiqqaata",
+        "you_sell": "Tokko ETB {{amount}}tti gurgurtu",
+        "not_below": "Kun gatii gurgurtaa keessanii ETB {{amount}} gadi miti. Mirkaneessaa.",
+        "one_or_all": "Yeroo darbe irra baay'ee caala. Gatii tokkoo barreessaa, kan hundaa miti."
     },
     "owner": {
         "counter": "Bakka gurgurtaa",

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\InventoryBatchItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Support\Exact;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,6 +92,31 @@ class InventoryQuery
         }
 
         return Exact::rounded($cost, 1000, (int) $item->qty_received_milli, Exact::COST_MAX);
+    }
+
+    /**
+     * What was paid for one, newest delivery first: the price, the day and who it came from. Deliveries taken out
+     * are left out, and a corrected price is shown as corrected. Only for people who may see costs.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, list<array{price: string, date: string, supplier: ?string}>>
+     */
+    public function lastPurchases(array $productIds, int $each = 1): array
+    {
+        $tenant = $this->context->requireId();
+        $rows = DB::table('inventory_batch_items as item')
+            ->join('inventory_batches as batch', fn ($join) => $join->on('batch.id', '=', 'item.batch_id')->where('batch.tenant_id', $tenant))
+            ->leftJoin('suppliers', fn ($join) => $join->on('suppliers.id', '=', 'batch.supplier_id')->where('suppliers.tenant_id', $tenant))
+            ->where('item.tenant_id', $tenant)->whereIn('item.product_id', $productIds)->where('batch.posting_status', 'posted')
+            ->whereIn('batch.source_kind', [StockMovement::SUPPLIER_RECEIPT, StockMovement::OPENING_STOCK])
+            ->whereNotNull('item.unit_purchase_cost4')->whereNotIn('item.id', $this->lots->withdrawn())
+            ->orderByDesc('batch.available_at')->orderByDesc('batch.id')->orderByDesc('item.id')
+            ->get(['item.id', 'item.product_id', 'item.unit_purchase_cost4', 'batch.received_date', 'suppliers.name as supplier']);
+
+        return $rows->groupBy('product_id')->map(fn (Collection $bought): array => $bought->take($each)->map(fn (object $row): array => [
+            'price' => (string) preg_replace('/(\.\d\d)00$/', '$1', Exact::format($this->lots->unitCost4((int) $row->id) ?? (int) $row->unit_purchase_cost4, 4)),
+            'date' => substr((string) $row->received_date, 0, 10), 'supplier' => $row->supplier,
+        ])->values()->all())->all();
     }
 
     /** @return array<string,int|string|bool> */
