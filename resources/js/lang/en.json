@@ -236,7 +236,13 @@
         "look_in_email": "Look in your email",
         "press_the_link": "Press the link in it to make a new password. If you do not see it, look in spam.",
         "lost_email": "Lost your email too? Staff can ask the shop owner. Owners can call us.",
-        "back_to_login": "Back to sign in"
+        "back_to_login": "Back to sign in",
+        "your_name": "Your name",
+        "edit_name": "Change name",
+        "name_saved": "Your name is saved.",
+        "cancel": "Cancel",
+        "current_password": "Your password now",
+        "forgot_current": "I forgot my password"
     },
     "adminui": {
         "invitation": "Owner invitation",
@@ -1330,7 +1336,8 @@
         "staff_updated": "Saved the details of {{name}}",
         "keep_refused": "Put a kept item back: {{name}}",
         "delivery_fixed": "Corrected a delivery of {{name}}",
-        "delivery_removed": "Removed a delivery of {{name}}"
+        "delivery_removed": "Removed a delivery of {{name}}",
+        "account_name_changed": "Changed their own name"
     },
     "apply": {
         "title": "Open my shop",

@@ -236,7 +236,13 @@
         "look_in_email": "Imeelii kee ilaali",
         "press_the_link": "Jecha icciitii haaraa uumuuf liinkii keessa jiru tuqi. Yoo hin argine spam keessa ilaali.",
         "lost_email": "Imeeliin kees badeeraa? Hojjettoonni abbaa dukkanaa haa gaafatan. Abbootiin dukkanaa nu haa bilbilan.",
-        "back_to_login": "Gara seensaatti deebi’i"
+        "back_to_login": "Gara seensaatti deebi’i",
+        "your_name": "Maqaa keessan",
+        "edit_name": "Maqaa jijjiiri",
+        "name_saved": "Maqaan keessan olkaa’ameera.",
+        "cancel": "Haqi",
+        "current_password": "Jecha icciitii keessan ammaa",
+        "forgot_current": "Jecha icciitii koo dagadheera"
     },
     "adminui": {
         "invitation": "Afeerrii abbaa suuqii",
@@ -1330,7 +1336,8 @@
         "staff_updated": "Odeeffannoo {{name}} olkaa’e",
         "keep_refused": "Meeshaa kaa’ame deebise: {{name}}",
         "delivery_fixed": "Galii {{name}} sirreesseera",
-        "delivery_removed": "Galii {{name}} haqeera"
+        "delivery_removed": "Galii {{name}} haqeera",
+        "account_name_changed": "Maqaa ofii jijjiiran"
     },
     "apply": {
         "title": "Suuqii koo bani",

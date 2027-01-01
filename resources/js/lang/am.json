@@ -236,7 +236,13 @@
         "look_in_email": "ኢሜይልዎን ይመልከቱ",
         "press_the_link": "አዲስ የይለፍ ቃል ለመፍጠር በውስጡ ያለውን ማገናኛ ይጫኑ። ካላዩት በስፓም ውስጥ ይፈልጉ።",
         "lost_email": "ኢሜይልዎም ጠፍቶብዎታል? ሠራተኞች የሱቁን ባለቤት ይጠይቁ። ባለቤቶች ይደውሉልን።",
-        "back_to_login": "ወደ መግቢያ ተመለስ"
+        "back_to_login": "ወደ መግቢያ ተመለስ",
+        "your_name": "ስምዎ",
+        "edit_name": "ስም ቀይር",
+        "name_saved": "ስምዎ ተቀምጧል።",
+        "cancel": "ሰርዝ",
+        "current_password": "አሁን ያለው የይለፍ ቃልዎ",
+        "forgot_current": "የይለፍ ቃሌን ረሳሁ"
     },
     "adminui": {
         "invitation": "የባለቤቱ ግብዣ",
@@ -1330,7 +1336,8 @@
         "staff_updated": "የ{{name}} መረጃ አስቀመጠ",
         "keep_refused": "የተቀመጠ ዕቃ መለሰ፦ {{name}}",
         "delivery_fixed": "የ{{name}} ገቢ አስተካክሏል",
-        "delivery_removed": "የ{{name}} ገቢ አስወግዷል"
+        "delivery_removed": "የ{{name}} ገቢ አስወግዷል",
+        "account_name_changed": "የራሳቸውን ስም ቀየሩ"
     },
     "apply": {
         "title": "ሱቄን ክፈት",

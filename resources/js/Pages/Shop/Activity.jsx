@@ -8,7 +8,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 const money = minor => group((Math.abs(minor) / 100).toFixed(2).replace(/\.00$/, ''));
 const price = minor => (minor === undefined ? '' : money(minor));
 
-const icons = { delivery: 'truck', sold: 'sell', sale: 'sell', pay: 'shield', stock: 'layers', price: 'tag', product: 'box', box: 'cash', cash: 'cash', refund: 'undo', return: 'undo', expense: 'bill', owner: 'out', staff: 'people', shop: 'store', tax: 'settings' };
+const icons = { delivery: 'truck', sold: 'sell', sale: 'sell', pay: 'shield', stock: 'layers', price: 'tag', product: 'box', box: 'cash', cash: 'cash', refund: 'undo', return: 'undo', expense: 'bill', owner: 'out', staff: 'people', shop: 'store', tax: 'settings', account: 'person' };
 
 /** One line: what was done, in plain words. */
 function what(t, row) {

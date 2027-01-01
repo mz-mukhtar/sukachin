@@ -82,6 +82,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/account/verification-code', [AccountController::class, 'send'])->middleware('throttle:otp.send')->name('verification.send');
     Route::post('/account/verify-email', [AccountController::class, 'verify'])->middleware('throttle:otp.verify')->name('verification.verify');
     Route::get('/account', [AccountController::class, 'show'])->middleware('verified')->name('account.show');
+    Route::post('/account/name', [AccountController::class, 'name'])->middleware(['verified', 'throttle:account.reset'])->name('account.name');
+    Route::post('/account/password', [AccountController::class, 'password'])->middleware(['verified', 'throttle:account.reset'])->name('account.password');
     Route::post('/account/phone', [AccountController::class, 'phone'])->middleware(['verified', 'throttle:account.reset'])->name('account.phone');
     Route::post('/account/password-link', [AccountController::class, 'passwordLink'])->middleware(['verified', 'throttle:account.recovery'])->name('account.password-link');
     Route::post('/account/sign-out-others', [AccountController::class, 'signOutOthers'])->middleware(['verified', 'throttle:account.reset'])->name('account.sign-out-others');
