@@ -26,7 +26,7 @@ Artisan::call('cache:clear', ['--no-interaction' => true]);
 Artisan::call('migrate', ['--force' => true, '--no-interaction' => true]);
 User::factory()->superAdmin()->create(['name' => 'Browser Platform', 'email' => 'platform-browser@example.test', 'password' => 'Platform-Browser-123', 'is_platform_admin' => true]);
 Artisan::call('db:seed', ['--class' => 'SubscriptionPlanSeeder', '--force' => true]);
-$plan = SubscriptionPlan::where('slug', 'basic')->sole();
+$plan = SubscriptionPlan::current();
 $foreign = Tenant::factory()->create(['name' => 'Other browser shop', 'is_public_in_directory' => false]);
 $staff = User::factory()->create(['tenant_id' => $foreign->id]);
 $browser = User::factory()->unverified()->create(['name' => 'Browser Test Account', 'email' => 'browser@example.test', 'password' => 'Browser-Password-123']);
