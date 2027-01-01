@@ -144,6 +144,11 @@ class CatalogCsv
     {
         $text = (string) ($value ?? '');
 
+        // A plain number below zero is not a formula, and must stay a number in the spreadsheet.
+        if (preg_match('/\A-\d+(\.\d+)?\z/', $text)) {
+            return $text;
+        }
+
         return preg_match('/\A[\s\pZ\x00-\x1f]*[=+\-@]/u', $text) || preg_match('/\A[\t\r\n]/', $text) ? "'".$text : $text;
     }
 }
