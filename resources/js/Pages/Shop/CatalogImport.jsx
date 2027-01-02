@@ -10,7 +10,7 @@ export default function CatalogImport({ preview, routes, categories }) {
     const commit = useForm({ confirm: false });
     const keys = ['sku', 'name', 'category', 'selling_price'];
 
-    return <AccountLayout title="catalogui.import" back="/shop/products" wide intro={t('catalogui.import_help')} actions={<><a href={routes.template} className={quietClass}><Icon name="file" size={19} />{t('catalogui.template')}</a><a href={routes.export} className={quietClass}><Icon name="save" size={19} />{t('catalogui.export')}</a></>}>
+    return <AccountLayout title="catalogui.import" back={usePage().props.navigation?.some(link => link.label === 'adminui.settings') ? '/shop/settings/tools' : '/shop/products'} wide intro={t('catalogui.import_help')} actions={<><a href={routes.template} className={quietClass}><Icon name="file" size={19} />{t('catalogui.template')}</a><a href={routes.export} className={quietClass}><Icon name="save" size={19} />{t('catalogui.export')}</a></>}>
         <Errors errors={{ ...usePage().props.errors, ...upload.errors, ...commit.errors }} />
         {categories.length > 0 && <p data-categories className="mb-4 wrap-anywhere"><span className="text-muted">{t('catalogui.your_categories')}</span> <strong>{categories.join(', ')}</strong></p>}
         <form onSubmit={e => { e.preventDefault(); upload.post(routes.upload, { forceFormData: true }); }}><Card className="space-y-4">

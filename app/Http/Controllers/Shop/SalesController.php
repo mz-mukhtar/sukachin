@@ -17,11 +17,13 @@ use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\SellScreenQuery;
 use App\Support\Exact;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -34,13 +36,14 @@ class SalesController extends Controller
     public function index(Request $request, RetailLedger $ledger, PlanEligibility $plans, SellScreenQuery $screen): Response
     {
         $actor = $request->user();
+        $ledger->quietBox($actor);
         ['can' => $can, 'history' => $history, 'own' => $own] = $this->counter($actor, $ledger);
         $canSell = $can('sales.create') && $history;
 
         return Inertia::render('Shop/Sales/Index', [
             'session' => $own?->id, 'scopeKey' => $actor->tenant_id.'-'.$actor->id, 'expired' => $plans->expired($actor->tenant), 'canSell' => $canSell,
             'canInventory' => $plans->feature($actor->tenant, 'inventory_batches'), 'canOverride' => $can('sales.override'),
-            'canCustomers' => $can('customers.view'), 'canHistory' => $can('sales.history'), 'canManage' => $can('cash.tills.manage'),
+            'canCustomers' => $can('customers.view') && OptionalTools::on($actor->tenant, 'customers'), 'canHistory' => $can('sales.history'), 'canManage' => $can('cash.tills.manage'),
             'start' => $own ? null : $ledger->startOfDay($actor), 'boxes' => $can('cash.tills.manage') ? $ledger->table('cash_tills')->count() : null,
             'catalog' => $own && $canSell ? $screen->catalog() : null,
             // Arrived from the kept list: the cart starts with what was held for this buyer.
@@ -59,8 +62,11 @@ class SalesController extends Controller
     }
 
     /** Cash drawers, their movements and closing, and the list of past sales. */
-    public function cash(Request $request, RetailLedger $ledger, PlanEligibility $plans): Response
+    public function cash(Request $request, RetailLedger $ledger, PlanEligibility $plans): Response|RedirectResponse
     {
+        if (! $ledger->counting()) {
+            return redirect()->route('shop.sales.index');
+        }
         $actor = $request->user();
         ['can' => $can, 'history' => $history, 'cash' => $cash, 'own' => $own, 'sessions' => $sessions] = $this->counter($actor, $ledger);
         $drawers = $cash ? $sessions->select(['id', 'till_id', 'user_id', 'opened_at', 'closed_at', 'expected_minor', 'counted_minor', 'variance_minor', 'reviewed_at'])

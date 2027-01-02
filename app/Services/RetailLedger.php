@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Capabilities;
 use App\Support\Exact;
+use App\Support\OptionalTools;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -109,9 +110,63 @@ class RetailLedger
     public function entry(User $user, int $session, int $operation, string $kind, int $minor, ?string $reason = null): int
     {
         $next = $this->expected($session) + $minor;
-        abort_if($next < 0 || $next > Exact::MONEY_MAX, 409, 'retail.cash_limit');
+        // A box nobody counts cannot be said to hold too little, so money may go out of it all the same.
+        abort_if(($next < 0 && $this->counting()) || $next > Exact::MONEY_MAX, 409, 'retail.cash_limit');
 
         return DB::table('cash_entries')->insertGetId(['tenant_id' => $this->context->requireId(), 'session_id' => $session, 'operation_id' => $operation, 'actor_id' => $user->id, 'kind' => $kind, 'amount_minor' => $minor, 'reason' => $reason, 'posted_at' => now('UTC')]);
+    }
+
+    /** Whether this shop opens, counts and closes its cash box. */
+    public function counting(): bool
+    {
+        return OptionalTools::on(Tenant::query()->find($this->context->requireId()), 'cash');
+    }
+
+    /**
+     * With counting off nobody opens or closes a box: the person's own is opened for them, empty, and stays open.
+     * Nothing when counting is on, or for someone who does not handle cash.
+     */
+    public function quietBox(User $actor): ?int
+    {
+        if ($this->counting()) {
+            return null;
+        }
+        $own = fn (): ?int => $this->table('cash_sessions')->whereNull('closed_at')->where('user_id', $actor->id)->value('id');
+        $scope = $this->scope($actor);
+        if ($found = $own()) {
+            return (int) $found;
+        }
+        if (! $this->access->allows($actor, 'sales.create', $scope) && ! $this->access->allows($actor, 'cash.session.open_close', $scope, true)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($actor, $own): int {
+            Tenant::query()->lockForUpdate()->find($this->context->requireId());
+            if ($found = $own()) {
+                return (int) $found;
+            }
+            $till = $this->freeTills()->value('id');
+            if (! $till) {
+                $name = 'Cash box';
+                for ($number = 2; $this->table('cash_tills')->where('name', $name)->exists(); $number++) {
+                    $name = 'Cash box '.$number;
+                }
+                $till = DB::table('cash_tills')->insertGetId(['tenant_id' => $this->context->requireId(), 'name' => $name]);
+            }
+
+            return DB::table('cash_sessions')->insertGetId(['tenant_id' => $this->context->requireId(), 'user_id' => $actor->id, 'till_id' => $till, 'opened_at' => now('UTC'), 'opening_minor' => 0]);
+        });
+    }
+
+    /**
+     * Closes open boxes with no count, so no difference is made up. Used when counting is switched back on,
+     * which then starts from a real count, and when someone who never counts is switched off.
+     */
+    public function closeUncounted(int $closedBy, ?int $user = null): void
+    {
+        foreach ($this->table('cash_sessions')->whereNull('closed_at')->when($user !== null, fn (Builder $query) => $query->where('user_id', $user))->pluck('id') as $session) {
+            $this->table('cash_sessions')->where('id', $session)->update(['expected_minor' => $this->expected((int) $session), 'closed_by' => $closedBy, 'closed_at' => now('UTC')]);
+        }
     }
 
     /**
@@ -154,6 +209,9 @@ class RetailLedger
      */
     public function openBox(User $actor, ?int $session = null, bool $ownUnlessChosen = false): int
     {
+        if ($session === null && ($quiet = $this->quietBox($actor))) {
+            return $quiet;
+        }
         $open = $this->table('cash_sessions')->whereNull('closed_at')->lockForUpdate()->get(['id', 'user_id']);
         $own = $open->firstWhere('user_id', $actor->id);
         // Money is never put in someone else's box without that box being named.
@@ -171,7 +229,9 @@ class RetailLedger
      */
     public function openBoxes(User $actor): array
     {
-        $open = $this->table('cash_sessions')->whereNull('closed_at')->orderBy('id')->get(['id', 'till_id', 'user_id']);
+        // With counting off there is nothing to choose: the money is the person's own box.
+        $quiet = $this->quietBox($actor);
+        $open = $this->table('cash_sessions')->whereNull('closed_at')->when($quiet, fn (Builder $query) => $query->where('id', $quiet))->orderBy('id')->get(['id', 'till_id', 'user_id']);
         $tills = $this->table('cash_tills')->whereIn('id', $open->pluck('till_id'))->pluck('name', 'id');
         $sellers = $this->table('users')->whereIn('id', $open->pluck('user_id'))->pluck('name', 'id');
 

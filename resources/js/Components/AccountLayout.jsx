@@ -103,6 +103,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             if (path === destination) return true;
             if (link.label === 'adminui.portal') return false;
             if (link.label === 'adminui.settings' && path === '/shop/page') return true;
+            if (link.label === 'adminui.settings' && path === '/shop/catalog-imports') return true;
             if (link.label === 'inventory.title' && /^\/shop\/(receipts|stock-counts|stock-movements)(\/|$)/.test(path)) return true;
             return path.startsWith(destination + '/');
         };

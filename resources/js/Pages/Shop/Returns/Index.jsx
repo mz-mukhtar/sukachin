@@ -1,6 +1,6 @@
 import { shown } from '../../../dates';
 import { group, unitName } from '../../../format';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { ActionForm, Field, Pager, inputClass, money, send } from '../../../Components/Retail';
@@ -11,6 +11,7 @@ export default function Returns({history,sale,reference,record,drawers,mode,atOn
     const {t}=useTranslation();
     const Editor=record?'details':'section';
     const paid = sale?.paid_by === 'cash';
+    const counting = usePage().props.tools?.cash !== false;
     const blank = line => ({ line, quantity: '', disposition: '' });
     // One row for every product on the receipt. A row with no quantity is not coming back and is not sent.
     const [rows, setRows] = useState(() => (sale?.lines ?? []).flatMap(line => {
@@ -77,7 +78,8 @@ export default function Returns({history,sale,reference,record,drawers,mode,atOn
                 <div className="flex flex-wrap gap-2">{['changed_mind', 'wrong_item', 'faulty'].map(k => <button key={k} type="button" aria-pressed={reason === t('retail.why_' + k)} className={chipLink(reason === t('retail.why_' + k))} onClick={() => setReason(t('retail.why_' + k))}>{t('retail.why_' + k)}</button>)}</div>
             </div>
             {needsNote && <Field label="retail.evidence" name="evidence" defaultValue={record?.data.evidence} required maxLength={400} />}
-            {paid && <label className={word}>{t('retail.funding_drawer')}<select name="session" className={inputClass} defaultValue={record ? record.data.session || '' : drawers.length === 1 ? drawers[0].id : ''}><option value="">{t('retail.zero_drawer')}</option>{drawers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
+            {paid && !counting && <input type="hidden" name="session" value={drawers[0]?.id ?? ''} />}
+            {paid && counting && <label className={word}>{t('retail.funding_drawer')}<select name="session" className={inputClass} defaultValue={record ? record.data.session || '' : drawers.length === 1 ? drawers[0].id : ''}><option value="">{t('retail.zero_drawer')}</option>{drawers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
         </>}
         {items.length > 0 && !looked && <p data-tap-look className="font-semibold text-muted">{t('retail.tap_look')}</p>}
         {problem && <Notice as="p" tone="bad" role="alert">{t(problem)}</Notice>}

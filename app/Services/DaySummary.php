@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\OpeningHours;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
@@ -50,7 +51,7 @@ class DaySummary
             'low' => $low->count(),
             'low_first' => $low->isEmpty() ? null : DB::table('products')->where('tenant_id', $tenant)->where('id', $low->first())->value('name'),
             'kept' => $this->keeps->count($tenant),
-            'open' => DB::table('cash_sessions')->where('tenant_id', $tenant)->whereNull('closed_at')->exists(),
+            'open' => OptionalTools::on(Tenant::query()->find($tenant), 'cash') && DB::table('cash_sessions')->where('tenant_id', $tenant)->whereNull('closed_at')->exists(),
         ];
     }
 

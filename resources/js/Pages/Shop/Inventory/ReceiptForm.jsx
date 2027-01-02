@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import ReceiptLookup from '../../../Components/ReceiptLookup';
 import LastPaid from '../../../Components/LastPaid';
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Input, inputClass, buttonClass, quietClass } from '../../../Components/Catalog';
 import { bigClass, Card, Icon, More } from '../../../Components/ui';
@@ -49,7 +49,9 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
         } });
     }
     const count = form.data.lines.filter(line => line.product_id).length;
-    const chosen = Boolean(form.data.supplier_id);
+    // With suppliers switched off nobody is asked who brought it, and the delivery starts at what came.
+    const named = usePage().props.tools?.suppliers !== false;
+    const chosen = !named || Boolean(form.data.supplier_id);
     const error = key => form.errors[key];
     const box = (index, key, label, value) => { const name = `lines.${index}.${key}`, message = form.errors[name];
 
@@ -61,11 +63,11 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
         <div ref={summary} tabIndex={-1}><InventoryErrors errors={form.errors} /></div>
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:gap-8">
             <div className="min-w-0 space-y-4">
-                <Card flush className="space-y-4 p-4 sm:p-6">{step(1, t('inventory.who_from'))}
+                {named && <Card flush className="space-y-4 p-4 sm:p-6">{step(1, t('inventory.who_from'))}
                     <ReceiptLookup required endpoint={supplierSearch} label="inventory.supplier" name="supplier_id" selected={selectedSupplier} value={form.data.supplier_id} error={form.errors.supplier_id}
-                        onSelect={item => { setSupplier(item); form.setData('supplier_id', item?.id ?? ''); }} /></Card>
+                        onSelect={item => { setSupplier(item); form.setData('supplier_id', item?.id ?? ''); }} /></Card>}
                 {chosen && <>
-                    <Card flush className="space-y-4 p-4 sm:p-6">{step(2, t('inventory.what_came'))}
+                    <Card flush className="space-y-4 p-4 sm:p-6">{step(named ? 2 : 1, t('inventory.what_came'))}
                         {form.data.lines.map((line, index) => { const wrong = key => form.errors[`lines.${index}.${key}`];
                             const total = purchaseEstimate([line]);
                             const zero = fixedAmount(line.unit_purchase_cost, 4) === 0n;

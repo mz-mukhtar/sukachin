@@ -17,12 +17,14 @@ use App\Services\RetailLedger;
 use App\Services\ShopAdministration;
 use App\Services\ShopPicture;
 use App\Support\OpeningHours;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +38,8 @@ class PortalController extends Controller
         $scope = $ledger->scope($request->user());
         $actor = $request->user();
         if ($actor->role === 'cashier') {
+            $counting = $ledger->counting();
+            $ledger->quietBox($actor);
             $session = $ledger->table('cash_sessions')->where('user_id', $actor->id)->whereNull('closed_at')->first(['id', 'opening_minor']);
             $cashAccess = $ledger->access->allows($actor, 'cash.session.open_close', $scope, true);
             $history = Gate::allows('sales.view', $scope);
@@ -45,10 +49,10 @@ class PortalController extends Controller
                 'open' => (bool) $session, 'canOpen' => Gate::allows('cash.session.open_close', $scope),
                 'toCheck' => app(PaymentService::class)->canCheck($actor) ? $ledger->table('sale_payments')->whereIn('status', ['unchecked', 'problem'])->count() : null,
                 'start' => $start = $session ? null : $ledger->startOfDay($actor), 'freeTill' => (bool) ($start['tills'] ?? []), 'name' => $actor->name, 'shop' => $tenant->name,
-                'opening' => $session ? (int) $session->opening_minor : null,
+                'opening' => $session && $counting ? (int) $session->opening_minor : null,
                 'soldToday' => $history ? (int) $ledger->table('sales')->where('user_id', $actor->id)->whereNotNull('policy_version')
                     ->where('sold_at', '>=', CarbonImmutable::now(OwnerReports::ZONE)->startOfDay()->utc()->toDateTimeString())->sum('total_minor') : null,
-                'canClose' => $cashAccess && $session, 'canSell' => $history && Gate::allows('sales.create', $scope),
+                'canClose' => $counting && $cashAccess && $session, 'canSell' => $history && Gate::allows('sales.create', $scope),
                 'expired' => $plans->expired($tenant), 'history' => $past,
                 'kept' => Gate::allows('sales.create') ? app(Keeps::class)->count((int) $tenant->id) : 0,
                 'retained' => $session && $ledger->access->allows($actor, 'cash.entries.view', $scope, true)
@@ -65,7 +69,7 @@ class PortalController extends Controller
             $metrics['sale_count'] = $data['records']->where('kind', 'sale')->count();
         }
         if (Gate::allows('cash.entries.view', $scope)) {
-            $metrics['open_drawers'] = $ledger->table('cash_sessions')->whereNull('closed_at')->count();
+            $metrics['open_drawers'] = $ledger->counting() ? $ledger->table('cash_sessions')->whereNull('closed_at')->count() : 0;
         }
         $canCheck = app(PaymentService::class)->canCheck($actor);
         if ($canCheck) {
@@ -126,6 +130,25 @@ class PortalController extends Controller
             'publicUrl' => $tenant->is_public_in_directory ? route('directory.shop', $tenant->id) : null,
             'picture' => ShopPicture::owned($tenant->logo, (int) $tenant->id) ? route('shop.page.picture', ['v' => ShopPicture::version($tenant->logo)], false) : null,
             'pictureAction' => route('shop.page.picture.store'), 'mediaAvailable' => $media->available()]);
+    }
+
+    /** "Extra tools": the parts of the shop the owner switches on only if they want them. */
+    public function tools(Request $request, TenantContext $context): Response
+    {
+        $tenant = Tenant::query()->findOrFail($context->requireId());
+        Gate::authorize('update', $tenant);
+
+        return Inertia::render('Shop/Tools', ['canImport' => Gate::allows('catalog.import')]);
+    }
+
+    public function saveTool(Request $request, TenantContext $context, ShopAdministration $admin): RedirectResponse
+    {
+        $tenant = Tenant::query()->findOrFail($context->requireId());
+        Gate::authorize('update', $tenant);
+        $data = $request->validate(['tool' => ['required', 'string', Rule::in(OptionalTools::KEYS)], 'on' => ['required', 'boolean']]);
+        $admin->tool($request->user(), $tenant, $data['tool'], (bool) $data['on']);
+
+        return back()->with('status', 'adminui.saved');
     }
 
     public function update(AdministrationRequest $request, TenantContext $context, ShopAdministration $admin): RedirectResponse

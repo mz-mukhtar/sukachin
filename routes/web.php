@@ -202,6 +202,8 @@ Route::prefix('shop')->name('shop.')->middleware(['auth', 'verified', 'tenant'])
     Route::post('/stock-counts/{count}/review', [StockCountController::class, 'review'])->name('counts.review')->middleware('throttle:administration.write');
     Route::get('/settings', [PortalController::class, 'edit'])->name('settings');
     Route::patch('/settings', [PortalController::class, 'update'])->name('settings.update')->middleware('throttle:administration.write');
+    Route::get('/settings/tools', [PortalController::class, 'tools'])->name('tools');
+    Route::patch('/settings/tools', [PortalController::class, 'saveTool'])->name('tools.save')->middleware('throttle:administration.write');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
     Route::controller(AlertController::class)->group(function (): void {
         Route::get('/alerts', 'index')->name('alerts');

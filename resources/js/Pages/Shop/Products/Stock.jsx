@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Input } from '../../../Components/Catalog';
@@ -16,6 +16,7 @@ const plain = value => String(Math.round(value * 1000) / 1000);
 export default function Stock({ product, current, history, sells, suppliers, action, backUrl, fullFormUrl }) {
     const { t } = useTranslation();
     const [key] = useState(() => crypto.randomUUID());
+    const { tools } = usePage().props;
     const form = useForm({ operation_key: key, quantity: '', unit_cost: '', transport: '', supplier_name: '' });
     const came = number(form.data.quantity), each = number(form.data.unit_cost), transport = number(form.data.transport) ?? 0;
     const total = came > 0 && each !== null ? came * each + transport : null;
@@ -42,8 +43,8 @@ export default function Stock({ product, current, history, sells, suppliers, act
                     <Input name="transport" label="catalogui.transport_if_any" form={form} inputMode="decimal" autoComplete="off" className="num text-xl" />
                 </div>
                     <LastPaid history={history} sells={sells} unit={product.unit} value={form.data.unit_cost} onUse={price => form.setData('unit_cost', price)} /></div>
-                <Input name="supplier_name" label="catalogui.bought_from" form={form} maxLength={255} list="suppliers" autoComplete="off" />
-                <datalist id="suppliers">{suppliers.map(name => <option key={name} value={name} />)}</datalist>
+                {tools?.suppliers !== false && <><Input name="supplier_name" label="catalogui.bought_from" form={form} maxLength={255} list="suppliers" autoComplete="off" />
+                    <datalist id="suppliers">{suppliers.map(name => <option key={name} value={name} />)}</datalist></>}
             </Card>
             <div role="status" data-result className={'rounded-panel p-5 ' + (came > 0 ? 'bg-forest text-white' : 'bg-soft')}>
                 <p className={came > 0 ? 'text-2xl font-bold' : 'text-muted'}>{came > 0 ? t('retail.stock_from_to', { from: current, to: plain(Number(current) + came) }) : t('catalogui.enter_came')}</p>

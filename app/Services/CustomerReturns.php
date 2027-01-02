@@ -246,7 +246,7 @@ class CustomerReturns
             $paidBy = $this->paidBy($saleId);
             // Only a cash sale is refunded from the box; telebirr and bank money goes back the way it came.
             if ($paidBy === 'cash' && $quote['refund'] > 0) {
-                $session = $this->ledger->table('cash_sessions')->whereNull('closed_at')->lockForUpdate()->find($data['session'] ?? 0) ?? abort(409, 'retail.funding');
+                $session = $this->ledger->table('cash_sessions')->whereNull('closed_at')->lockForUpdate()->find($data['session'] ?? ($this->ledger->quietBox($user) ?? 0)) ?? abort(409, 'retail.funding');
                 $entry = $this->ledger->entry($user, $session->id, $operation, 'refund', -$quote['refund'], 'Return '.$id);
             }
             $this->valuation->settle($id, $user->id, $operation, $quote);

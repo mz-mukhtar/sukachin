@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Sale;
+use App\Models\Tenant;
 use App\Support\Exact;
+use App\Support\OptionalTools;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -105,7 +107,11 @@ class ActivityFeed
         $columns = ['id', 'till_id', 'user_id', 'closed_by', 'reviewed_by', 'opened_at', 'closed_at', 'reviewed_at', 'opening_minor', 'counted_minor', 'variance_minor'];
         $steps = ['box_opened' => ['user_id', 'opened_at', 'opening_minor'], 'box_closed' => ['closed_by', 'closed_at', 'counted_minor'], 'box_reviewed' => ['reviewed_by', 'reviewed_at', 'counted_minor']];
 
+        // A box that was opened or shut by itself, because nobody counts it, is not something a person did.
+        $counting = OptionalTools::on(Tenant::query()->find($this->tenant), 'cash');
+
         return collect($steps)->flatMap(fn (array $step, string $what): Collection => $this->from('cash_sessions', 'cash_sessions.'.$step[0], 'cash_sessions.'.$step[1])->get($columns)
+            ->reject(fn (object $box): bool => ($what === 'box_closed' && $box->counted_minor === null) || ($what === 'box_opened' && ! $counting && (int) $box->opening_minor === 0))
             ->map(fn (object $box): array => $this->row($what, (int) $box->id, $what, $box, $step[0], $step[1], ['amount' => (int) $box->{$step[2]},
                 'detail' => array_filter(['box' => $tills[$box->till_id] ?? null, 'difference' => $what === 'box_closed' && (int) $box->variance_minor !== 0 ? Exact::format((int) $box->variance_minor, 2) : null]),
                 'url' => route('shop.sales.entries', $box->id)])));

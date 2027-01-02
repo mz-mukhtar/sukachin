@@ -23,7 +23,7 @@ export default function Shift({ kept, toCheck, open, start, canClose, canSell, e
                 <div className="grid gap-6 px-4 pt-6 pb-7 sm:px-8 lg:grid-cols-2 lg:items-end lg:p-10">
                     <div><h1 className="text-3xl leading-tight font-bold wrap-anywhere lg:text-5xl">{t('sell.hello', { name })}</h1><p className="mt-1 text-lg text-white/75">{shop}</p></div>
                     {open && <div className="lg:text-right">{soldToday !== null && <><p className="text-white/75">{t('sell.sold_today')}</p><strong className="num block text-[clamp(2.6rem,14.2vw,3.75rem)] leading-none wrap-anywhere">{money(soldToday)} <span className="etb">ETB</span></strong></>}
-                        <p className="mt-2 text-white/75">{t('sell.started_with', { amount: money(opening) })}</p></div>}
+                        {opening !== null && <p className="mt-2 text-white/75">{t('sell.started_with', { amount: money(opening) })}</p>}</div>}
                     {open && canSell && <Link href="/shop/sales" className={sellClass + ' lg:col-span-2 lg:justify-self-start lg:px-12'}><Icon name="sell" weight={2.3} />{t('sell.button')}</Link>}
                 </div>
             </header>

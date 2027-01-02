@@ -8,6 +8,8 @@ import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function Index({ products, categories, filters, permissions, capacity, shopBlocker, atProductLimit, routes, adding }) {
     const { t } = useTranslation();
+    // The owner finds the file import under Shop settings. It is offered here while the list is empty, and to anyone without that page.
+    const showImport = permissions.import && (!products.data.length || !usePage().props.navigation?.some(link => link.label === 'adminui.settings'));
     const options = (form, name, fallback, values) => <select name={name} className={inputClass} value={form.data[name] || fallback} onChange={event => form.setData(name, event.target.value)}>{values}</select>;
     const visible = product => !product.archived && product.is_published_publicly && !shopBlocker;
     const seen = product => <Badge tone={visible(product) ? 'good' : 'plain'}>{t(visibilityLabel(product.archived, product.is_published_publicly, shopBlocker))}</Badge>;
@@ -17,7 +19,7 @@ export default function Index({ products, categories, filters, permissions, capa
     const open = product => adding ? product.url + '/stock' : product.url;
 
     return <AccountLayout title={adding ? 'product.add_stock' : 'catalogui.products'} wide actions={adding ? <Link className={quietClass + ' max-sm:basis-full!'} data-big-delivery href={routes.receive}><Icon name="into" size={19} />{t('product.big_delivery')}</Link> : <>
-        {permissions.import && <Link className={quietClass} href={routes.import}><Icon name="into" size={19} />{t('catalogui.import')}</Link>}
+        {showImport && <Link className={quietClass} href={routes.import}><Icon name="into" size={19} />{t('catalogui.import')}</Link>}
         {permissions.export && <a className={quietClass} href={routes.export}><Icon name="save" size={19} />{t('catalogui.export')}</a>}
         {permissions.manage && !atProductLimit && <Link className={buttonClass + ' max-sm:order-first max-sm:basis-full!'} href={routes.create}><Icon name="plus" size={20} />{t('catalogui.create_product')}</Link>}</>}>
         <Errors errors={usePage().props.errors} />

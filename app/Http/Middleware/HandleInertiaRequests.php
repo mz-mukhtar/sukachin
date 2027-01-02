@@ -8,6 +8,7 @@ use App\Services\PaymentService;
 use App\Services\RetailLedger;
 use App\Services\ShopPicture;
 use App\Support\Capabilities;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -91,6 +92,9 @@ class HandleInertiaRequests extends Middleware
                     $links = [...$links, ...app(TenantContext::class)->runForUser($user, function () use ($user, $access): array {
                         $navigation = [];
                         foreach (['shop.view' => ['adminui.portal', 'shop.home'], 'catalog.view' => ['catalogui.products', 'shop.products.index'], 'suppliers.view' => ['catalogui.suppliers', 'shop.suppliers.index'], 'inventory.view' => ['inventory.title', 'shop.inventory.index'], 'staff.view' => ['adminui.staff', 'shop.staff.index'], 'shop.settings.update' => ['adminui.settings', 'shop.settings']] as $capability => [$label, $route]) {
+                            if ($capability === 'suppliers.view' && ! OptionalTools::on($user->tenant, 'suppliers')) {
+                                continue;
+                            }
                             if ($access->allows($user, $capability)) {
                                 $navigation[] = ['label' => $label, 'url' => route($route)];
                                 if ($capability === 'catalog.view') {
@@ -132,7 +136,7 @@ class HandleInertiaRequests extends Middleware
                         }
 
                         foreach (['customers.view' => 'customers', 'expenses.view' => 'expenses'] as $cap => $page) {
-                            if ($access->allows($user, $cap)) {
+                            if ($access->allows($user, $cap) && ($page !== 'customers' || OptionalTools::on($user->tenant, 'customers'))) {
                                 $navigation[] = ['label' => 'retail.'.$page, 'url' => route('shop.'.$page.'.index')];
                             }
                         }
@@ -146,6 +150,7 @@ class HandleInertiaRequests extends Middleware
 
                 return $links;
             },
+            'tools' => fn (): ?array => $request->user()?->tenant ? OptionalTools::all($request->user()->tenant) : null,
             'account' => fn (): ?array => $request->user() ? [
                 'name' => $request->user()->name,
                 'email' => $request->user()->email,

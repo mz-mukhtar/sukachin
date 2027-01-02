@@ -1,5 +1,5 @@
 import { group, unitName } from '../../../format';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import { ActionForm, Field, send, uploadPhoto, buttonClass } from '../../../Components/Retail';
@@ -35,6 +35,7 @@ function BelowCost({ quote, cart }) {
 
 function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, catalog, keep }) {
     const { t } = useTranslation();
+    const counting = usePage().props.tools?.cash !== false;
     const wide = useWide();
     const storage = 'retail-cart:' + scopeKey + ':' + session;
     const cart = useCart(storage);
@@ -224,7 +225,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
         <div className="bg-page px-4 pt-3 sm:px-6 lg:px-8 lg:pt-6">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-baseline gap-x-4"><h1 className="text-[1.75rem] leading-tight font-bold lg:text-4xl">{t('sell.title')}</h1>
-                    <Link href="/shop/sales/cash" className="inline-flex min-h-8 items-center gap-2 text-[0.9375rem] text-muted hover:text-ink hover:underline"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#2f9a6b]" />{t('sell.box_open')}</Link></div>
+                    {counting && <Link href="/shop/sales/cash" className="inline-flex min-h-8 items-center gap-2 text-[0.9375rem] text-muted hover:text-ink hover:underline"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#2f9a6b]" />{t('sell.box_open')}</Link>}</div>
                 {canHistory !== false && <Link href="/shop/sales/history" className={quietClass}><Icon name="clock" size={19} />{t('sell.past')}</Link>}
             </div>
         </div>
@@ -269,6 +270,7 @@ function Selling({ session, scopeKey, canOverride, canCustomers, canHistory, cat
 
 export default function Index(props) {
     const { t } = useTranslation();
+    const counting = usePage().props.tools?.cash !== false;
     const { session, catalog, start } = props;
     const path = '/shop/sales/drawer/';
 
@@ -284,6 +286,6 @@ export default function Index(props) {
             ? <><p>{t('sell.all_in_use')}</p><ActionForm path={path + 'till.create'} label="sell.add_box" className="[&>button]:w-full">
                 <Field label="retail.till" name="name" required maxLength={80} defaultValue={t('sell.cash_box') + ' ' + (props.boxes + 1)} /></ActionForm></>
             : <Notice as="p">{t('work.no_till')}</Notice>)}
-        <Link href="/shop/sales/cash" className={quietClass}><Icon name="cash" size={20} />{t('sell.cash_box')}</Link>
+        {counting && <Link href="/shop/sales/cash" className={quietClass}><Icon name="cash" size={20} />{t('sell.cash_box')}</Link>}
     </div></AccountLayout>;
 }
