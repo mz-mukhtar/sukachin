@@ -65,6 +65,7 @@ Do not use floating point for money or stock. `app/Support/Exact.php` holds the 
 - telebirr and bank payments are not checked with any bank. A person looks at their own account and marks "arrived" or "problem". Staff never check their own sale. Payment photos are private and are never deleted.
 - A kept item is held for two hours and is not sold to anyone else meanwhile. Whether it ran out is worked out from the time, so it needs no timed job.
 - A sale saved without internet (`OFFLINE_SELLING`, off by default) is recorded as it happened. Stock it could not cover is shown to the owner as a shortage.
+- The owner switches cash box counting, stock counts, stock history, customers and suppliers on or off (`app/Support/OptionalTools.php`, column `tools_off`). A new shop starts with all off and nothing is deleted by switching. Without counting, cash is still written to a box that is never opened or counted by hand and may go below zero.
 - Stock brought over from the first version has status `legacy`. It cannot be sold, counted or added to, and there is no tool to convert it.
 
 Codes such as P-04, Q-01, M-01 and S-01 in code comments refer to [the archived domain contracts](archive/architecture/DOMAIN_CONTRACTS.md) and the [decision register](architecture/ARCHITECTURE_DECISIONS.md).

@@ -65,6 +65,7 @@ class ReturnsController extends Controller
             return $l;
         }) : [];
 
+        $quiet = $sale ? $ledger->quietBox($user) : null;
         $drawers = DB::table('cash_sessions')->where('cash_sessions.tenant_id', $user->tenant_id)
             ->join('cash_tills', 'cash_tills.id', '=', 'cash_sessions.till_id')->whereColumn('cash_sessions.tenant_id', 'cash_tills.tenant_id');
         $requestData = $record ? json_decode($record->request_data, true) : null;
@@ -81,7 +82,7 @@ class ReturnsController extends Controller
                 'approve' => $record->status === 'requested' && $service->eligible($user, $service->modeFor($record), true) && ($service->modeFor($record) === 'one' || $user->id !== (int) $record->requester_id),
                 'finish' => $atOnce && ($record->status === 'requested' || ($record->status === 'approved' && $user->id === (int) $record->approver_id)),
                 'post' => $record->status === 'approved' && $service->eligible($user, $service->modeFor($record), true) && $user->id === (int) $record->approver_id] : null,
-            'drawers' => $sale ? $drawers->whereNull('closed_at')->select(['cash_sessions.id', 'cash_tills.name'])->get() : []]);
+            'drawers' => $sale ? $drawers->whereNull('closed_at')->when($quiet, fn ($query) => $query->where('cash_sessions.id', $quiet))->select(['cash_sessions.id', 'cash_tills.name'])->get() : []]);
     }
 
     public function quote(Request $request, int $id, CustomerReturns $service): JsonResponse

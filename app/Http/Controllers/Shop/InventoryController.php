@@ -11,6 +11,7 @@ use App\Services\InventoryQuery;
 use App\Services\ProductIntake;
 use App\Services\StockCorrectionService;
 use App\Support\Exact;
+use App\Support\OptionalTools;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,7 @@ class InventoryController extends Controller
 
         return Inertia::render('Shop/Inventory/StockShow', ['product' => ['name' => $product->name, 'sku' => $product->sku, 'unit' => $product->unit],
             'balance' => ['on_hand' => Exact::quantityText($balance['quantity_milli'], $product->unit), 'available' => Exact::quantityText($balance['saleable_milli'], $product->unit), 'quarantined' => Exact::quantityText($balance['quarantined_milli'], $product->unit), 'legacy_pending' => $balance['legacy_pending']],
-            'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'correctUrl' => $this->correctUrl($product), 'movementUrl' => route('shop.movements.index', ['product' => $product->id])]);
+            'batches' => $batches, 'costs' => $costs, 'links' => $this->links(), 'correctUrl' => $this->correctUrl($product), 'movementUrl' => ! OptionalTools::on(request()->user()->tenant, 'history') ? null : route('shop.movements.index', ['product' => $product->id])]);
     }
 
     public function restock(Request $request, Product $product, ProductIntake $intake, InventoryQuery $stock): Response
@@ -152,6 +153,7 @@ class InventoryController extends Controller
     {
         return ['stock' => route('shop.inventory.index'), 'receipts' => Gate::allows('costs.view') ? route('shop.receipts.index') : null,
             'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,
-            'movements' => route('shop.movements.index')];
+            'movements' => OptionalTools::on(request()->user()->tenant, 'history') ? route('shop.movements.index') : null,
+            'counts' => OptionalTools::on(request()->user()->tenant, 'counts') && Gate::allows('inventory.adjust.propose') ? route('shop.counts.index') : null];
     }
 }

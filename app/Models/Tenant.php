@@ -24,6 +24,7 @@ class Tenant extends Model
         'map_location',
         'city',
         'area',
+        'tools_off',
         'banner',
         'description',
         'category',
@@ -52,6 +53,7 @@ class Tenant extends Model
         return [
             'working_hours' => 'array',
             'open_times' => 'array',
+            'tools_off' => 'array',
             'kept_plan_json' => 'array',
             'opens_on_setup' => 'boolean',
             'publish_working_hours' => 'boolean',

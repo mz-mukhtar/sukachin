@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
 import { choice, Icon, Notice } from './ui';
@@ -10,7 +11,10 @@ export function useBoxChoice(boxes) {
 
 /** Shows whose box the money goes into or out of, and lets it be changed. */
 export default function BoxChoice({ boxes, value, onChange, label = 'pay.money_goes_to' }) {
+    // A shop that does not count its cash box is not told which box the money is in.
+    const quiet = usePage().props.tools?.cash === false;
     const { t } = useTranslation();
+    if (quiet && boxes.length === 1) return null;
     if (!boxes.length) return <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('retail.open_box_first')}</Notice>;
 
     const named = box => t(box.mine ? 'pay.your_box' : 'pay.their_box', { name: box.name, seller: box.seller });

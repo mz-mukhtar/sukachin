@@ -561,7 +561,7 @@
         "stock": "In stock",
         "receipts": "Deliveries",
         "receive": "Receive stock",
-        "movements": "Stock changes",
+        "movements": "Stock history",
         "counts": "Stock counts",
         "on_hand": "In the shop",
         "available": "Available to sell",
@@ -1799,5 +1799,21 @@
         "farm": "Farm supplies",
         "toys": "Toys",
         "sports": "Sports goods"
+    },
+    "tools": {
+        "title": "Extra tools",
+        "help": "Turn on only what your shop needs. Turning one off deletes nothing.",
+        "cash": "Count the cash box",
+        "cash_help": "Open it in the morning, count it at night and see missing money.",
+        "counts": "Stock counts",
+        "counts_help": "Count your shelves and fix what is different.",
+        "history": "Stock history",
+        "history_help": "See every time stock went in or out.",
+        "customers": "Customers",
+        "customers_help": "Keep buyers’ names and phone numbers.",
+        "suppliers": "Suppliers",
+        "suppliers_help": "Note who you bought from.",
+        "import": "Add many products from a file",
+        "import_help": "Mostly used when you start."
     }
 }

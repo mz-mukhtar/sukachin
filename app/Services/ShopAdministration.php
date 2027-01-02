@@ -10,6 +10,7 @@ use App\Services\Auth\AccountLinks;
 use App\Support\AccessSwitches;
 use App\Support\Capabilities;
 use App\Support\MapLocation;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -66,7 +67,7 @@ class ShopAdministration
                         $slug = rtrim($base, '-').'-'.Str::uuid();
                     }
                 }
-                $tenant = Tenant::query()->create(['name' => $data['name'], 'slug' => $slug, 'description' => $data['description'] ?? null, 'email' => $data['email'] ?? null, 'phone' => $data['phone'] ?? null, 'address' => $data['address'] ?? null, 'status' => 'pending', 'is_public_in_directory' => false]);
+                $tenant = Tenant::query()->create(['name' => $data['name'], 'slug' => $slug, 'description' => $data['description'] ?? null, 'email' => $data['email'] ?? null, 'phone' => $data['phone'] ?? null, 'address' => $data['address'] ?? null, 'status' => 'pending', 'tools_off' => OptionalTools::KEYS, 'is_public_in_directory' => false]);
                 $this->assign($actor, $tenant, $plan, $data['ends_at'] ?? null);
                 $owner = new User;
                 $owner->forceFill(['name' => $data['owner_name'], 'email' => $data['owner_email'], 'tenant_id' => $tenant->id, 'role' => 'owner', 'password' => Str::random(80), 'is_active' => false, 'session_version' => 1, 'is_platform_admin' => false]);
@@ -247,6 +248,10 @@ class ShopAdministration
                 $this->plans->assertStaffCapacity($tenant);
             }
             // Their cash must be counted while everyone can still see whose box it is.
+            if ($target->is_active && ! $active && ! OptionalTools::on($tenant, 'cash')) {
+                // Nobody counts here, so their box is shut as it is rather than holding up the switch.
+                app(RetailLedger::class)->closeUncounted((int) $actor->id, (int) $target->id);
+            }
             if ($target->is_active && ! $active && DB::table('cash_sessions')->where('tenant_id', $tenant->id)->where('user_id', $target->id)->whereNull('closed_at')->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['is_active' => 'adminui.close_box_first']);
             }
@@ -326,6 +331,26 @@ class ShopAdministration
         if ($was !== $is) {
             $this->activity->record($actor, (int) $tenant->id, 'staff.permissions_changed', ['name' => $target->name, 'switches' => array_diff_assoc($is, $was)], 'user', $target->id);
         }
+    }
+
+    /** Switches one optional part of the shop on or off. */
+    public function tool(User $actor, Tenant $tenant, string $tool, bool $on): void
+    {
+        DB::transaction(function () use ($actor, $tenant, $tool, $on): void {
+            $tenant = Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
+            abort_unless($this->access->allows($actor, 'shop.settings.update', $tenant), 403);
+            if ($tool === 'cash' && $on && ! OptionalTools::on($tenant, 'cash')) {
+                // The boxes nobody was counting are shut, so that counting starts from a real count.
+                app(RetailLedger::class)->closeUncounted((int) $actor->id);
+            }
+            $off = array_diff($tenant->tools_off ?? [], [$tool]);
+            if (! $on) {
+                $off[] = $tool;
+            }
+            $tenant->tools_off = array_values(array_intersect(OptionalTools::KEYS, $off));
+            $tenant->save();
+        });
     }
 
     /** @param array<string, mixed> $data */

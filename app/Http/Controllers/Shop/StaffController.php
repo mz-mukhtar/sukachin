@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ShopAdministration;
 use App\Support\AccessSwitches;
 use App\Support\Capabilities;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -54,7 +55,7 @@ class StaffController extends Controller
             'editable' => $staff->role !== 'owner' && $staff->id !== request()->user()->id, 'states' => $staff->role === 'owner' ? null : AccessSwitches::states($staff->role, $changes),
             'jobs' => AccessSwitches::jobs(), 'back' => route('shop.staff.index'),
             // A box they still hold open, which must be counted before the account can be stopped.
-            'openBox' => DB::table('cash_sessions')->join('cash_tills', 'cash_tills.id', '=', 'cash_sessions.till_id')->where('cash_sessions.tenant_id', $context->requireId())
+            'openBox' => ! OptionalTools::on(request()->user()->tenant, 'cash') ? null : DB::table('cash_sessions')->join('cash_tills', 'cash_tills.id', '=', 'cash_sessions.till_id')->where('cash_sessions.tenant_id', $context->requireId())
                 ->where('cash_sessions.user_id', $staff->id)->whereNull('closed_at')->value('cash_tills.name'),
             'cashUrl' => route('shop.sales.cash')]);
     }

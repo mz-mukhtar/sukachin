@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Tenant;
+use App\Support\OptionalTools;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -13,9 +15,9 @@ class ReceiptRequest extends FormRequest
         return Gate::allows('inventory.receive') && Gate::allows('costs.view');
     }
 
-    public static function receiptRules(): array
+    public static function receiptRules(?Tenant $tenant = null): array
     {
-        return [
+        $rules = [
             'tenant_id' => ['prohibited'], 'actor_id' => ['prohibited'], 'batch_id' => ['prohibited'],
             'operation_key' => ['required', 'uuid'], 'supplier_id' => ['required', 'integer', 'min:1'],
             'received_date' => ['required', 'date_format:Y-m-d'], 'reference_no' => ['nullable', 'string', 'max:120'],
@@ -29,6 +31,12 @@ class ReceiptRequest extends FormRequest
             'lines.*.zero_cost_acknowledged' => ['sometimes', 'boolean'],
             'lines.*.stock_status' => ['required', Rule::in(['saleable', 'quarantined'])],
         ];
+        // A shop with suppliers switched off is never asked who brought the delivery.
+        if (! OptionalTools::on($tenant, 'suppliers')) {
+            $rules['supplier_id'] = ['present', 'nullable', 'integer', 'min:1'];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
@@ -42,6 +50,6 @@ class ReceiptRequest extends FormRequest
 
     public function rules(): array
     {
-        return self::receiptRules() + ['lock_version' => [$this->routeIs('shop.receipts.update') ? 'required' : 'prohibited', 'integer', 'min:1']];
+        return self::receiptRules($this->user()->tenant) + ['lock_version' => [$this->routeIs('shop.receipts.update') ? 'required' : 'prohibited', 'integer', 'min:1']];
     }
 }

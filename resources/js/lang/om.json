@@ -561,7 +561,7 @@
         "stock": "Kuusaa jiru",
         "receipts": "Meeshaalee galan",
         "receive": "Meeshaa fudhadhu",
-        "movements": "Jijjiirama kuusaa",
+        "movements": "Seenaa meeshaa",
         "counts": "Lakkoofsa kuusaa",
         "on_hand": "Suuqii keessa",
         "available": "Gurgurtaaf jira",
@@ -1799,5 +1799,21 @@
         "farm": "Meeshaalee qonnaa",
         "toys": "Taphachiiftuu",
         "sports": "Meeshaalee ispoortii"
+    },
+    "tools": {
+        "title": "Meeshaalee dabalataa",
+        "help": "Waan suuqiin keessan barbaadu qofa banaa. Cufuun homaa hin haqu.",
+        "cash": "Saanduqa maallaqaa lakkaa’uu",
+        "cash_help": "Ganama banaa, galgala lakkaa’aa, maallaqa hir’ate ilaalaa.",
+        "counts": "Lakkoofsa meeshaa",
+        "counts_help": "Meeshaa tarree irra jiru lakkaa’aa, garaagarummaa sirreessaa.",
+        "history": "Seenaa meeshaa",
+        "history_help": "Yeroo meeshaan itti seene ykn ba’e hunda ilaalaa.",
+        "customers": "Maamiltoota",
+        "customers_help": "Maqaa fi bilbila bitattootaa qabadhaa.",
+        "suppliers": "Dhiyeessitoota",
+        "suppliers_help": "Eenyu irraa akka bitattan galmeessaa.",
+        "import": "Oomisha baay’ee faayilii irraa dabaluu",
+        "import_help": "Yeroo baay’ee yeroo jalqabdan fayyada."
     }
 }

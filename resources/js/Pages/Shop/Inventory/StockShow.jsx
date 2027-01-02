@@ -12,7 +12,7 @@ export default function StockShow({ product, balance, batches, costs, movementUr
     const { t } = useTranslation();
     const when = time => (time ? stamp(time) : '—');
 
-    return <AccountLayout title="inventory.stock" back="/shop/inventory" wide actions={<><Link href={movementUrl} className={quietClass}><Icon name="swap" size={19} />{t('inventory.movements')}</Link>{correctUrl && <Link href={correctUrl} className={buttonClass}><Icon name="clipboard" size={19} />{t('retail.correct_stock')}</Link>}</>}>
+    return <AccountLayout title="inventory.stock" back="/shop/inventory" wide actions={<>{movementUrl && <Link href={movementUrl} className={quietClass}><Icon name="swap" size={19} />{t('inventory.movements')}</Link>}{correctUrl && <Link href={correctUrl} className={buttonClass}><Icon name="clipboard" size={19} />{t('retail.correct_stock')}</Link>}</>}>
         <Card><h2 className="text-2xl font-bold wrap-anywhere">{product.name}</h2><p className="text-[0.9375rem] text-muted">{product.sku}, {t(`catalogui.${product.unit}`)}</p>
             <dl className="mt-5 grid grid-cols-3 gap-4">{['available', 'on_hand', 'quarantined'].map((key, index) => <div key={key} className="flex flex-col-reverse justify-end"><dt className="text-[0.9375rem] leading-snug text-muted">{t(`inventory.${key}`)}</dt><dd className={'num leading-none ' + (index ? 'pt-2 pb-1 text-3xl text-muted sm:text-4xl' : 'pb-1 text-5xl sm:text-6xl')}>{group(trimQuantity(String(balance[key])))}</dd></div>)}</dl></Card>
         {balance.legacy_pending && <LegacyNotice />}

@@ -56,7 +56,7 @@ class InventoryService
     /** @param array<string,mixed> $input */
     public function draft(User $actor, array $input, ?int $receiptId = null, ?int $version = null): InventoryReceipt
     {
-        $data = Validator::make($input, ReceiptRequest::receiptRules())->validate();
+        $data = Validator::make($input, ReceiptRequest::receiptRules($actor->tenant))->validate();
         $key = $data['operation_key'];
         unset($data['operation_key']);
         $payload = $this->normalize($data);
@@ -218,7 +218,7 @@ class InventoryService
                 'unit_purchase_cost' => Exact::format($line['unit_purchase_cost4'], 4), 'zero_cost_acknowledged' => (bool) ($line['zero_cost_acknowledged'] ?? false), 'stock_status' => $line['stock_status']];
         }
 
-        return ['supplier_id' => (int) $data['supplier_id'], 'received_date' => $data['received_date'], 'reference_no' => $data['reference_no'] ?? null, 'notes' => $data['notes'] ?? null,
+        return ['supplier_id' => $data['supplier_id'] === null ? null : (int) $data['supplier_id'], 'received_date' => $data['received_date'], 'reference_no' => $data['reference_no'] ?? null, 'notes' => $data['notes'] ?? null,
             'transport_total' => Exact::format(intdiv($calculated['transport_cost4'], 100), 2), 'labor_total' => Exact::format(intdiv($calculated['labor_cost4'], 100), 2), 'lines' => $lines];
     }
 

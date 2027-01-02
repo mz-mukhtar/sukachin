@@ -124,6 +124,8 @@ class JobAccessMatrixTest extends TestCase
             ['shop.kept.index', 'get', 'kept', [], 'OMC'],
             ['shop.kept.back', 'post', 'kept/'.$s['keep'].'/back', [], 'OMC'],
             ['shop.settings.update', 'patch', 'settings', ['name' => 'New name'], 'O'],
+            ['shop.tools', 'get', 'settings/tools', [], 'O'],
+            ['shop.tools.save', 'patch', 'settings/tools', ['tool' => 'customers', 'on' => false], 'O'],
             ['shop.page.picture.store', 'post', 'page/picture', ['image' => $this->png()], 'O'],
             ['shop.page.picture.delete', 'delete', 'page/picture', [], 'O'],
             ['shop.returns.settings', 'get', 'settings/returns', [], 'O'],
