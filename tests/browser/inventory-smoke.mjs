@@ -67,7 +67,7 @@ async function screen(name) {
     }
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
     for (const locale of ['am', 'om', 'en']) {
-        await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await evaluate(`(()=>{localStorage.setItem('ethionext_locale','${locale}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${locale}'}}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
         assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }

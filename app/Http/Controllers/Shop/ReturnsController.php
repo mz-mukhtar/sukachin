@@ -8,6 +8,7 @@ use App\Services\CustomerReturns;
 use App\Services\OwnerReports;
 use App\Services\ReturnValuation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -15,15 +16,20 @@ use Inertia\Response;
 
 class ReturnsController extends Controller
 {
-    public function settings(Request $request, CustomerReturns $service): Response
+    public function settings(Request $request, CustomerReturns $service): Response|RedirectResponse
     {
         abort_unless($service->ledger->access->allows($request->user(), 'shop.settings.update'), 403);
+        if (! $service->on()) {
+            return redirect()->route('shop.tools');
+        }
 
         return Inertia::render('Shop/Returns/Settings', ['selected' => $service->settings(), 'staffUrl' => route('shop.staff.index')]);
     }
 
     public function save(Request $request, CustomerReturns $service): JsonResponse
     {
+        abort_unless($service->on(), 403);
+
         return response()->json($service->manage($request->user(), $request->input('operation_key', ''), $request->all()));
     }
 

@@ -68,7 +68,8 @@ const checkLayout = async (name) => {
         assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, `${name} overflow at ${width}`);
     }
     for (const locale of ['am', 'om', 'en']) {
-        await evaluate(`(() => { const select = document.querySelector('select'); select.value = '${locale}'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+        // Signed in, the languages are buttons in Your account. Before that they are a list.
+        await evaluate(`(() => { const button = document.querySelectorAll('[data-language] button')[['en', 'am', 'om'].indexOf('${locale}')]; if (button) return button.click(); const select = document.querySelector('select'); select.value = '${locale}'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
         await waitFor(`document.documentElement.lang === '${locale}'`);
         assert.equal(await evaluate('document.querySelector("h1").innerText.startsWith("authui.")'), false);
     }

@@ -1,5 +1,5 @@
 import { shown } from '../../../dates';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../../Components/AccountLayout';
 import PaymentPhoto from '../../../Components/PaymentPhoto';
@@ -12,6 +12,8 @@ import { trimQuantity } from '../../../quantity';
 
 export default function Receipt({ shop, sale, lines, payment, offline, canReturn, canHistory, canAddPhoto, hasPhoto, children }) {
     const { t } = useTranslation();
+    // Where the shop takes nothing back, the button is only for the owner to put a wrong sale right.
+    const takesBack = usePage().props.tools?.returns !== false;
     const [copied, setCopied] = useState(false);
     const [photo, setPhoto] = useState(hasPhoto ? 'saved' : 'none');
     async function add(file) {
@@ -82,7 +84,7 @@ export default function Receipt({ shop, sale, lines, payment, offline, canReturn
                     {photo === 'failed' && <Notice as="p" tone="bad" role="alert" className="font-semibold">{t('pay.photo_not_saved')}</Notice>}
                     {canAddPhoto && <PaymentPhoto photo={null} onPick={add} />}
                 </Card>}
-                {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}><Icon name="undo" size={20} />{t('sell.refund')}</Link>}
+                {canReturn && <Link className={quietClass + ' w-full'} href={'/shop/returns?reference=' + encodeURIComponent(sale.reference_no)}><Icon name="undo" size={20} />{t(takesBack ? 'sell.refund' : 'sell.wrong_sale')}</Link>}
                 <nav className="flex flex-wrap gap-x-5 gap-y-1">{canHistory !== false && <Link className={linkClass} href="/shop/sales/history">{t('sell.past')}</Link>}<Link className={linkClass} href="/shop/sales">{t('sell.title')}</Link>{children}</nav>
             </div>
         </div>

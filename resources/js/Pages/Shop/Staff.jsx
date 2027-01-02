@@ -1,16 +1,17 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import SettingsShell from '../../Components/SettingsShell';
-import { SWITCHES } from '../../Components/Rights';
+import { switchesFor } from '../../Components/Rights';
 import { Badge, buttonClass, Card, Cloth, Icon, Notice, Pages } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
 /** Everyone in the shop, what their job is, and in a few words what they can do. */
 export default function Staff({ staff, capacity, createUrl }) {
     const { t } = useTranslation();
+    const { tools } = usePage().props;
     function summary(person) {
         if (person.role === 'owner') return t('staff.owner_all');
         if (!person.switches) return null;
-        const on = SWITCHES.filter(name => person.switches[name] !== 'off')
+        const on = switchesFor(tools).filter(name => person.switches[name] !== 'off')
             .map(name => t('staff.can_' + name) + (person.switches[name] === 'partly' ? ` (${t('staff.partly')})` : ''));
 
         return on.length ? on.join(', ') : t('staff.nothing');

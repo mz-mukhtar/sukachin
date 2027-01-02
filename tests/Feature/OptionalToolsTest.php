@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ShopTasks;
@@ -126,6 +127,87 @@ class OptionalToolsTest extends TestCase
             'transport_total' => '0', 'labor_total' => '0', 'lines' => [['product_id' => $item, 'unit' => 'pcs', 'quantity' => '1', 'unit_purchase_cost' => '20', 'stock_status' => 'saleable']]])
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->assertDatabaseHas('inventory_receipts', ['tenant_id' => $shop['tenant']->id, 'supplier_id' => null]);
+    }
+
+    /** @return array{owner: User, tenant: Tenant, sale: int, data: array<string, mixed>} a shop that has sold three of something */
+    private function soldShop(): array
+    {
+        $owner = User::factory()->owner()->create();
+        $item = $this->stock($owner);
+        $session = $this->open($owner, $owner);
+        $sale = $this->pay($session, $item, 'cash', '3');
+        $data = ['reason' => 'Sold by mistake', 'session' => $session,
+            'items' => [['line' => (int) DB::table('sale_lines')->value('id'), 'quantity' => '1', 'disposition' => 'resellable']]];
+
+        return ['owner' => $owner, 'tenant' => $owner->tenant, 'sale' => $sale, 'data' => $data];
+    }
+
+    public function test_without_returns_only_the_owner_can_put_a_wrong_sale_right(): void
+    {
+        $shop = $this->soldShop();
+        $manager = $this->staff($shop['owner'], 'manager');
+        $this->loginAs($shop['owner']);
+        $this->act('settings/returns', ['mode' => 'two'])->assertOk();
+        $this->switchOff($shop['tenant'], 'returns');
+
+        $this->loginAs($manager);
+        $this->get('/shop')->assertInertia(fn (Assert $page) => $page->where('navigation', fn ($links) => ! collect($links)->contains('label', 'retail.returns')));
+        $this->get('/shop/returns')->assertForbidden();
+        $this->get('/shop/sales/'.$shop['sale'])->assertInertia(fn (Assert $page) => $page->where('canReturn', false));
+        $this->act('returns/quote/'.$shop['sale'], ['items' => $shop['data']['items']])->assertForbidden();
+        $this->act('returns/refund/'.$shop['sale'], $shop['data'])->assertForbidden();
+
+        $this->loginAs($shop['owner']->fresh());
+        $this->get('/shop')->assertInertia(fn (Assert $page) => $page->where('tools.returns', false)
+            ->where('navigation', fn ($links) => ! collect($links)->contains('label', 'retail.returns')));
+        $this->get('/shop/settings/returns')->assertRedirect('/shop/settings/tools');
+        $this->act('settings/returns', ['mode' => 'one'])->assertForbidden();
+        $this->get('/shop/sales/'.$shop['sale'])->assertInertia(fn (Assert $page) => $page->where('canReturn', true));
+        // The two-person rule does not apply: nobody else is allowed to be the second person.
+        $this->act('returns/refund/'.$shop['sale'], $shop['data'])->assertOk();
+        $this->assertDatabaseHas('customer_returns', ['sale_id' => $shop['sale'], 'status' => 'posted']);
+    }
+
+    public function test_the_owner_can_finish_what_staff_asked_for_before_returns_were_switched_off(): void
+    {
+        $shop = $this->soldShop();
+        $manager = $this->staff($shop['owner'], 'manager');
+        $this->loginAs($manager);
+        $id = $this->act('returns/request/'.$shop['sale'], $shop['data'])->assertOk()->json('id');
+        $this->switchOff($shop['tenant'], 'returns');
+
+        $this->loginAs($shop['owner']->fresh());
+        $this->get('/shop/settings/tools')->assertInertia(fn (Assert $page) => $page->where('unfinishedReturns', 1));
+        $this->get('/shop/returns?return='.$id)->assertOk();
+        $this->act('returns/finish/'.$id, ['version' => 1])->assertOk();
+        $this->assertDatabaseHas('customer_returns', ['id' => $id, 'status' => 'posted']);
+
+        // Switched on again, staff have what they had.
+        $this->patch('/shop/settings/tools', ['tool' => 'returns', 'on' => true])->assertRedirect();
+        $this->loginAs($manager->fresh());
+        $this->get('/shop/returns')->assertOk();
+    }
+
+    public function test_money_that_never_arrived_can_still_be_undone_without_returns(): void
+    {
+        $shop = $this->soldShop();
+        $this->switchOff($shop['tenant'], 'returns');
+        $this->loginAs($shop['owner']->fresh());
+        $sale = $this->pay((int) $shop['data']['session'], Product::query()->withoutGlobalScopes()->where('tenant_id', $shop['tenant']->id)->firstOrFail(), 'telebirr');
+
+        $this->act('payments/'.$sale.'/check', ['answer' => 'problem'])->assertOk();
+
+        $this->act('payments/'.$sale.'/resolve', ['outcome' => 'returned'])->assertOk();
+        $this->assertDatabaseHas('customer_returns', ['sale_id' => $sale, 'status' => 'posted']);
+    }
+
+    public function test_the_returns_update_leaves_the_other_choices_alone(): void
+    {
+        $shop = $this->shop();
+        $this->switchOff($shop['tenant'], 'cash');
+        (require database_path('migrations/2027_01_02_150000_switch_returns_off.php'))->up();
+
+        $this->assertEqualsCanonicalizing(['cash', 'returns'], $shop['tenant']->fresh()->tools_off);
     }
 
     public function test_the_update_switches_every_shop_off(): void

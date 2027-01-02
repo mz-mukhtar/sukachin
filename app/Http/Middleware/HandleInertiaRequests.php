@@ -131,7 +131,7 @@ class HandleInertiaRequests extends Middleware
                         }
 
                         $returns = app(CustomerReturns::class);
-                        if ($returns->eligible($user, 'one') || $returns->eligible($user, 'two')) {
+                        if (OptionalTools::on($user->tenant, 'returns') && ($returns->eligible($user, 'one') || $returns->eligible($user, 'two'))) {
                             $navigation[] = ['label' => 'retail.returns', 'url' => route('shop.returns.index')];
                         }
 

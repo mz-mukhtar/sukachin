@@ -898,7 +898,13 @@
         "tap_look": "Tap how it looks to go on.",
         "how_money_one": "Give the money back.",
         "amount_changed": "The amount changed. Check it and tap again.",
-        "delivery_fix": "Delivery price corrections"
+        "delivery_fix": "Delivery price corrections",
+        "fix_sale": "Fix a wrong sale",
+        "why_mistake": "Sold by mistake",
+        "plain": "Sales including tax",
+        "cash_plain": "Sales cash",
+        "what_wrong": "Which items were wrong?",
+        "why_fix": "What happened?"
     },
     "sell": {
         "title": "Sell",
@@ -1005,7 +1011,8 @@
         "tap_to_start": "Tap a product to start the sale.",
         "date": "Date",
         "tel": "Tel.",
-        "item_count": "Items"
+        "item_count": "Items",
+        "wrong_sale": "Wrong sale? Fix it"
     },
     "unit": {
         "pcs": "pcs",
@@ -1816,7 +1823,10 @@
         "suppliers": "Suppliers",
         "suppliers_help": "Note who you bought from.",
         "import": "Add many products from a file",
-        "import_help": "Mostly used when you start."
+        "import_help": "Mostly used when you start.",
+        "returns": "Returns and refunds",
+        "returns_help": "For shops that take goods back. When off, only you can fix a wrong sale, from its receipt.",
+        "returns_waiting": "Saved returns not finished: {{n}}"
     },
     "tour": {
         "under_more": "On a phone, you find it under More.",
@@ -1840,7 +1850,7 @@
         "reports": "Reports",
         "reports_help": "See what you sold and what you earned.",
         "settings": "Shop settings",
-        "settings_help": "Your shop page and hours, your staff, refunds, and extra tools you can turn on.",
+        "settings_help": "Your shop page and hours, your staff, and extra tools you can turn on.",
         "me": "Your name",
         "me_help": "Your account and sign out are here. You can start this walk again too.",
         "categories": "Categories",

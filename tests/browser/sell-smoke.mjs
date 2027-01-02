@@ -73,7 +73,7 @@ async function screen(name) {
     }
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
     for (const locale of ['am', 'om', 'en']) {
-        await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await evaluate(`(()=>{localStorage.setItem('ethionext_locale','${locale}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${locale}'}}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
         assert.equal(await evaluate('/catalogui\\.|adminui\\.|retail\\.|authui\\.|inventory\\.|sell\\.[a-z]|pay\\.[a-z]/.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }
@@ -257,7 +257,7 @@ try {
     for (const width of [320, 360]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: true });
         for (const locale of ['om', 'am', 'en']) {
-            await evaluate(`(()=>{const select=document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+            await evaluate(`(()=>{localStorage.setItem('ethionext_locale','${locale}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${locale}'}}));})()`);
             await waitFor(`document.documentElement.lang==='${locale}'`); await pause(100);
             const bad = await evaluate(`[...document.querySelector('nav.fixed').children].filter(tab => { const range = document.createRange(); range.selectNodeContents(tab.lastChild); const box = tab.getBoundingClientRect(); return range.getClientRects().length !== 1 || tab.scrollWidth > tab.clientWidth || box.right > innerWidth || box.left < 0; }).map(tab => tab.textContent)`);
             assert.deepEqual(bad, [], `tabs at ${width}px in ${locale}`);
@@ -344,7 +344,7 @@ try {
         await evaluate(`[...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${JSON.stringify(label)}).click()`);
         await fill('dialog[open] [name=name]', name); await evaluate(`document.querySelector('dialog[open] form').requestSubmit()`);
     };
-    const locale = value => evaluate(`(()=>{const select=document.querySelector('header select');select.value='${value}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    const locale = value => evaluate(`(()=>{localStorage.setItem('ethionext_locale','${value}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${value}'}}));})()`);
     await evaluate(`Object.keys(localStorage).filter(key => key.startsWith('retail-cart:')).forEach(key => localStorage.removeItem(key))`); await rm(`${root}/camera.y4m`, { force: true });
     await locale('en');
 

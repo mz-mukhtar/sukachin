@@ -898,7 +898,13 @@
         "tap_look": "Itti fufuuf haala meeshaa filadhu.",
         "how_money_one": "Maallaqa deebisi.",
         "amount_changed": "Hammi isaa jijjiirameera. Ilaaliitii irra deebiʼii tuqi.",
-        "delivery_fix": "Sirreeffama gatii galii"
+        "delivery_fix": "Sirreeffama gatii galii",
+        "fix_sale": "Gurgurtaa dogoggoraa sirreessaa",
+        "why_mistake": "Dogoggoraan gurgurame",
+        "plain": "Gurgurtaa gibira dabalatee",
+        "cash_plain": "Maallaqa gurgurtaa",
+        "what_wrong": "Meeshaalee kamtu dogoggorame?",
+        "why_fix": "Maaltu uumame?"
     },
     "sell": {
         "title": "Gurgurtaa",
@@ -1005,7 +1011,8 @@
         "tap_to_start": "Gurgurtaa jalqabuuf meeshaa tuqi.",
         "date": "Guyyaa",
         "tel": "Bilbila",
-        "item_count": "Meeshaalee"
+        "item_count": "Meeshaalee",
+        "wrong_sale": "Gurgurtaa dogoggoraa? Sirreessaa"
     },
     "unit": {
         "pcs": "lakk.",
@@ -1816,7 +1823,10 @@
         "suppliers": "Dhiyeessitoota",
         "suppliers_help": "Eenyu irraa akka bitattan galmeessaa.",
         "import": "Oomisha baay’ee faayilii irraa dabaluu",
-        "import_help": "Yeroo baay’ee yeroo jalqabdan fayyada."
+        "import_help": "Yeroo baay’ee yeroo jalqabdan fayyada.",
+        "returns": "Deebii fi maallaqa deebisuu",
+        "returns_help": "Suuqota meeshaa deebisanii fudhataniif. Yoo cufame, gurgurtaa dogoggoraa nagahee irraa sirreessuu kan danda’u isin qofa.",
+        "returns_waiting": "Deebiiwwan olkaa’aman hin xumuramne: {{n}}"
     },
     "tour": {
         "under_more": "Bilbila irratti “Dabalata” jala argattu.",
@@ -1840,7 +1850,7 @@
         "reports": "Gabaasa",
         "reports_help": "Maal akka gurgurtanii fi maal akka buufattan ilaalaa.",
         "settings": "Qindaa’ina suuqii",
-        "settings_help": "Fuula suuqii fi sa’aatii, hojjettoota, maallaqa deebisuu fi meeshaalee dabalataa banuu dandeessan.",
+        "settings_help": "Fuula suuqii fi sa’aatii, hojjettoota fi meeshaalee dabalataa banuu dandeessan.",
         "me": "Maqaa keessan",
         "me_help": "Herregni keessanii fi ba’uun asi jiru. Daawwannaa kana irra deebiin jalqabuus ni dandeessu.",
         "categories": "Ramaddiiwwan",

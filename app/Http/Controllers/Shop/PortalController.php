@@ -23,6 +23,7 @@ use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -138,7 +139,8 @@ class PortalController extends Controller
         $tenant = Tenant::query()->findOrFail($context->requireId());
         Gate::authorize('update', $tenant);
 
-        return Inertia::render('Shop/Tools', ['canImport' => Gate::allows('catalog.import')]);
+        return Inertia::render('Shop/Tools', ['canImport' => Gate::allows('catalog.import'),
+            'unfinishedReturns' => DB::table('customer_returns')->where('tenant_id', $tenant->id)->where('status', '!=', 'posted')->count()]);
     }
 
     public function saveTool(Request $request, TenantContext $context, ShopAdministration $admin): RedirectResponse
