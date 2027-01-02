@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Badge, Chip, choice, Icon } from './ui';
 import Switch from './Switch';
 import { useTranslation } from '../hooks/useTranslation';
@@ -19,6 +20,7 @@ export function Jobs({ jobs, value, onChange }) {
 /** One switch for each thing a person can do, with one plain line under it. "Partly" stays as it is unless touched. */
 export default function Rights({ job, states, start, onChange }) {
     const { t } = useTranslation();
+    const quiet = usePage().props.tools?.cash === false;
 
     return <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><p className="text-sm text-muted">{t('staff.started_from', { job: t('adminui.role_' + job) })}</p>
@@ -26,7 +28,7 @@ export default function Rights({ job, states, start, onChange }) {
         <ul className="divide-y divide-line">{SWITCHES.map(name => <li key={name} data-switch={name} data-state={states[name]} >
             <Switch name={name} label={<span>{t('staff.can_' + name)}{states[name] === 'partly' && <Badge tone="wait" className="ml-2">{t('staff.partly')}</Badge>}</span>}
                 checked={states[name] === 'on'} onChange={on => onChange({ ...states, [name]: on ? 'on' : 'off' })} />
-            <p className="-mt-1.5 pr-18 pb-3 text-sm text-muted">{t('staff.gives_' + name)}{USUALLY_OWNER.includes(name) && <span className="font-semibold"> {t('staff.normally_you')}</span>}</p>
+            <p className="-mt-1.5 pr-18 pb-3 text-sm text-muted">{t('staff.gives_' + (name === 'sell' && quiet ? 'sell_quiet' : name))}{USUALLY_OWNER.includes(name) && <span className="font-semibold"> {t('staff.normally_you')}</span>}</p>
         </li>)}</ul>
     </div>;
 }

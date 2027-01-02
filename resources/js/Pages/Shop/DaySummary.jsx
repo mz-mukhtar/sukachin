@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
 import Switch from '../../Components/Switch';
@@ -14,6 +14,7 @@ const etb = minor => amount(minor) + ' ETB';
 export default function DaySummary({ figures, day, isToday, sendEvening }) {
     const { t } = useTranslation();
     const [on, setOn] = useState(sendEvening);
+    const counting = usePage().props.tools?.cash !== false;
     const change = async wanted => {
         setOn(wanted);
         try { await send('/shop/summary/setting', { send: wanted }); } catch { setOn(!wanted); }
@@ -40,7 +41,7 @@ export default function DaySummary({ figures, day, isToday, sendEvening }) {
                 : <Notice as="p" tone="good">{t('sum.all_fine')}</Notice>}
             <Card>
                 <Switch name="send_evening" label={t('sum.send')} checked={on} onChange={change} />
-                <p className="text-[0.9375rem] text-muted">{t(on ? 'sum.after_closing' : 'msg.off')}</p>
+                <p className="text-[0.9375rem] text-muted">{t(!on ? 'msg.off' : counting ? 'sum.after_closing' : 'sum.at_closing')}</p>
                 <Link className={linkClass} href="/shop/alerts">{t('msg.tell_this_phone')}</Link>
             </Card>
             {!isToday && <Link className={quietClass + ' w-full'} href="/shop/summary">{t('rep.when_today')}</Link>}

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
 import BoxChoice, { useBoxChoice } from '../../Components/BoxChoice';
@@ -19,6 +20,7 @@ function PutBack({ draw, boxes }) {
 /** Money out in one step: a shop expense, or money the owner takes for themselves. */
 export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, today }) {
     const { t } = useTranslation();
+    const counting = usePage().props.tools?.cash !== false;
     const kinds = WHAT.filter(name => name === 'me' ? canOwner : canExpense);
     const [what, setWhat] = useState(kinds[0]), [source, setSource] = useState(boxes.length ? 'box' : 'other');
     const [box, setBox] = useBoxChoice(boxes), [note, setNote] = useState(''), [date, setDate] = useState(today);
@@ -44,7 +46,7 @@ export default function Money({ scopeKey, boxes, canOwner, canExpense, draws, to
             <label className={'block ' + word}>{t('pay.note_optional')}<input className={inputClass + ' mt-1.5 font-normal'} name="note" maxLength={240} value={note} onChange={event => setNote(event.target.value)} /></label>
             {!mine && <More bare title={<span className="text-[0.9375rem] text-muted">{t('pay.other_day')}</span>}>
                 <label className={'block ' + word}>{t('retail.business_date')}<input type="date" name="date" max={today} className={inputClass + ' mt-1.5 font-normal'} value={date} onChange={event => setDate(event.target.value)} /></label></More>}
-            <Notice as="p" tone="info" role="status">{t(source === 'box' ? 'pay.box_less' : 'pay.box_same')} {t(mine ? 'pay.not_expense' : 'pay.is_expense')}</Notice>
+            <Notice as="p" tone="info" role="status">{counting && t(source === 'box' ? 'pay.box_less' : 'pay.box_same') + ' '}{t(mine ? 'pay.not_expense' : 'pay.is_expense')}</Notice>
         </ActionForm>
         {draws.length > 0 && <Panel title={t('pay.what_me')}><div className="divide-y divide-line">{draws.map(draw => <div key={draw.id} className="space-y-2 py-3">
             <p className="flex items-baseline justify-between gap-3"><span className="min-w-0 wrap-anywhere">{draw.reason}</span><Etb className="text-xl">{money(draw.amount_minor)}</Etb></p>
