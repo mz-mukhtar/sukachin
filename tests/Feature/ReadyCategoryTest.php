@@ -28,7 +28,7 @@ class ReadyCategoryTest extends TestCase
         $this->post('/shop/categories', ['name' => 'Other', 'standard_key' => 'nothing'])->assertSessionHasErrors('standard_key');
 
         $this->assertSame(['Saddles' => null, 'pumps and motors' => 'pumps', 'ቀለም' => 'paint'],
-            DB::table('categories')->where('tenant_id', $owner->tenant_id)->orderBy('name')->pluck('standard_key', 'name')->all());
+            DB::table('categories')->where('tenant_id', $owner->tenant_id)->pluck('standard_key', 'name')->sortKeys()->all());
         $this->get('/shop/categories')->assertInertia(fn (Assert $page) => $page->where('added', fn ($added) => collect($added)->sort()->values()->all() === ['paint', 'pumps']));
     }
 
