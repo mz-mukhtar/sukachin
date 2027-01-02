@@ -57,7 +57,7 @@ const message=async(email,key)=>{for(let i=0;i<60;i++){const messages=JSON.parse
 const screens=[];
 async function screen(name){
  for(const width of [320,360,390,768,1440]){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await pause(50);assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),true,`${name} overflow ${width}`);}
- for(const locale of ['am','om','en']){await evaluate(`(()=>{const select=document.querySelector('select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);await waitFor(`document.documentElement.lang==='${locale}'`);assert.equal(await evaluate('document.body.innerText.includes("adminui.")'),false,`${name} untranslated key`);}
+ for(const locale of ['am','om','en']){await evaluate(`(()=>{localStorage.setItem('ethionext_locale','${locale}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${locale}'}}));})()`);await waitFor(`document.documentElement.lang==='${locale}'`);assert.equal(await evaluate('document.body.innerText.includes("adminui.")'),false,`${name} untranslated key`);}
  const first=await evaluate('(()=>{const input=document.querySelector("form input:not([type=hidden])");if(!input)return false;input.focus();return true;})()');
  if(first){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});assert.equal(await evaluate('document.activeElement!==document.body'),true,`${name} keyboard focus`);}
  screens.push(name);

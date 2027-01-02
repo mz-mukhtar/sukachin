@@ -66,11 +66,8 @@ async function screen(name) {
     }
     await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
     for (const locale of ['am', 'om', 'en']) {
-        const more = await evaluate("!!document.querySelector('[aria-controls=portal-drawer]')");
-        if (more) await click('[aria-controls=portal-drawer]');
-        await evaluate(`(()=>{const select=document.querySelector('dialog[open] select') || document.querySelector('header select');select.value='${locale}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+        await evaluate(`(()=>{localStorage.setItem('ethionext_locale','${locale}');window.dispatchEvent(new CustomEvent('ethionext:locale-change',{detail:{locale:'${locale}'}}));})()`);
         await waitFor(`document.documentElement.lang==='${locale}'`);
-        if (more) await click('#portal-drawer button');
         assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, `${name}: overflow in ${locale}`);
         assert.equal(await evaluate('/owner\\.|catalogui\\.|adminui\\.|authui\\./.test(document.body.innerText)'), false, `${name}: untranslated keys in ${locale}`);
     }

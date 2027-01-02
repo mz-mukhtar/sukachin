@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AccountLayout, { Field, Submit } from '../../Components/AccountLayout';
 import PasswordField from '../../Components/PasswordField';
+import { Language } from '../../Components/Public';
 import { bigClass, buttonClass, Card, Cloth, dangerClass, Icon, More, Notice, quietClass } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 import { current } from '../../phoneMessages';
@@ -25,6 +26,22 @@ function Who({ role, children }) {
             <div className="flex gap-2.5"><button className={buttonClass + ' flex-1'} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'adminui.save')}</button><button type="button" className={quietClass} onClick={() => { form.clearErrors(); setOpen(false); }}>{t('authui.cancel')}</button></div>
         </form>}
         {children}
+    </Card>;
+}
+
+/** How this phone or computer shows the app. A change applies at once. */
+function Display() {
+    const { t, calendar, changeCalendar } = useTranslation();
+    const title = (icon, label) => <h2 className="mb-2 flex items-center gap-2.5 font-bold"><Icon name={icon} size={20} className="text-muted" />{t(label)}</h2>;
+
+    return <Card className="space-y-5">
+        <div data-language>{title('globe', 'home.language')}<Language full /></div>
+        <div data-calendar>{title('calendar', 'msg.calendar')}
+            <div role="group" aria-label={t('msg.calendar')} className="flex w-full rounded-control bg-soft p-0.5">
+                {['ethiopian', 'gregorian'].map(name => <button key={name} type="button" data-value={name} aria-pressed={calendar === name}
+                    onClick={() => { changeCalendar(name); router.reload(); }}
+                    className={'h-12 flex-auto rounded-[0.5rem] px-2 text-[0.9375rem] font-semibold ' + (calendar === name ? 'bg-white text-ink shadow-card' : 'text-muted hover:text-ink')}>{t('msg.' + name)}</button>)}
+            </div></div>
     </Card>;
 }
 
@@ -97,6 +114,7 @@ export default function Account({ accessStatus, shopUrl, shopName, role, signInP
             </Who>
             {!platform && notices[accessStatus] && <Notice as="p">{t(notices[accessStatus])}</Notice>}
             {shopUrl && <Link href={shopUrl} className={buttonClass + bigClass}><Icon name="store" />{t('owner.open')}</Link>}
+            <Display />
             <ChangePhone />
             <ChangePassword />
             <Card className="space-y-3"><h2 className="text-lg font-bold">{t('authui.lost_phone')}</h2>

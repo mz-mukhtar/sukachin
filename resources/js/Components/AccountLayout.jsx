@@ -81,10 +81,8 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         <Link data-logout title={t('authui.logout')} href={accountRoutes.logout} method="post" as="button" onClick={signOut} className="flex min-h-10 items-center gap-2 rounded-control px-2.5 text-[0.9375rem] font-medium text-muted hover:bg-soft hover:text-ink"><Icon name="leave" size={19} /><span className="whitespace-nowrap max-2xl:sr-only">{t('authui.logout')}</span></Link>
     </nav>;
     const nameMenu = onTour => <NameMenu onSignOut={signOut} onTour={onTour} />;
-    /** The bottom of the phone's menu: how the app looks, the account, and leaving. */
+    /** The bottom of the phone's menu: the account, and leaving. Language and calendar are in Your account. */
     const menuEnd = <div className="space-y-3 border-t border-line pt-4">
-        <div className="grid gap-2">{[['globe', 'switcher.label', language], ['calendar', 'msg.calendar', calendarChoice]].map(([icon, label, control]) =>
-            <div key={label} className="flex items-center gap-3 px-3"><Icon name={icon} size={20} className="text-muted" /><span className="flex-1 text-[0.9375rem]">{t(label)}</span>{control}</div>)}</div>
         <nav aria-label={t('authui.account')} className="grid">
             <Link href={accountRoutes.account} aria-current={path === '/account' ? 'page' : undefined} className={drawerLink}><Icon name="person" size={20} />{t('authui.account')}</Link>
             {workspace && <Link href={accountRoutes.home} className={drawerLink}><Icon name="store" size={20} />{t('authui.directory')}</Link>}
@@ -138,7 +136,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             </aside>
             <header className={(bare ? 'max-lg:hidden ' : '') + 'stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden'}>
                 <Who icon="store" name={workspace.name} picture={workspace.picture} />
-                <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" /></div>
+                <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}<span aria-hidden="true" className="h-7 w-px bg-line" /></div>
                 <div className="flex shrink-0 items-center gap-1">{messages && <Link href={messages.url} data-tour="msg.title" aria-label={t('msg.title')} className={iconClass + ' lg:hidden'}><Icon name="bell" /></Link>}
                     {nameMenu(owner ? () => setTouring(true) : null)}</div>
             </header>
@@ -180,7 +178,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                 <nav aria-label={t('adminui.navigation')} className="grid gap-0.5 px-3">{places(sideLink)}</nav></aside>
             <header className="stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden">
                 <Link href="/platform" className="flex min-h-11 min-w-0 items-center"><Who icon="shield" name={t('work.platform_role')} /></Link>
-                <div className="hidden items-center gap-2 lg:flex"><Jump places={adminPlaces.map(([url, label, icon]) => ({ url, label, icon }))} />{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{nameMenu()}</div>
+                <div className="hidden items-center gap-2 lg:flex"><Jump places={adminPlaces.map(([url, label, icon]) => ({ url, label, icon }))} />{nameMenu()}</div>
                 <MobileMenu><nav aria-label={t('adminui.navigation')} className="mb-4 grid gap-0.5">{places(drawerLink)}</nav>{menuEnd}</MobileMenu>
             </header>
             <main id="main-content" className={'mx-auto w-full min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9 lg:pb-16 ' + column}>{heading}{said}{operationError}{children}</main>
@@ -194,7 +192,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Head title={t(title, titleValues)} />
             <header className="sticky top-0 z-20 border-b border-line bg-white/92 backdrop-blur-md"><div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-8 lg:min-h-16">
                 <Link href="/shop" className="flex min-h-11 items-center gap-2.5 font-bold"><Mark size={30} />{BRAND}</Link>
-                <div className="hidden items-center gap-2 lg:flex">{language}{calendarChoice}{nameMenu()}</div>
+                <div className="hidden lg:block">{nameMenu()}</div>
                 <MobileMenu>{menuEnd}</MobileMenu>
             </div></header>
             <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9">{heading}{said}{operationError}{children}</main>
