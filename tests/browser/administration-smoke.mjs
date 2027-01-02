@@ -66,7 +66,7 @@ const openAll=()=>evaluate("document.querySelectorAll('main details').forEach(d=
 async function login(email,password){await navigate('/login','[name=password]');await fill('[name=email]',email);await fill('[name=password]',password);await submit();await waitFor('["/account","/account/verify-email","/shop","/platform"].includes(location.pathname) && !document.querySelector("[name=password]")');}
 async function logout(){
  const visible = "[...document.querySelectorAll('[data-logout]')].find(button=>button.getClientRects().length)";
- if (!await evaluate(visible+" !== undefined")) await evaluate("document.querySelector('[aria-controls=portal-drawer]').click()");
+ if (!await evaluate(visible+" !== undefined")) await evaluate("(()=>{const me=document.querySelector('[data-me]');if(me&&me.getClientRects().length)me.click();else document.querySelector('[aria-controls=portal-drawer]').click();})()");
  await evaluate(visible+".click()");await waitFor('location.pathname==="/" && document.querySelector("#directory")');}
 async function accept(email,password){const invitation=await message(email,'resetUrl');assert.equal(new URL(invitation).pathname,'/invitation');await navigate(invitation,'[name=password_confirmation]');await waitFor(`document.querySelector('[name=email]').value===${JSON.stringify(email)} && location.hash===''`);await waitFor('document.querySelector("h1").innerText.includes(",") && !document.querySelector("h1").innerText.includes("{{")');if(!screens.includes('Invitation'))await screen('Invitation');await fill('[name=password]',password);await fill('[name=password_confirmation]',password);await submit();await waitFor('location.pathname==="/login" && document.querySelector("[role=status]")');}
 async function api(path,method='GET',body=null){return evaluate(`(async()=>{const token=document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=');const response=await fetch(${JSON.stringify(path)},{method:${JSON.stringify(method)},headers:{Accept:'application/json','Content-Type':'application/json','X-XSRF-TOKEN':decodeURIComponent(token??'')},${body?'body:JSON.stringify('+JSON.stringify(body)+'),':''}credentials:'same-origin'});return response.status;})()`);}
@@ -75,6 +75,8 @@ try{
  await login('platform-browser@example.test','Platform-Browser-123');
  assert.equal(await evaluate('location.pathname'), '/platform');
  await screen('Platform overview');
+ await evaluate(`(()=>{const find=()=>[...document.querySelectorAll('a[href$="/account"]')].find(a=>a.getClientRects().length);if(!find())document.querySelector('[data-me]').click();})()`);
+ await waitFor(`[...document.querySelectorAll('a[href$="/account"]')].some(a=>a.getClientRects().length)`);
  await evaluate(`[...document.querySelectorAll('a[href$="/account"]')].find(a=>a.getClientRects().length).click()`);
  await waitFor('location.pathname==="/account" && document.querySelector("main").innerText.includes("Site administrator")');
  await evaluate(`[...document.querySelectorAll('header a[href$="/platform"]')].find(a=>a.getClientRects().length).click()`);

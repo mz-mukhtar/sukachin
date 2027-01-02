@@ -9,10 +9,10 @@ export function InventoryLinks({ links = {} }) {
     const { t } = useTranslation();
     const path = usePage().url.split('?')[0];
 
-    return <nav aria-label={t('inventory.title')} className={trayClass + ' mb-5'}>{Object.entries(links).filter(([, url]) => url).map(([name, url]) => {
+    return <nav aria-label={t('inventory.title')} className={trayClass + ' mb-5 flex-wrap'}>{Object.entries(links).filter(([, url]) => url).map(([name, url]) => {
         const on = path === new URL(url, location.origin).pathname;
 
-        return <Link key={name} href={url} aria-current={on ? 'page' : undefined} className={tabClass(on) + ' whitespace-nowrap'}><Icon name={icons[name] ?? 'layers'} size={18} className="max-sm:hidden" />{t(`inventory.${name}`)}</Link>;
+        return <Link key={name} href={url} viewTransition={false} aria-current={on ? 'page' : undefined} className={tabClass(on) + ' grow basis-[30%] whitespace-nowrap sm:basis-0'}><Icon name={icons[name] ?? 'layers'} size={18} className="max-sm:hidden" />{t(`inventory.${name}`)}</Link>;
     })}</nav>;
 }
 export function InventoryErrors({ errors }) {

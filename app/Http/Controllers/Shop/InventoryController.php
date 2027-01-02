@@ -12,6 +12,7 @@ use App\Services\ProductIntake;
 use App\Services\StockCorrectionService;
 use App\Support\Exact;
 use App\Support\OptionalTools;
+use App\Support\StockTabs;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -151,9 +152,6 @@ class InventoryController extends Controller
 
     private function links(): array
     {
-        return ['stock' => route('shop.inventory.index'), 'receipts' => Gate::allows('costs.view') ? route('shop.receipts.index') : null,
-            'receive' => Gate::allows('inventory.receive') && Gate::allows('costs.view') ? route('shop.receipts.create') : null,
-            'movements' => OptionalTools::on(request()->user()->tenant, 'history') ? route('shop.movements.index') : null,
-            'counts' => OptionalTools::on(request()->user()->tenant, 'counts') && Gate::allows('inventory.adjust.propose') ? route('shop.counts.index') : null];
+        return StockTabs::for(request()->user());
     }
 }

@@ -11,6 +11,7 @@ use App\Services\DeliveryFix;
 use App\Services\InventoryQuery;
 use App\Services\InventoryService;
 use App\Support\Exact;
+use App\Support\StockTabs;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ class ReceiptController extends Controller
                 'id' => $receipt->id, 'supplier' => $receipt->supplier?->name, 'status' => match ($receipt->status === 'posted' ? $fixes->last($receipt)?->kind : null) {
                     'replaced' => 'replaced', 'removed' => 'removed', default => $receipt->status,
                 }, 'reference' => $receipt->payload_json['reference_no'], 'url' => route('shop.receipts.show', $receipt),
-            ]), 'createUrl' => Gate::allows('inventory.receive') ? route('shop.receipts.create') : null,
+            ]), 'links' => StockTabs::for(request()->user()),
         ]);
     }
 
@@ -93,7 +94,7 @@ class ReceiptController extends Controller
             'draft' => $receipt?->payload_json, 'version' => $receipt?->lock_version,
             'productSearch' => route('shop.receipts.lookup', 'products'), 'supplierSearch' => route('shop.receipts.lookup', 'suppliers'),
             'action' => $receipt ? route('shop.receipts.update', $receipt) : route('shop.receipts.store'),
-            'operationKey' => (string) Str::uuid(), 'today' => now('Africa/Addis_Ababa')->toDateString(),
+            'operationKey' => (string) Str::uuid(), 'today' => now('Africa/Addis_Ababa')->toDateString(), 'links' => StockTabs::for(request()->user()),
         ]);
     }
 

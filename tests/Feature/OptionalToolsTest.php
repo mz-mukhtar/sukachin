@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\ShopTasks;
 use App\Support\OptionalTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,27 @@ class OptionalToolsTest extends TestCase
         $this->get('/shop/sales/cash')->assertOk();
     }
 
+    public function test_switching_counting_on_in_the_morning_does_not_send_the_evening_summary_early(): void
+    {
+        $this->travelTo('2027-01-07 06:00:00');
+        $shop = $this->shop();
+        $this->switchOff($shop['tenant'], 'cash');
+        DB::table('push_subscriptions')->insert(['user_id' => $shop['owner']->id, 'endpoint_hash' => str_repeat('a', 64), 'endpoint' => 'https://fcm.googleapis.com/a',
+            'p256dh' => 'k', 'auth' => 'a', 'language' => 'en', 'calendar' => 'ethiopian', 'created_at' => now()]);
+        $this->loginAs($shop['owner']);
+        $this->get('/shop/sales')->assertOk();
+        $this->patch('/shop/settings/tools', ['tool' => 'cash', 'on' => true])->assertRedirect();
+        $heard = fn (): int => DB::table('phone_messages')->where('kind', 'summary')->count();
+
+        $this->travel(16)->minutes();
+        app(ShopTasks::class)->run();
+        $this->assertSame(0, $heard());
+
+        $this->travelTo('2027-01-07 18:00:00');
+        app(ShopTasks::class)->run();
+        $this->assertSame(1, $heard());
+    }
+
     public function test_a_delivery_needs_no_supplier_when_suppliers_are_off(): void
     {
         $shop = $this->shop();
@@ -106,7 +128,16 @@ class OptionalToolsTest extends TestCase
         $this->assertDatabaseHas('inventory_receipts', ['tenant_id' => $shop['tenant']->id, 'supplier_id' => null]);
     }
 
-    public function test_the_update_keeps_what_a_shop_already_uses(): void
+    public function test_the_update_switches_every_shop_off(): void
+    {
+        $shop = $this->shop();
+        (require database_path('migrations/2027_01_02_140000_switch_extra_tools_off.php'))->up();
+
+        $this->assertSame(array_fill_keys(OptionalTools::KEYS, false), OptionalTools::all($shop['tenant']->fresh()));
+        $this->assertDatabaseHas('suppliers', ['tenant_id' => $shop['tenant']->id]);
+    }
+
+    public function test_the_first_update_keeps_what_a_shop_already_uses(): void
     {
         $shop = $this->shop();
         DB::table('customers')->insert(['tenant_id' => $shop['tenant']->id, 'name' => 'Abebe', 'created_at' => now(), 'updated_at' => now()]);

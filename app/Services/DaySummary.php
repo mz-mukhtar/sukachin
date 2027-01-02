@@ -85,8 +85,10 @@ class DaySummary
         $start = $day->startOfDay()->utc()->toDateTimeString();
         $end = $day->startOfDay()->addDay()->utc()->toDateTimeString();
         $boxes = DB::table('cash_sessions')->where('tenant_id', $shop->id);
-        $closed = (clone $boxes)->where('closed_at', '>=', $start)->where('closed_at', '<', $end)->max('closed_at');
-        $used = $closed !== null || (clone $boxes)->where('opened_at', '>=', $start)->where('opened_at', '<', $end)->exists()
+        $shut = (clone $boxes)->where('closed_at', '>=', $start)->where('closed_at', '<', $end);
+        // Only a box somebody counted ends the day. One the app closed itself, when counting was switched on, does not.
+        $closed = (clone $shut)->whereNotNull('counted_minor')->max('closed_at');
+        $used = (clone $shut)->exists() || (clone $boxes)->where('opened_at', '>=', $start)->where('opened_at', '<', $end)->exists()
             || DB::table('sales')->where('tenant_id', $shop->id)->where('sold_at', '>=', $start)->where('sold_at', '<', $end)->exists();
         if (! $used) {
             return false;
