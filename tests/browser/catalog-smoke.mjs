@@ -230,7 +230,7 @@ try {
     if (printedUrl) assert.equal((await fetch(printedUrl)).status, 200);
     await navigate('/shop/categories', 'main h1'); await screen('Categories');
     await click('main [data-create]'); await waitFor('document.querySelector("dialog[open] [name=name]")');
-    await fill('dialog[open] [name=name]', 'Browser Category'); await fill('dialog[open] [name=description]', 'Catalog category description'); await submit('dialog[open] form');
+    await fill('dialog[open] [name=name]', 'Browser Category'); await submit('dialog[open] form');
     await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Category")');
     await evaluate(`Array.from(document.querySelectorAll('article button')).find(b=>b.innerText==='Edit').click()`);
     await fill('dialog[open] [name=name]', 'Browser Category Updated'); await submit('dialog[open] form'); await waitFor('!document.querySelector("dialog[open]") && document.body.innerText.includes("Browser Category Updated")');

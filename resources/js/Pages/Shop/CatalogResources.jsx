@@ -1,11 +1,12 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import AccountLayout from '../../Components/AccountLayout';
+import CategoryPicker from '../../Components/CategoryPicker';
 import { Cloth, formEnd, Icon } from '../../Components/ui';
 import { dialogClass, Empty, Errors, filterLabel, Input, Lifecycle, Pagination, Search, buttonClass, quietClass, inputClass } from '../../Components/Catalog';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export default function CatalogResources({ kind, records, filters, canManage, action, indexUrl }) {
+export default function CatalogResources({ kind, records, filters, canManage, action, indexUrl, added = [], shopKind }) {
     const { t } = useTranslation();
     const [editing, setEditing] = useState(null);
     const dialog = useRef(null);
@@ -26,6 +27,6 @@ export default function CatalogResources({ kind, records, filters, canManage, ac
             {category ? record.description && <p className="mt-3 break-words text-muted">{record.description}</p>
                 : <ul className="mt-3 space-y-1.5 text-[0.9375rem]">{contact(record).map(([icon, value, scheme]) => <li key={icon} className="flex gap-2.5"><Icon name={icon} size={18} className="mt-0.5 text-muted" />{scheme ? <a className="min-w-0 wrap-anywhere hover:underline" href={scheme + value}>{value}</a> : <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">{value}</span>}</li>)}</ul>}
             {canManage && <div className="mt-auto flex flex-wrap gap-2 pt-4">{!record.archived && <button className={quietClass} onClick={() => open(record)}><Icon name="edit" size={18} />{t('catalogui.edit')}</button>}<Lifecycle record={record} /></div>}</article>)}</div> : <Empty icon={category ? 'tag' : 'truck'} />}<Pagination links={records.links} />
-        <dialog ref={dialog} className={dialogClass} aria-labelledby="resource-title"><form onSubmit={save} className="space-y-5"><h2 id="resource-title" className="text-2xl font-bold">{editing ? t('catalogui.edit') : create}</h2><Errors errors={form.errors} />{fields.map(field => <Input key={field} name={field} form={form} type={field === 'email' ? 'email' : 'text'} multiline={['notes', 'description'].includes(field)} maxLength={field === 'notes' ? 4000 : 255} required={field === 'name'} />)}
-            <div className={formEnd}><button className={buttonClass} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button><button type="button" className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></div></form></dialog></AccountLayout>;
+        <dialog ref={dialog} className={dialogClass} aria-labelledby="resource-title">{category && !editing ? <CategoryPicker action={action} added={added} shopKind={shopKind} close={() => dialog.current.close()} /> : <form onSubmit={save} className="space-y-5"><h2 id="resource-title" className="text-2xl font-bold">{editing ? t('catalogui.edit') : create}</h2><Errors errors={form.errors} />{fields.map(field => <Input key={field} name={field} form={form} type={field === 'email' ? 'email' : 'text'} multiline={['notes', 'description'].includes(field)} maxLength={field === 'notes' ? 4000 : 255} required={field === 'name'} />)}
+            <div className={formEnd}><button className={buttonClass} disabled={form.processing}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button><button type="button" className={quietClass} onClick={() => dialog.current.close()}>{t('catalogui.cancel')}</button></div></form>}</dialog></AccountLayout>;
 }

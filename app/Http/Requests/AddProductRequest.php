@@ -29,7 +29,7 @@ class AddProductRequest extends FormRequest
     {
         $product = CatalogRequest::rulesFor('product');
 
-        return Arr::only($product, ['tenant_id', 'id', 'archived_at', 'name', 'selling_price', 'barcode', 'category_id', 'description', 'warn_below', 'is_published_publicly',
+        return Arr::only($product, ['tenant_id', 'id', 'archived_at', 'name', 'selling_price', 'barcode', 'category_id', 'category_key', 'category_name', 'description', 'warn_below', 'is_published_publicly',
             'specifications', 'specifications.*', 'specifications.*.key', 'specifications.*.value']) + [
                 'operation_key' => ['required', 'uuid'],
                 // Without the image tool no photo could be saved, so none is asked for and the screen says why.

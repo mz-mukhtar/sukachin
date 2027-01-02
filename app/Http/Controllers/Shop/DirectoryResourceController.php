@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Supplier;
 use App\Services\CatalogPayload;
 use App\Services\CatalogService;
+use App\Support\StandardCategories;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,15 @@ class DirectoryResourceController extends Controller
         $kind = $supplier ? 'supplier' : 'category';
 
         return Inertia::render('Shop/CatalogResources', ['kind' => $kind, 'records' => $records->through(fn (Model $record) => $payload->directory($record, $kind)), 'filters' => $filters,
+            // The ready names the shop already has, and its kind, for the list it picks from.
+            'added' => $supplier ? [] : $this->readyKeys(), 'shopKind' => $supplier ? null : $request->user()->tenant?->category,
             'canManage' => Gate::allows($supplier ? 'suppliers.manage' : 'catalog.manage'), 'action' => route('shop.'.($supplier ? 'suppliers' : 'categories').'.store'), 'indexUrl' => route('shop.'.($supplier ? 'suppliers' : 'categories').'.index')]);
+    }
+
+    /** @return list<string> */
+    private function readyKeys(): array
+    {
+        return Category::query()->get()->map(fn (Category $own) => StandardCategories::keyOf($own->standard_key, $own->name))->filter()->unique()->values()->all();
     }
 
     public function store(CatalogRequest $request, CatalogService $catalog): RedirectResponse

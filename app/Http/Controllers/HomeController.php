@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Services\PublicDirectoryQuery;
-use App\Services\ShopAdministration;
 use App\Support\Cities;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,18 +17,18 @@ class HomeController extends Controller
      */
     public function index(Request $request, PublicDirectoryQuery $directory): Response
     {
-        $request->validate(['q' => ['nullable', 'string', 'max:100'], 'category' => ['nullable', 'string', 'max:100'], 'city' => ['nullable', 'string', 'max:40'], 'area' => ['nullable', 'string', 'max:80'], 'page' => ['nullable', 'integer', 'between:1,10000']]);
+        $request->validate(['q' => ['nullable', 'string', 'max:100'], 'category' => ['nullable', 'string', 'max:100'], 'section' => ['nullable', 'string', 'max:260'], 'city' => ['nullable', 'string', 'max:40'], 'area' => ['nullable', 'string', 'max:80'], 'page' => ['nullable', 'integer', 'between:1,10000']]);
         // A filter that makes no sense is left out, so an old or mistyped address still shows the shops.
         $price = fn (string $value): string => preg_match('/\A[0-9]{1,8}(\.[0-9]{1,2})?\z/', $value) ? $value : '';
         $sort = (string) $request->string('sort');
         $city = (string) $request->string('city');
         $filters = [
-            'q' => trim($request->string('q')), 'category' => trim($request->string('category')), 'city' => isset(Cities::NAMES[$city]) ? $city : '', 'area' => trim($request->string('area')),
+            'q' => trim($request->string('q')), 'category' => trim($request->string('category')), 'section' => trim($request->string('section')), 'city' => isset(Cities::NAMES[$city]) ? $city : '', 'area' => trim($request->string('area')),
             'min' => $price(trim($request->string('min'))), 'max' => $price(trim($request->string('max'))),
             'stock' => $request->boolean('stock') ? '1' : '', 'sort' => in_array($sort, ['price_asc', 'price_desc'], true) ? $sort : '',
         ];
 
-        return Inertia::render('Welcome', $directory->home($filters) + ['shopTypes' => ShopAdministration::SHOP_TYPES]);
+        return Inertia::render('Welcome', $directory->home($filters));
     }
 
     public function profile(Request $request, PublicDirectoryQuery $directory, int $shop, ?int $item = null): Response|HttpResponse

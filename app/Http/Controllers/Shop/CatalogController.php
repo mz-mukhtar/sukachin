@@ -19,6 +19,7 @@ use App\Services\ProductMedia;
 use App\Services\PublicDirectoryQuery;
 use App\Support\Exact;
 use App\Support\PlanEligibility;
+use App\Support\StandardCategories;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -215,6 +216,7 @@ class CatalogController extends Controller
 
         return Inertia::render('Shop/Products/Form', ['product' => $product ? app(CatalogPayload::class)->product($product, true) : null,
             'categories' => Category::query()->whereNull('archived_at')->orderBy('name')->limit(500)->get(['id', 'name'])->map->only(['id', 'name']),
+            'added' => Category::query()->get()->map(fn (Category $own) => StandardCategories::keyOf($own->standard_key, $own->name))->filter()->unique()->values(), 'shopKind' => request()->user()->tenant?->category,
             'permissions' => $this->permissions(), 'action' => $product ? route('shop.products.update', $product) : route('shop.products.add'), 'indexUrl' => route('shop.products.index'), 'mediaAvailable' => $media->available(),
             // Whether this person may also say how many are on the shelf and what was paid for them.
             'canStock' => ! $product && app(ProductIntake::class)->mayReceive(request()->user())]);
