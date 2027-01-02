@@ -6,6 +6,9 @@ import { useTranslation } from '../hooks/useTranslation';
 export const SWITCHES = ['sell', 'past_sales', 'products', 'stock', 'correct', 'refunds', 'check_money', 'expenses', 'reports'];
 const USUALLY_OWNER = ['correct', 'refunds'];
 
+/** What there is to switch for a person in this shop: no refunds where the shop takes nothing back. */
+export const switchesFor = tools => SWITCHES.filter(name => name !== 'refunds' || tools?.returns !== false);
+
 /** The four jobs, each with one line saying what it is for. */
 export function Jobs({ jobs, value, onChange }) {
     const { t } = useTranslation();
@@ -20,12 +23,13 @@ export function Jobs({ jobs, value, onChange }) {
 /** One switch for each thing a person can do, with one plain line under it. "Partly" stays as it is unless touched. */
 export default function Rights({ job, states, start, onChange }) {
     const { t } = useTranslation();
-    const quiet = usePage().props.tools?.cash === false;
+    const { tools } = usePage().props;
+    const quiet = tools?.cash === false;
 
     return <div className="space-y-2">
         <div className="flex items-center justify-between gap-2"><p className="text-sm text-muted">{t('staff.started_from', { job: t('adminui.role_' + job) })}</p>
             <Chip pressed={false} onClick={() => onChange(start)}>{t('staff.reset')}</Chip></div>
-        <ul className="divide-y divide-line">{SWITCHES.map(name => <li key={name} data-switch={name} data-state={states[name]} >
+        <ul className="divide-y divide-line">{switchesFor(tools).map(name => <li key={name} data-switch={name} data-state={states[name]} >
             <Switch name={name} label={<span>{t('staff.can_' + name)}{states[name] === 'partly' && <Badge tone="wait" className="ml-2">{t('staff.partly')}</Badge>}</span>}
                 checked={states[name] === 'on'} onChange={on => onChange({ ...states, [name]: on ? 'on' : 'off' })} />
             <p className="-mt-1.5 pr-18 pb-3 text-sm text-muted">{t('staff.gives_' + (name === 'sell' && quiet ? 'sell_quiet' : name))}{USUALLY_OWNER.includes(name) && <span className="font-semibold"> {t('staff.normally_you')}</span>}</p>

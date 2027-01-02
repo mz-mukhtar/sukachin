@@ -12,6 +12,9 @@ export default function Returns({history,sale,reference,record,drawers,mode,atOn
     const Editor=record?'details':'section';
     const paid = sale?.paid_by === 'cash';
     const counting = usePage().props.tools?.cash !== false;
+    // Where the shop takes nothing back, this screen is only for the owner to put a wrong sale right.
+    const takesBack = usePage().props.tools?.returns !== false;
+    const title = takesBack ? 'retail.returns' : 'retail.fix_sale';
     const blank = line => ({ line, quantity: '', disposition: '' });
     // One row for every product on the receipt. A row with no quantity is not coming back and is not sent.
     const [rows, setRows] = useState(() => (sale?.lines ?? []).flatMap(line => {
@@ -70,12 +73,12 @@ export default function Returns({history,sale,reference,record,drawers,mode,atOn
 
     const form = sale && <ActionForm path={'/shop/returns/' + (record ? 'edit/' + record.id : (direct ? 'refund/' : 'request/') + sale.id)} fixed={{ items, version: record?.version, shown: direct ? due : undefined }}
         label={direct ? 'retail.give_back' : later ? 'retail.save_check' : 'retail.save_request'} values={{ amount: money(due) }} after={open} ready={items.length > 0 && looked && (!direct || due !== null)} className="[&>button:last-child]:min-h-14 [&>button:last-child]:w-full [&>button:last-child]:text-lg">
-        <h3 className="text-xl font-bold">{t('retail.what_came_back')}</h3>
+        <h3 className="text-xl font-bold">{t(takesBack ? 'retail.what_came_back' : 'retail.what_wrong')}</h3>
         {sale.lines.map(line)}
         {items.length > 0 && <>
             <div className="space-y-2">
-                <label className={word}>{t('retail.why')}<input name="reason" className={inputClass + ' mt-1.5 font-normal'} required maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /></label>
-                <div className="flex flex-wrap gap-2">{['changed_mind', 'wrong_item', 'faulty'].map(k => <button key={k} type="button" aria-pressed={reason === t('retail.why_' + k)} className={chipLink(reason === t('retail.why_' + k))} onClick={() => setReason(t('retail.why_' + k))}>{t('retail.why_' + k)}</button>)}</div>
+                <label className={word}>{t(takesBack ? 'retail.why' : 'retail.why_fix')}<input name="reason" className={inputClass + ' mt-1.5 font-normal'} required maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /></label>
+                <div className="flex flex-wrap gap-2">{(takesBack ? ['changed_mind', 'wrong_item', 'faulty'] : ['mistake', 'wrong_item']).map(k => <button key={k} type="button" aria-pressed={reason === t('retail.why_' + k)} className={chipLink(reason === t('retail.why_' + k))} onClick={() => setReason(t('retail.why_' + k))}>{t('retail.why_' + k)}</button>)}</div>
             </div>
             {needsNote && <Field label="retail.evidence" name="evidence" defaultValue={record?.data.evidence} required maxLength={400} />}
             {paid && !counting && <input type="hidden" name="session" value={drawers[0]?.id ?? ''} />}
@@ -85,7 +88,7 @@ export default function Returns({history,sale,reference,record,drawers,mode,atOn
         {problem && <Notice as="p" tone="bad" role="alert">{t(problem)}</Notice>}
     </ActionForm>;
 
-    return <AccountLayout title="retail.returns" back={sale ? '/shop/returns' : undefined} wide><div className="min-w-0 wrap-anywhere">
+    return <AccountLayout title={title} back={sale ? (takesBack ? '/shop/returns' : '/shop/sales/' + sale.id) : undefined} wide><div className="min-w-0 wrap-anywhere">
         {record?.status === 'posted' && new URLSearchParams(location.search).has('replayed') && <Notice as="p" role="status" className="mb-5">{t('retail.refund_replayed')}</Notice>}
         {!sale && <div className="grid items-start gap-5 lg:grid-cols-[24rem_minmax(0,1fr)] xl:gap-8">
             <div className="space-y-4">

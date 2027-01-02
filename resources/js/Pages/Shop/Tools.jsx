@@ -2,13 +2,13 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SettingsShell from '../../Components/SettingsShell';
 import Switch from '../../Components/Switch';
-import { Card, Icon, List, Row } from '../../Components/ui';
+import { Card, Icon, linkClass, List, Row } from '../../Components/ui';
 import { useTranslation } from '../../hooks/useTranslation';
 
-const tools = [['cash', 'cash'], ['counts', 'clipboard'], ['history', 'swap'], ['customers', 'person'], ['suppliers', 'truck']];
+const tools = [['cash', 'cash'], ['returns', 'undo'], ['counts', 'clipboard'], ['history', 'swap'], ['customers', 'person'], ['suppliers', 'truck']];
 
 /** Parts of the shop that stay out of the way until the owner wants them. Each switch saves at once. */
-export default function Tools({ canImport }) {
+export default function Tools({ canImport, unfinishedReturns }) {
     const { t } = useTranslation();
     const { tools: on } = usePage().props;
     const [saving, setSaving] = useState(null);
@@ -22,6 +22,7 @@ export default function Tools({ canImport }) {
                     <span className="shrink-0 text-muted"><Icon name={icon} size={22} weight={1.7} /></span>
                     <div className="min-w-0 flex-1">
                         <Switch label={<><span className="block">{t('tools.' + tool)}</span><span className="block text-sm font-normal text-muted">{t('tools.' + tool + '_help')}</span></>} name={tool} checked={on[tool]} disabled={saving !== null} onChange={value => set(tool, value)} />
+                        {tool === 'returns' && unfinishedReturns > 0 && <Link data-unfinished className={linkClass + ' -mt-1'} href="/shop/returns">{t('tools.returns_waiting', { n: unfinishedReturns })}</Link>}
                     </div>
                 </li>)}</List>
             </Card>

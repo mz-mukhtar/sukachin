@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Exact;
+use App\Support\OptionalTools;
 use App\Support\PlanEligibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -19,10 +20,17 @@ class CustomerReturns
 
     public function __construct(public RetailLedger $ledger, private ReturnValuation $valuation, private PlanEligibility $plans, private ActivityLog $activity) {}
 
+    /** Whether this shop takes goods back from buyers. */
+    public function on(): bool
+    {
+        return OptionalTools::on(Tenant::query()->find($this->ledger->context->requireId()), 'returns');
+    }
+
     public function settings(): array
     {
         $json = $this->ledger->table('return_settings_events')->latest('id')->value('selected');
-        $mode = $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR)['mode'] : 'one';
+        // A shop without returns has only the owner putting a wrong sale right, so there is no second person to ask.
+        $mode = $json && $this->on() ? json_decode($json, true, flags: JSON_THROW_ON_ERROR)['mode'] : 'one';
         // Who is named comes from each person's own record; the older event only keeps the history.
         $rights = app(StaffRights::class);
         $staff = array_values(array_unique([...$rights->named('returns.finish'), ...$rights->named('sales.delegated_refund')]));
@@ -72,6 +80,9 @@ class CustomerReturns
 
     public function eligible(User $actor, string $mode, bool $approve = false): bool
     {
+        if ($actor->role !== 'owner' && ! $this->on()) {
+            return false;
+        }
         $delegated = $this->delegated($actor);
         if ($delegated && ! $this->ledger->access->allows($actor, 'sales.delegated_refund', null, true)) {
             return false;
@@ -222,7 +233,8 @@ class CustomerReturns
             }
             $table = $this->ledger->table('customer_returns')->where('id', $id);
             $requester = User::query()->where('tenant_id', $tenant->id)->findOrFail($r->requester_id);
-            abort_unless($this->eligible($requester, $this->modeFor($r)), 403);
+            // What staff asked for before returns were switched off, the owner may still finish.
+            abort_unless($this->eligible($requester, $this->modeFor($r)) || ($user->role === 'owner' && ! $this->on()), 403);
             $data = json_decode($r->request_data, true, flags: JSON_THROW_ON_ERROR);
             $quote = $this->valuation->quote($saleId, $data);
             abort_unless($quote == json_decode($r->proposal, true, flags: JSON_THROW_ON_ERROR), 409, 'retail.return_changed');

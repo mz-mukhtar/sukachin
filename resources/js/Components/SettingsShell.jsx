@@ -19,7 +19,7 @@ export default function SettingsShell({ title, actions, children }) {
     return <AccountLayout title="adminui.settings" wide>
         <div className="relative grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
             <nav aria-label={t('adminui.settings')} data-settings className="flex flex-wrap gap-1 rounded-panel bg-white p-1.5 shadow-card lg:sticky lg:top-24 lg:grid lg:grid-cols-1">
-                {places.map(([href, icon, label]) => <Link key={href} href={href} viewTransition={false} aria-current={path === href ? 'page' : undefined}
+                {places.filter(([href]) => href !== '/shop/settings/returns' || page.props.tools?.returns !== false).map(([href, icon, label]) => <Link key={href} href={href} viewTransition={false} aria-current={path === href ? 'page' : undefined}
                     className="flex min-h-12 grow basis-[30%] flex-col sm:basis-0 items-center justify-center gap-1 rounded-control px-1.5 py-2 text-center text-[0.8125rem] leading-tight font-medium text-muted hover:bg-page aria-[current=page]:bg-tint aria-[current=page]:font-semibold aria-[current=page]:text-brand-dark lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-base">
                     <Icon name={icon} size={20} /><span className="min-w-0 wrap-anywhere">{t(label)}</span></Link>)}
             </nav>

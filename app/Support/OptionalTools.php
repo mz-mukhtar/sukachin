@@ -10,8 +10,11 @@ use App\Models\Tenant;
  */
 final class OptionalTools
 {
-    /** cash: counting the cash box; counts: stock counts; history: stock movements. */
-    public const KEYS = ['cash', 'counts', 'history', 'customers', 'suppliers'];
+    /**
+     * cash: counting the cash box; counts: stock counts; history: stock movements.
+     * returns: buyers bringing goods back. The owner can still undo a wrong sale when it is off.
+     */
+    public const KEYS = ['cash', 'counts', 'history', 'customers', 'suppliers', 'returns'];
 
     public static function on(?Tenant $tenant, string $key): bool
     {
