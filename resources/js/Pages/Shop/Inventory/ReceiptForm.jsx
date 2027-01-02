@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import ReceiptLookup from '../../../Components/ReceiptLookup';
 import LastPaid from '../../../Components/LastPaid';
 import { useForm, usePage } from '@inertiajs/react';
+import StockShell from '../../../Components/StockShell';
 import AccountLayout from '../../../Components/AccountLayout';
 import { Input, inputClass, buttonClass, quietClass } from '../../../Components/Catalog';
 import { bigClass, Card, Icon, More } from '../../../Components/ui';
@@ -29,7 +30,7 @@ function purchaseEstimate(lines) {
 /** 12.0000 is shown as 12.00; a part of a cent stays. */
 const tidy = value => value.replace(/(\.\d\d)00$/, '$1');
 
-export default function ReceiptForm({ products, supplier, productSearch, supplierSearch, draft, version, action, operationKey, today }) {
+export default function ReceiptForm({ products, supplier, productSearch, supplierSearch, draft, version, action, operationKey, today, links }) {
     const { t } = useTranslation();
     const element = useRef(null);
     const summary = useRef(null);
@@ -59,7 +60,10 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
     const step = (number, title) => <h2 className="flex items-center gap-3 text-lg font-bold"><span aria-hidden="true" className="num grid size-8 place-items-center rounded-full bg-forest text-base text-white">{number}</span>{title}</h2>;
     const extrasOpen = ['reference_no', 'notes', 'transport_total', 'labor_total', 'received_date'].some(error) || draft?.notes || draft?.reference_no || undefined;
 
-    return <AccountLayout title={draft ? 'inventory.edit_draft' : 'inventory.receive'} back="/shop/inventory" wide><form ref={element} onSubmit={submit}>
+    // A new delivery is one of the Stock tabs. Changing a saved one is its own screen, with a way back.
+    const frame = content => draft ? <AccountLayout title="inventory.edit_draft" back="/shop/inventory" wide>{content}</AccountLayout> : <StockShell links={links}>{content}</StockShell>;
+
+    return frame(<form ref={element} onSubmit={submit}>
         <div ref={summary} tabIndex={-1}><InventoryErrors errors={form.errors} /></div>
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:gap-8">
             <div className="min-w-0 space-y-4">
@@ -83,7 +87,8 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
                                 {total !== null && <p className="flex justify-between gap-3 text-[0.9375rem]"><span className="text-muted">{t('inventory.line_total')}</span><strong className="num text-lg">{tidy(total)} <span className="etb">ETB</span></strong></p>}
                                 {(zero || line.zero_cost_acknowledged || wrong('zero_cost_acknowledged')) && <label className="flex items-center gap-3 text-[0.9375rem]"><input type="checkbox" name={`lines.${index}.zero_cost_acknowledged`} checked={line.zero_cost_acknowledged} onChange={event => update(index, { zero_cost_acknowledged: event.target.checked })} />{t('inventory.zero_ack')}</label>}
                                 <div className="flex flex-wrap items-start justify-between gap-x-3">
-                                    {line.product_id ? <More bare className="min-w-0 flex-1" title={<span className="text-[0.9375rem] text-muted">{t('inventory.status')}: {t('inventory.' + line.stock_status)}</span>} open={line.stock_status === 'quarantined' || wrong('stock_status') ? true : undefined} inside="pb-2">
+                                    {/* Goods set aside can never be sold or taken out again, so the choice is only offered to a saved delivery that already has it. */}
+                                    {line.product_id && (draft?.lines ?? []).some(saved => saved.stock_status === 'quarantined') ? <More bare className="min-w-0 flex-1" title={<span className="text-[0.9375rem] text-muted">{t('inventory.status')}: {t('inventory.' + line.stock_status)}</span>} open={line.stock_status === 'quarantined' || wrong('stock_status') ? true : undefined} inside="pb-2">
                                         <label className="block text-[0.9375rem] font-semibold">{t('inventory.status')}<select name={`lines.${index}.stock_status`} className={`${inputClass} mt-1.5 font-normal`} value={line.stock_status} onChange={event => update(index, { stock_status: event.target.value })}><option value="saleable">{t('inventory.saleable')}</option><option value="quarantined">{t('inventory.quarantined')}</option></select></label></More> : <span />}
                                     {form.data.lines.length > 1 && <button type="button" className="min-h-13 rounded-control px-3 font-semibold text-berbere hover:bg-berbere-soft" onClick={() => form.setData('lines', form.data.lines.filter((_, i) => i !== index))}>{t('catalogui.remove')}</button>}
                                 </div>
@@ -106,5 +111,5 @@ export default function ReceiptForm({ products, supplier, productSearch, supplie
                 <p className="hidden text-center text-sm text-muted lg:block">{t('inventory.draft_help')}</p>
             </section>}
         </div>
-    </form></AccountLayout>;
+    </form>);
 }

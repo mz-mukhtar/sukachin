@@ -16,6 +16,8 @@ export default function ReceiptShow({ receipt, fixed, fixUrl, postUrl, cancelUrl
     const { t } = useTranslation();
     const dialog = useRef(null);
     const form = useForm({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true });
+    // Where everything is for sale, saying so on every line tells nobody anything.
+    const aside = receipt.lines.some(line => line.stock_status !== 'saleable');
     const status = ['replaced', 'removed'].includes(fixed?.kind) ? fixed.kind : receipt.status;
     const send = url => { form.transform(() => ({ operation_key: operationKey, lock_version: receipt.lock_version, confirmed: true })); form.post(url, { onFinish: () => dialog.current?.close() }); };
 
@@ -26,10 +28,10 @@ export default function ReceiptShow({ receipt, fixed, fixUrl, postUrl, cancelUrl
         {invalidSelection && <Notice as="p" role="alert" className="mb-4">{t('inventory.replace_archived')}</Notice>}
         <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{['purchase', 'transport', 'labor', 'landed'].map(component => <div key={component} className={'rounded-panel p-4 ' + (component === 'landed' ? 'bg-forest text-white' : 'bg-white shadow-card')}><dt className="text-[0.9375rem] opacity-75">{t(`inventory.${component}`)}</dt><dd className="num mt-1 text-2xl leading-tight">{cost(receipt[component])} <span className="etb">ETB</span></dd></div>)}</dl>
         <Card flush className="px-4 md:hidden"><List>{receipt.lines.map((line, i) =>
-            <li key={i} className="flex items-start justify-between gap-3 py-3"><span className="min-w-0"><strong className="block font-semibold break-words">{line.name}</strong><span className="text-sm text-muted">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}, {t(`inventory.${line.stock_status}`)}</span></span>
+            <li key={i} className="flex items-start justify-between gap-3 py-3"><span className="min-w-0"><strong className="block font-semibold break-words">{line.name}</strong><span className="text-sm text-muted">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}{aside && ', ' + t(`inventory.${line.stock_status}`)}</span></span>
                 <span className="text-right"><span className="block text-sm text-muted">{t('inventory.landed')}</span><span className="num text-lg">{cost(line.landed)}</span></span></li>)}</List></Card>
-        <InventoryTable className="hidden md:block" headings={['catalogui.name', 'inventory.quantity', 'inventory.purchase', 'inventory.transport', 'inventory.labor', 'inventory.landed', 'inventory.unit_landed', 'inventory.status']}>
-            {receipt.lines.map((line, index) => <tr key={index} className="tabular-nums"><td className="min-w-48 font-semibold">{line.name}</td><td className="whitespace-nowrap">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}</td><td className="text-muted">{cost(line.purchase)}</td><td className="text-muted">{cost(line.transport)}</td><td className="text-muted">{cost(line.labor)}</td><td className="font-semibold">{cost(line.landed)}</td><td>{cost(line.unit_landed)}</td><td><Badge tone={line.stock_status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${line.stock_status}`)}</Badge></td></tr>)}
+        <InventoryTable className="hidden md:block" headings={['catalogui.name', 'inventory.quantity', 'inventory.purchase', 'inventory.transport', 'inventory.labor', 'inventory.landed', 'inventory.unit_landed', ...(aside ? ['inventory.status'] : [])]}>
+            {receipt.lines.map((line, index) => <tr key={index} className="tabular-nums"><td className="min-w-48 font-semibold">{line.name}</td><td className="whitespace-nowrap">{group(trimQuantity(String(line.quantity)))} {unitName(t, line.unit)}</td><td className="text-muted">{cost(line.purchase)}</td><td className="text-muted">{cost(line.transport)}</td><td className="text-muted">{cost(line.labor)}</td><td className="font-semibold">{cost(line.landed)}</td><td>{cost(line.unit_landed)}</td>{aside && <td><Badge tone={line.stock_status === 'saleable' ? 'good' : 'plain'}>{t(`inventory.${line.stock_status}`)}</Badge></td>}</tr>)}
         </InventoryTable>
         <p className="my-4 max-w-3xl text-[0.9375rem] text-muted">{t('inventory.unit_cost_help')}</p><InventoryErrors errors={form.errors} />
         {postUrl && <Notice as="p" tone="info" className="mb-4 font-semibold">{t('inventory.check_before')}</Notice>}

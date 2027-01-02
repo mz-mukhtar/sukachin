@@ -8,6 +8,7 @@ use App\Models\StockCount;
 use App\Models\StockCountLine;
 use App\Services\StockCountService;
 use App\Support\Exact;
+use App\Support\StockTabs;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,7 @@ class StockCountController extends Controller
         Gate::authorize('inventory.adjust.propose');
 
         return Inertia::render('Shop/Inventory/Counts', ['counts' => StockCount::query()->latest('id')->paginate(20)->through(fn (StockCount $count) => ['id' => $count->id, 'status' => $count->status, 'url' => route('shop.counts.show', $count)]),
-            'products' => Product::query()->whereNull('archived_at')->whereIn('unit', ['pcs', 'kg'])->orderBy('name')->limit(500)->get(['id', 'name', 'unit'])->map->only(['id', 'name', 'unit']), 'action' => route('shop.counts.store')]);
+            'products' => Product::query()->whereNull('archived_at')->whereIn('unit', ['pcs', 'kg'])->orderBy('name')->limit(500)->get(['id', 'name', 'unit'])->map->only(['id', 'name', 'unit']), 'action' => route('shop.counts.store'), 'links' => StockTabs::for(request()->user())]);
     }
 
     public function store(Request $request, StockCountService $counts): RedirectResponse
