@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Capabilities;
 use App\Support\Exact;
 use App\Support\PlanEligibility;
+use App\Support\StandardCategories;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,6 +54,9 @@ class CatalogService
                 $data[$field] = isset($data[$field]) && trim($data[$field]) !== '' ? strtoupper(trim($data[$field])) : null;
             }
             $this->identifiers($data['sku'], $data['barcode'], $current?->id);
+            if (! empty($data['category_key'])) {
+                $data['category_id'] = $this->readyCategory($data['category_key'], $data['category_name'] ?? null)->id;
+            }
             $category = empty($data['category_id']) ? null : Category::query()->find($data['category_id']);
             if (! empty($data['category_id']) && (! $category || ($category->archived_at && $current?->category_id !== $category->id))) {
                 throw ValidationException::withMessages(['category_id' => 'catalogui.invalid_category']);
@@ -115,6 +119,29 @@ class CatalogService
         });
     }
 
+    /** The shop's own category for a ready name, made the first time a product is put under it. */
+    private function readyCategory(string $key, ?string $shown): Category
+    {
+        $name = trim((string) $shown) ?: StandardCategories::NAMES[$key];
+        $category = Category::query()->get()->first(fn (Category $own): bool => StandardCategories::keyOf($own->standard_key, $own->name) === $key
+            || mb_strtolower($own->name) === mb_strtolower($name));
+        if ($category) {
+            if ($category->archived_at) {
+                $category->archived_at = null;
+                $category->lock_version++;
+                $category->save();
+            }
+
+            return $category;
+        }
+        $category = new Category(['name' => $name, 'standard_key' => $key]);
+        $category->slug = Str::substr(Str::slug($name) ?: 'category', 0, 200).'-'.strtolower((string) Str::ulid());
+        $category->lock_version = 1;
+        $category->save();
+
+        return $category;
+    }
+
     /** An empty box means "only when it runs out". */
     private function warningQuantity(?string $text, string $unit): int
     {
@@ -156,6 +183,21 @@ class CatalogService
                 throw ValidationException::withMessages(['name' => 'catalogui.duplicate']);
             }
             $record = $current ?? new $class;
+            if ($kind === 'category') {
+                // A new name may or may not be one of the ready ones; an unchanged name keeps what it had.
+                if (! $current) {
+                    $data['standard_key'] = StandardCategories::keyOf($data['standard_key'] ?? null, $data['name']);
+                } elseif ($current->name !== $data['name']) {
+                    $data['standard_key'] = StandardCategories::keyOf(null, $data['name']);
+                }
+                if (! empty($data['standard_key']) && Category::query()->where('standard_key', $data['standard_key'])->when($current, fn (Builder $q) => $q->whereKeyNot($current->id))->exists()) {
+                    throw ValidationException::withMessages(['name' => 'catalogui.duplicate']);
+                }
+                // Nothing to write until the shop has a ready name, so an older database keeps working.
+                if (! $current && $data['standard_key'] === null) {
+                    unset($data['standard_key']);
+                }
+            }
             $record->fill(collect($data)->except('lock_version')->all());
             if ($kind === 'category' && ! $current) {
                 $record->slug = Str::substr(Str::slug($data['name']) ?: 'category', 0, 200).'-'.strtolower((string) Str::ulid());

@@ -4,6 +4,7 @@ import AccountLayout from '../../../Components/AccountLayout';
 import AddProduct from '../../../Components/AddProduct';
 import { Input, buttonClass, quietClass } from '../../../Components/Catalog';
 import ProductDetails from '../../../Components/ProductDetails';
+import { categoryChoice } from '../../../categoryChoice';
 import ProductPhoto from '../../../Components/ProductPhoto';
 import { Card, stickyEnd, Notice } from '../../../Components/ui';
 import { useTranslation } from '../../../hooks/useTranslation';
@@ -12,7 +13,7 @@ export default function ProductForm(props) {
     return props.product ? <EditProduct {...props} /> : <AddProduct {...props} />;
 }
 
-function EditProduct({ product, categories, action, mediaAvailable }) {
+function EditProduct({ product, categories, added, shopKind, action, mediaAvailable }) {
     const { t } = useTranslation();
     const optional = useRef(null);
     const element = useRef(null);
@@ -27,6 +28,7 @@ function EditProduct({ product, categories, action, mediaAvailable }) {
     function submit(event) {
         event.preventDefault();
         if (form.processing) return;
+        form.transform(data => categoryChoice(data, t));
         form.patch(action);
     }
     // A new photo changes the version; the next save must carry it.
@@ -53,7 +55,7 @@ function EditProduct({ product, categories, action, mediaAvailable }) {
                     </div>
                     <Input name="warn_below" form={form} inputMode="decimal" />
                 </Card>
-                <ProductDetails form={form} categories={categories} product={product} panel={optional} open={hasDetails}>
+                <ProductDetails form={form} categories={categories} added={added} shopKind={shopKind} product={product} panel={optional} open={hasDetails}>
                     <Input name="sku" form={form} required maxLength={64} hint="catalogui.code_help" />
                 </ProductDetails>
                 <div className={stickyEnd}><button disabled={form.processing} className={buttonClass + ' min-h-14 text-lg'}>{t(form.processing ? 'authui.working' : 'catalogui.save')}</button>

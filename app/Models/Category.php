@@ -19,6 +19,7 @@ class Category extends Model
         'name',
         'slug',
         'description',
+        'standard_key',
     ];
 
     protected function casts(): array

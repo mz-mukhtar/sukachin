@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\StandardCategories;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,8 @@ class CatalogRequest extends FormRequest
         }
         $rules += ['name' => ['required', 'string', 'max:255']];
         if ($kind === 'category') {
-            return $rules + ['description' => ['nullable', 'string', 'max:255'], 'slug' => ['prohibited']];
+            return $rules + ['description' => ['nullable', 'string', 'max:255'], 'slug' => ['prohibited'],
+                'standard_key' => [$updating ? 'prohibited' : 'sometimes', 'nullable', Rule::in(array_keys(StandardCategories::NAMES))]];
         }
         if ($kind === 'supplier') {
             return $rules + ['contact_person' => ['nullable', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:50'],
@@ -61,7 +63,8 @@ class CatalogRequest extends FormRequest
         return $rules + [
             'sku' => ['required', 'string', 'regex:/\A[A-Za-z0-9._-]{1,64}\z/'],
             'barcode' => ['nullable', 'string', 'regex:/\A[A-Za-z0-9._-]{1,64}\z/'],
-            'category_id' => ['nullable', 'integer', 'min:1'], 'supplier_id' => ['prohibited'],
+            'category_id' => ['nullable', 'integer', 'min:1'], 'category_key' => ['sometimes', 'nullable', Rule::in(array_keys(StandardCategories::NAMES))],
+            'category_name' => ['sometimes', 'nullable', 'string', 'max:255'], 'supplier_id' => ['prohibited'],
             'description' => ['nullable', 'string', 'max:8000'], 'unit' => ['required', 'string', 'max:30'],
             'selling_price' => ['required', 'string', 'regex:/\A(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?\z/'],
             'is_published_publicly' => ['sometimes', 'boolean'], 'warn_below' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{1,6}(?:\.[0-9]{1,3})?\z/'], 'specifications' => ['sometimes', 'array', 'max:20'],

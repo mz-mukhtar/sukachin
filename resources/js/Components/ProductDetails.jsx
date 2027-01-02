@@ -1,12 +1,13 @@
 import { useLayoutEffect } from 'react';
 import { Input, quietClass } from './Catalog';
 import { Icon, More } from './ui';
+import { goodsFor } from '../goods';
 import { useTranslation } from '../hooks/useTranslation';
 
 const inside = ['unit', 'sku', 'warn_below', 'description', 'category_id', 'barcode', 'specifications'];
 
 /** The part of a product form nobody has to fill in. It opens by itself when something in it was refused. */
-export default function ProductDetails({ form, categories, product, panel, open, children }) {
+export default function ProductDetails({ form, categories, added = [], shopKind, product, panel, open, children }) {
     const { t } = useTranslation();
     useLayoutEffect(() => {
         if (Object.keys(form.errors).some(key => inside.includes(key.split('.')[0]))) panel.current.open = true;
@@ -22,7 +23,8 @@ export default function ProductDetails({ form, categories, product, panel, open,
             <Input name="category_id" label="catalogui.category" form={form}>
                 <option value="">{t('catalogui.none')}</option>
                 {product?.category_id && !categories.some(c => c.id === product.category_id) && <option value={product.category_id}>{product.category_name}</option>}
-                {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                {categories.length > 0 && <optgroup label={t('pick.yours')}>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</optgroup>}
+                <optgroup label={t('pick.ready')}>{goodsFor(shopKind).filter(key => !added.includes(key)).map(key => <option key={key} value={'std:' + key}>{t('goods.' + key)}</option>)}</optgroup>
             </Input>
             <Input name="barcode" form={form} maxLength={64} />
         </div>

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AccountLayout from './AccountLayout';
 import { Input } from './Catalog';
 import ProductDetails from './ProductDetails';
+import { categoryChoice } from '../categoryChoice';
 import Switch from './Switch';
 import { buttonClass, Card, stickyEnd, Icon, Notice, quietClass } from './ui';
 import { group } from '../format';
@@ -13,7 +14,7 @@ const words = value => group(value.toFixed(2).replace(/\.00$/, ''));
 const amount = text => /^\d+(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : null;
 
 /** Only the name, the price and the photo must be given. On a computer the photo stays beside the form. */
-export default function AddProduct({ categories, permissions, action, indexUrl, mediaAvailable, canStock }) {
+export default function AddProduct({ categories, added, shopKind, permissions, action, indexUrl, mediaAvailable, canStock }) {
     const { t } = useTranslation();
     const element = useRef(null), panel = useRef(null), summary = useRef(null);
     // One key for this screen, so a second tap or a lost reply cannot add the product twice.
@@ -55,6 +56,7 @@ export default function AddProduct({ categories, permissions, action, indexUrl, 
     function submit(event) {
         event.preventDefault();
         if (form.processing || photoState === 'preparing') return;
+        form.transform(data => categoryChoice(data, t));
         form.post(action, { forceFormData: true });
     }
 
@@ -85,7 +87,7 @@ export default function AddProduct({ categories, permissions, action, indexUrl, 
                         {hasStock && cost === null && <p role="status" className="text-sm font-medium text-berbere">{t('retail.cost_needed')}</p>}
                         {permissions.publish && <div className="border-t border-line pt-2"><Switch name="is_published_publicly" label={t('catalogui.show_buyers')} checked={form.data.is_published_publicly} onChange={value => form.setData('is_published_publicly', value)} /></div>}
                     </Card>
-                    <ProductDetails form={form} categories={categories} panel={panel}>
+                    <ProductDetails form={form} categories={categories} added={added} shopKind={shopKind} panel={panel}>
                         <div className="grid gap-5 sm:grid-cols-2"><Input name="unit" form={form}><option value="pcs">{t('catalogui.pcs')}</option><option value="kg">{t('catalogui.kg')}</option></Input>
                             <Input name="sku" form={form} maxLength={64} hint="catalogui.code_auto" autoComplete="off" /></div>
                         <Input name="warn_below" label="catalogui.warn_at" form={form} inputMode="decimal" autoComplete="off" />

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Support\Cities;
@@ -9,6 +10,7 @@ use App\Support\Exact;
 use App\Support\MapLocation;
 use App\Support\OpeningHours;
 use App\Support\PlanEligibility;
+use App\Support\StandardCategories;
 use App\TenantStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +25,7 @@ class PublicDirectoryQuery
 
     public const PRODUCTS_PER_SHOP = 6;
 
-    private const FILTERS = ['q' => '', 'category' => '', 'city' => '', 'area' => '', 'min' => '', 'max' => '', 'stock' => '', 'sort' => ''];
+    private const FILTERS = ['q' => '', 'category' => '', 'section' => '', 'city' => '', 'area' => '', 'min' => '', 'max' => '', 'stock' => '', 'sort' => ''];
 
     /** @param  array<string, string>  $filters  any of FILTERS; prices are decimal strings already checked */
     public function home(array $filters = []): array
@@ -49,6 +51,13 @@ class PublicDirectoryQuery
             $shopsQuery->where('category', $category);
         }
         $this->inPlace($shopsQuery, $filters);
+        // Only the categories with something in them, among the shops of that kind and place.
+        $sections = $hasPlans ? $this->sections((clone $this->shops())->when($category !== '', fn (Builder $query) => $query->where('category', $category))
+            ->tap(fn (Builder $query) => $this->inPlace($query, $filters)), $catalog) : [];
+        $section = $sections[$filters['section']] ?? null;
+        if ($filters['section'] !== '') {
+            $shopsQuery->whereIn('id', $section['shops'] ?? []);
+        }
 
         $count = ['products' => fn (Builder $items) => $this->published($items, $catalog)];
         $counts = (clone $shopsQuery)->select('id')->withCount($count);
@@ -70,7 +79,10 @@ class PublicDirectoryQuery
         ]);
 
         return ['filters' => $filters, 'shops' => $shops->toArray(), 'stats' => ['shops' => $shops->total(), 'products' => (int) $totals->products],
-            'items' => $hasPlans && $inventory ? $this->items($catalog, $filters) : null,
+            'items' => $hasPlans && $inventory ? $this->items($catalog, $filters, $section['ids'] ?? []) : null,
+            'sections' => array_values(array_map(fn (array $found): array => ['key' => $found['key'], 'name' => $found['name'], 'count' => $found['count']], $sections)),
+            'kinds' => $hasPlans ? $this->shops()->whereNotNull('category')->where('category', '!=', '')->whereHas('products', fn (Builder $items) => $this->published($items, $catalog))
+                ->distinct()->orderBy('category')->pluck('category')->all() : [],
             'areas' => $hasPlans && $this->hasAreas ? $this->shops()->whereNotNull('area')->where('area', '!=', '')
                 ->when($filters['city'] !== '', fn (Builder $query) => $query->where('city', $filters['city']))
                 ->distinct()->orderBy('area')->limit(50)->pluck('area')->all() : []];
@@ -117,7 +129,7 @@ class PublicDirectoryQuery
     private bool $hasAreas = false;
 
     /** Every shop's products on one page, what is in stock first. A buyer looks for things before shops. */
-    private function items(bool $catalog, array $filters): array
+    private function items(bool $catalog, array $filters, array $inSection): array
     {
         $shops = $this->shops()->when($filters['category'] !== '', fn (Builder $query) => $query->where('category', $filters['category']))
             ->tap(fn (Builder $query) => $this->inPlace($query, $filters));
@@ -129,6 +141,7 @@ class PublicDirectoryQuery
             ->selectSub(DB::table('tenants')->select('name')->whereColumn('tenants.id', 'products.tenant_id'), 'shop_name')
             ->selectSub(DB::table('tenants')->select('category')->whereColumn('tenants.id', 'products.tenant_id'), 'shop_category')
             ->when($filters['q'] !== '', fn ($query) => $query->whereRaw("products.name like ? escape '!'", [$this->pattern($filters['q'])]))
+            ->when($filters['section'] !== '', fn ($query) => $query->whereIn('category_id', $inSection))
             ->when($filters['min'] !== '', fn ($query) => $query->whereRaw("$price >= ?", [$cents($filters['min'])]))
             ->when($filters['max'] !== '', fn ($query) => $query->whereRaw("$price <= ?", [$cents($filters['max'])]))
             ->when($filters['stock'] !== '', fn ($query) => $query->whereExists($this->stock(true, false)));
@@ -142,6 +155,34 @@ class PublicDirectoryQuery
         return $items->orderByDesc('id')->simplePaginate(self::ITEMS_PER_PAGE, pageName: 'items')
             ->appends($this->given($filters))
             ->through(fn (Product $product): array => $this->productData($product) + ['shop_id' => (int) $product->tenant_id, 'shop' => (string) $product->shop_name, 'shop_category' => $product->shop_category])->toArray();
+    }
+
+    /**
+     * The product categories buyers can choose, fullest first. The same ready name, or the same
+     * written name, in several shops is one category.
+     *
+     * @return array<string, array{key: string, name: string, count: int, ids: list<int>, shops: list<int>}>
+     */
+    private function sections(Builder $shops, bool $catalog): array
+    {
+        $rows = Category::query()->withoutGlobalScope('tenant')->whereIn('tenant_id', $shops->select('id'))
+            ->when($catalog, fn (Builder $query) => $query->whereNull('archived_at'))
+            ->withCount(['products' => fn (Builder $items) => $this->published($items, $catalog)->whereColumn('products.tenant_id', 'categories.tenant_id')])
+            ->get();
+        $sections = [];
+        foreach ($rows as $row) {
+            if (! $row->products_count) {
+                continue;
+            }
+            $key = StandardCategories::keyOf($row->standard_key, $row->name) ?? 'n:'.mb_strtolower(trim($row->name));
+            $sections[$key] ??= ['key' => $key, 'name' => $row->name, 'count' => 0, 'ids' => [], 'shops' => []];
+            $sections[$key]['count'] += (int) $row->products_count;
+            $sections[$key]['ids'][] = (int) $row->id;
+            $sections[$key]['shops'][] = (int) $row->tenant_id;
+        }
+        uasort($sections, fn (array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
+
+        return $sections;
     }
 
     private const SHOP_FIELDS = ['id', 'name', 'slug', 'description', 'category', 'phone', 'email', 'address', 'logo'];

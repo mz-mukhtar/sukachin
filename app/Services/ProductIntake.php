@@ -45,7 +45,7 @@ class ProductIntake
             $code = trim((string) ($data['sku'] ?? ''));
             $product = $this->catalog->product($user, [
                 'name' => $data['name'], 'selling_price' => $data['selling_price'], 'unit' => $unit, 'sku' => $code !== '' ? $code : $this->nextCode(),
-                'barcode' => $data['barcode'] ?? null, 'category_id' => $data['category_id'] ?? null, 'description' => $data['description'] ?? null,
+                'barcode' => $data['barcode'] ?? null, 'category_id' => $data['category_id'] ?? null, 'category_key' => $data['category_key'] ?? null, 'category_name' => $data['category_name'] ?? null, 'description' => $data['description'] ?? null,
                 'is_published_publicly' => (bool) ($data['is_published_publicly'] ?? false), 'specifications' => $data['specifications'] ?? [],
             ] + (array_key_exists('warn_below', $data) ? ['warn_below' => $data['warn_below']] : []));
             if ($stock) {

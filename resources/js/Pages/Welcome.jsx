@@ -1,7 +1,7 @@
 import { BRAND } from '../brand';
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import Filters, { priceLabel } from '../Components/Filters';
+import Filters, { priceLabel, sectionLabel } from '../Components/Filters';
 import ListingCard from '../Components/ListingCard';
 import { SiteFooter, SiteHeader, wrap } from '../Components/Public';
 import { buttonClass, Empty, Icon, quietClass } from '../Components/ui';
@@ -17,7 +17,7 @@ function Products({ products }) {
     </li>)}</ul>;
 }
 
-const NOTHING = { q: '', category: '', city: '', area: '', min: '', max: '', stock: '', sort: '' };
+const NOTHING = { q: '', category: '', section: '', city: '', area: '', min: '', max: '', stock: '', sort: '' };
 
 /** The choices live in the address, so a filtered page can be sent to a friend. */
 const homeUrl = filters => {
@@ -38,7 +38,7 @@ function Sort({ filters, className = '' }) {
 }
 
 /** On a phone the filters slide up over the page and take effect together. */
-function Sheet({ sheet, filters, types, areas }) {
+function Sheet({ sheet, filters, types, sections, areas }) {
     const { t } = useTranslation();
     const [draft, setDraft] = useState(filters);
     useEffect(() => { setDraft(filters); }, [filters]);
@@ -47,7 +47,7 @@ function Sheet({ sheet, filters, types, areas }) {
     return <dialog ref={sheet} aria-label={t('filter.filters')} onClose={() => setDraft(filters)} onClick={event => { if (event.target === sheet.current) close(); }} className="mx-0 mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-white p-0 text-ink backdrop:bg-ink/50 lg:hidden">
         <form className="flex max-h-[88dvh] flex-col" onSubmit={event => { event.preventDefault(); close(); go(draft); }}>
             <div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4.5"><p className="text-lg font-bold">{t('filter.filters')}</p><button type="button" aria-label={t('filter.close')} onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-soft"><Icon name="close" size={22} /></button></div>
-            <div className="min-h-0 flex-1 overflow-y-auto"><Filters value={draft} onChange={setDraft} types={types} areas={areas} /></div>
+            <div className="min-h-0 flex-1 overflow-y-auto"><Filters value={draft} onChange={setDraft} types={types} sections={sections} areas={areas} /></div>
             <div className="flex gap-2.5 border-t border-line p-3"><button type="button" className={quietClass + ' flex-1'} onClick={() => setDraft({ ...NOTHING, q: draft.q, sort: draft.sort })}>{t('filter.clear')}</button><button data-show className={buttonClass + ' flex-2'}>{t('filter.show')}</button></div>
         </form>
     </dialog>;
@@ -74,15 +74,16 @@ function Shops({ shops }) {
     </section>;
 }
 
-export default function Welcome({ shops, items, filters, areas, shopTypes }) {
+export default function Welcome({ shops, items, filters, areas, kinds, sections }) {
     const { t } = useTranslation();
     const [kept, setKept] = useState([]);
     const sheet = useRef(null);
     useEffect(() => { setKept(keptTokens()); }, []);
     useEffect(() => { sessionStorage.setItem('directory-search', location.pathname + location.search); }, [filters, items?.current_page]);
     const products = items?.data ?? [];
-    const { q, category, city, area, min, max, stock } = filters;
+    const { q, category, section, city, area, min, max, stock } = filters;
     const narrowed = [
+        section && [sectionLabel(t, sections.find(found => found.key === section) ?? { key: section, name: section.replace(/^n:/, '') }), { section: '' }],
         category && [shopTypeLabel(t, category), { category: '' }],
         city && [t('city.' + city), { city: '', area: '' }],
         area && [area, { area: '' }],
@@ -90,7 +91,7 @@ export default function Welcome({ shops, items, filters, areas, shopTypes }) {
         stock && [t('filter.stock'), { stock: '' }],
     ].filter(Boolean);
     const filtered = Boolean(q) || narrowed.length > 0;
-    const types = [...new Set([...shopTypes, category].filter(Boolean))];
+    const types = [...new Set([...kinds, category].filter(Boolean))];
     // Shops are not chosen by price, so they step aside when a price or stock filter is on.
     const showShops = shops.data.length > 0 && !min && !max && !stock;
 
@@ -99,7 +100,7 @@ export default function Welcome({ shops, items, filters, areas, shopTypes }) {
         <SiteHeader skip="#directory" search={{ q, keep: { ...filters, q: '' } }} />
         <main id="directory" className={wrap + ' pt-3 pb-12 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:pt-6'}>
             <aside aria-label={t('filter.filters')} className="hidden rounded-panel bg-white shadow-card lg:block">
-                <Filters instant value={filters} onChange={go} types={types} areas={areas} />
+                <Filters instant value={filters} onChange={go} types={types} sections={sections} areas={areas} />
             </aside>
             <div className="min-w-0">
                 <div className="flex gap-2.5 lg:hidden">
@@ -134,7 +135,7 @@ export default function Welcome({ shops, items, filters, areas, shopTypes }) {
                 </section>}
             </div>
         </main>
-        <Sheet sheet={sheet} filters={filters} types={types} areas={areas} />
+        <Sheet sheet={sheet} filters={filters} types={types} sections={sections} areas={areas} />
         <SiteFooter />
     </div>;
 }

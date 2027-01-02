@@ -10,6 +10,8 @@ const amount = value => Number(value).toLocaleString('en-US');
 
 export const priceLabel = (t, min, max) => (!min ? t('filter.up_to', { n: amount(max) }) : !max ? t('filter.over', { n: amount(min) }) : amount(min) + ' – ' + amount(max));
 
+export const sectionLabel = (t, section) => (section.key.startsWith('n:') ? section.name : t('goods.' + section.key));
+
 const choice = on => 'flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[0.9375rem] lg:min-h-9 ' + (on ? 'bg-tint font-bold text-brand' : 'hover:bg-soft');
 
 function Group({ title, children }) {
@@ -20,10 +22,12 @@ function Group({ title, children }) {
  * Every way of narrowing the products. With `instant` a press takes effect at once, as beside the results on a computer;
  * without it the choices wait for the phone sheet's own button.
  */
-export default function Filters({ value, onChange, types, areas, instant = false }) {
+export default function Filters({ value, onChange, types, sections, areas, instant = false }) {
     const { t } = useTranslation();
     const list = useId();
     const [typed, setTyped] = useState(value);
+    const [all, setAll] = useState(false);
+    const shown = all ? sections : sections.filter((section, index) => index < 8 || section.key === value.section);
     useEffect(() => { setTyped(value); }, [value.area, value.min, value.max]);
     const text = instant ? typed : value;
     const set = changes => onChange({ ...value, ...changes });
@@ -54,10 +58,18 @@ export default function Filters({ value, onChange, types, areas, instant = false
         <div className="border-t border-line px-4 py-1.5">
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[0.9375rem] font-semibold"><input type="checkbox" name="stock" checked={value.stock === '1'} onChange={event => set({ stock: event.target.checked ? '1' : '' })} />{t('filter.stock')}</label>
         </div>
-        <Group title={t('filter.shop_type')}>
+        {sections.length > 0 && <Group title={t('pick.category')}>
+            <ul>{[{ key: '' }, ...shown].map(section => <li key={section.key || 'all'}>
+                <button type="button" data-section={section.key || 'all'} aria-pressed={value.section === section.key} className={choice(value.section === section.key)} onClick={() => set({ section: section.key })}>
+                    <span className="min-w-0 flex-1 wrap-anywhere">{section.key ? sectionLabel(t, section) : t('sell.all')}</span>{section.count && <span className="num shrink-0 text-sm text-muted">{section.count}</span>}
+                </button>
+            </li>)}</ul>
+            {sections.length > 8 && <button type="button" className="min-h-10 px-2.5 text-sm font-semibold underline" onClick={() => setAll(!all)}>{t(all ? 'pick.less' : 'pick.more')}</button>}
+        </Group>}
+        {(types.length > 1 || value.category) && <Group title={t('filter.shop_type')}>
             <ul>{[['', 'layers', t('sell.all')], ...types.map(key => [key, key === 'other' ? 'other' : shopTypeIcon(key), shopTypeLabel(t, key)])].map(([key, icon, label]) => <li key={key || 'all'}>
                 <button type="button" data-kind={key || 'all'} aria-pressed={value.category === key} className={choice(value.category === key)} onClick={() => set({ category: key })}><Icon name={icon} size={19} />{label}</button>
             </li>)}</ul>
-        </Group>
+        </Group>}
     </>;
 }
