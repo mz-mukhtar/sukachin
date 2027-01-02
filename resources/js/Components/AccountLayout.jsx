@@ -1,12 +1,14 @@
 import { BRAND } from '../brand';
 import { PublicMenu } from './Public';
 import MobileMenu from './MobileMenu';
+import NameMenu from './NameMenu';
+import Tour, { onTheWalk, TourOffer } from './Tour';
 import Jump from './Jump';
 import WaitingSales from './WaitingSales';
 import { useWaiting } from '../offlineQueue';
 import { forgetOwner } from '../offlineStore';
 import { Head, Link, usePage, router } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { turnOff } from '../phoneMessages';
 import { day, weekday } from '../dates';
 import { useTranslation } from '../hooks/useTranslation';
@@ -47,6 +49,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     const drawer = useRef(null);
     const side = useRef(null);
     const failure = useRef(null);
+    const [touring, setTouring] = useState(onTheWalk);
     const operation = errors.operation ?? Object.values(errors).find(error => error && typeof error === 'object' && error.operation)?.operation;
     const page = usePage();
     const path = page.url.split('?')[0];
@@ -77,6 +80,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
         <Link href={accountRoutes.account} title={t('authui.account')} aria-current={path === '/account' ? 'page' : undefined} className="flex min-h-10 items-center gap-2 rounded-control px-2.5 text-[0.9375rem] font-medium hover:bg-soft aria-[current=page]:bg-tint"><Icon name="person" size={19} /><span className="whitespace-nowrap max-2xl:sr-only">{t('authui.account')}</span></Link>
         <Link data-logout title={t('authui.logout')} href={accountRoutes.logout} method="post" as="button" onClick={signOut} className="flex min-h-10 items-center gap-2 rounded-control px-2.5 text-[0.9375rem] font-medium text-muted hover:bg-soft hover:text-ink"><Icon name="leave" size={19} /><span className="whitespace-nowrap max-2xl:sr-only">{t('authui.logout')}</span></Link>
     </nav>;
+    const nameMenu = onTour => <NameMenu onSignOut={signOut} onTour={onTour} />;
     /** The bottom of the phone's menu: how the app looks, the account, and leaving. */
     const menuEnd = <div className="space-y-3 border-t border-line pt-4">
         <div className="grid gap-2">{[['globe', 'switcher.label', language], ['calendar', 'msg.calendar', calendarChoice]].map(([icon, label, control]) =>
@@ -98,22 +102,25 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
     if (workspace) {
         const has = label => navigation.some(link => link.label === label);
         const mobileLabels = ['adminui.portal', 'catalogui.products', 'retail.sales', has('retail.reports') ? 'retail.reports' : 'inventory.title'].filter(has);
+        // The owner has Shop staff inside Shop settings, so the menu does not list it a second time.
+        const listed = navigation.filter(link => !(link.label === 'adminui.staff' && has('adminui.settings')));
+        const owner = has('adminui.settings');
         const isCurrent = link => {
             const destination = new URL(link.url).pathname;
             if (path === destination) return true;
             if (link.label === 'adminui.portal') return false;
-            if (link.label === 'adminui.settings' && path === '/shop/page') return true;
+            if (link.label === 'adminui.settings' && (path === '/shop/page' || /^\/shop\/staff(\/|$)/.test(path))) return true;
             if (link.label === 'adminui.settings' && path === '/shop/catalog-imports') return true;
             if (link.label === 'inventory.title' && /^\/shop\/(receipts|stock-counts|stock-movements)(\/|$)/.test(path)) return true;
             return path.startsWith(destination + '/');
         };
-        const navLink = look => link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={look}><Icon name={icons[link.label]} size={20} className="opacity-90" /><span className="min-w-0 wrap-anywhere">{t(taskLabels[link.label] || link.label)}</span></Link>;
+        const navLink = look => link => <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={look} data-tour={link.label}><Icon name={icons[link.label]} size={20} className="opacity-90" /><span className="min-w-0 wrap-anywhere">{t(taskLabels[link.label] || link.label)}</span></Link>;
         const sections = (look, name, skip = []) => groups.map(([label, entries]) => {
-            const links = entries.map(entry => navigation.find(link => link.label === entry)).filter(link => link && !skip.includes(link.label));
+            const links = entries.map(entry => listed.find(link => link.label === entry)).filter(link => link && !skip.includes(link.label));
 
             return links.length > 0 && <div key={label} className="mt-4"><p className={name}>{t(label)}</p>{links.map(navLink(look))}</div>;
         });
-        const secondary = navigation.filter(link => !mobileLabels.includes(link.label));
+        const secondary = listed.filter(link => !mobileLabels.includes(link.label));
         const messages = navigation.find(link => link.label === 'msg.title');
         const selling = navigation.find(link => link.label === 'retail.sales' && !isCurrent(link) && path !== '/shop');
         const tab = 'relative flex min-h-16 min-w-11 flex-1 flex-col items-center justify-end gap-1 pb-2 text-[0.75rem] leading-tight font-medium whitespace-nowrap max-[25rem]:flex-auto max-[22rem]:text-[0.6875rem] text-muted aria-[current=page]:font-semibold aria-[current=page]:text-brand';
@@ -131,29 +138,30 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             </aside>
             <header className={(bare ? 'max-lg:hidden ' : '') + 'stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden'}>
                 <Who icon="store" name={workspace.name} picture={workspace.picture} />
-                <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
-                <div className="flex shrink-0 lg:hidden">{messages && <Link href={messages.url} aria-label={t('msg.title')} className={iconClass}><Icon name="bell" /></Link>}
-                    <Link href={accountRoutes.account} aria-label={t('authui.account')} className={iconClass + ' -mr-2'}><Icon name="person" /></Link></div>
+                <div className="hidden shrink-0 items-center gap-2 lg:flex"><Jump places={navigation.map(link => ({ url: link.url, label: taskLabels[link.label] || link.label, icon: icons[link.label] }))} />{selling && <Link href={selling.url} className={quickSale}><Icon name="sell" size={19} weight={2} />{t(taskLabels['retail.sales'])}</Link>}{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" /></div>
+                <div className="flex shrink-0 items-center gap-1">{messages && <Link href={messages.url} data-tour="msg.title" aria-label={t('msg.title')} className={iconClass + ' lg:hidden'}><Icon name="bell" /></Link>}
+                    {nameMenu(owner ? () => setTouring(true) : null)}</div>
             </header>
+            {touring && <Tour onClose={() => setTouring(false)} />}
             <WaitingSales />
             <PlanEnded />
             {bare ? <main id="main-content" className="min-w-0 pb-(--tabs)">{operationError}{children}</main>
                 : <main id="main-content" className={'mx-auto w-full min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9 lg:pb-16 ' + column}>
                     {page.props.reportUrl && <Link href={page.props.reportUrl} className={linkClass + ' mb-1'}><Icon name="back" size={18} />{t('retail.back_report')}</Link>}
-                    {heading}{said}{operationError}{children}
+                    {heading}{said}{operationError}{owner && path === '/shop' && <TourOffer onStart={() => setTouring(true)} />}{children}
                 </main>}
             {path === '/shop' && <AppFooter />}
             <nav aria-label={t('adminui.navigation')} className="stays-tabs fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
                 {mobileLabels.map(label => navigation.find(link => link.label === label)).map(link => link.label === 'retail.sales'
-                    ? <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab + ' min-w-14! text-ink!'}><span className="-mb-0.5 grid h-8 w-13 place-items-center rounded-full bg-sun text-ink shadow-sun"><Icon name="sell" size={21} weight={2} /></span>{t(taskLabels[link.label])}</Link>
-                    : <Link key={link.url} href={link.url} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={icons[link.label]} size={24} />{t(taskLabels[link.label] || link.label)}</Link>)}
-                <button type="button" aria-haspopup="dialog" aria-controls="portal-drawer" aria-current={secondary.some(isCurrent) ? 'page' : undefined}
+                    ? <Link key={link.url} href={link.url} data-tour={link.label} aria-current={isCurrent(link) ? 'page' : undefined} className={tab + ' min-w-14! text-ink!'}><span className="-mb-0.5 grid h-8 w-13 place-items-center rounded-full bg-sun text-ink shadow-sun"><Icon name="sell" size={21} weight={2} /></span>{t(taskLabels[link.label])}</Link>
+                    : <Link key={link.url} href={link.url} data-tour={link.label} aria-current={isCurrent(link) ? 'page' : undefined} className={tab}><Icon name={icons[link.label]} size={24} />{t(taskLabels[link.label] || link.label)}</Link>)}
+                <button type="button" data-tour="more" aria-haspopup="dialog" aria-controls="portal-drawer" aria-current={secondary.some(isCurrent) ? 'page' : undefined}
                     onClick={() => drawer.current.showModal()} className={tab}><Icon name="menu" size={24} />{t('owner.more')}</button>
             </nav>
             <dialog id="portal-drawer" ref={drawer} aria-label={t('work.menu')} onClick={event => event.target === drawer.current && drawer.current.close()} className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0">
                 <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                     <div className="sticky top-0 z-10 flex items-center justify-between bg-white"><strong className="px-3 text-xl">{t('work.menu')}</strong><button type="button" aria-label={t('catalogui.close')} onClick={() => drawer.current.close()} className={iconClass}><Icon name="close" /></button></div>
-                    <nav className="mt-1 mb-4 grid grid-cols-2 gap-2">{groups.flatMap(([, entries]) => entries).map(entry => navigation.find(link => link.label === entry)).filter(link => link && !mobileLabels.includes(link.label)).map(navLink(tile))}</nav>{menuEnd}
+                    <nav className="mt-1 mb-4 grid grid-cols-2 gap-2">{groups.flatMap(([, entries]) => entries).map(entry => listed.find(link => link.label === entry)).filter(link => link && !mobileLabels.includes(link.label)).map(navLink(tile))}</nav>{menuEnd}
                     <nav aria-label={t('public.company')} className="mt-2 flex flex-wrap gap-x-6 px-3 text-[0.9375rem] text-muted">
                         <Link href="/about" className="flex min-h-11 items-center gap-2 hover:underline"><Icon name="info" size={18} />{t('buy.about')}</Link>
                         <Link href="/privacy" className="flex min-h-11 items-center gap-2 hover:underline"><Icon name="shield" size={18} />{t('public.privacy_title')}</Link>
@@ -172,7 +180,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
                 <nav aria-label={t('adminui.navigation')} className="grid gap-0.5 px-3">{places(sideLink)}</nav></aside>
             <header className="stays-top sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-xl sm:px-8 lg:min-h-18 print:hidden">
                 <Link href="/platform" className="flex min-h-11 min-w-0 items-center"><Who icon="shield" name={t('work.platform_role')} /></Link>
-                <div className="hidden items-center gap-2 lg:flex"><Jump places={adminPlaces.map(([url, label, icon]) => ({ url, label, icon }))} />{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{accountLinks}</div>
+                <div className="hidden items-center gap-2 lg:flex"><Jump places={adminPlaces.map(([url, label, icon]) => ({ url, label, icon }))} />{language}{calendarChoice}<span aria-hidden="true" className="h-7 w-px bg-line" />{nameMenu()}</div>
                 <MobileMenu><nav aria-label={t('adminui.navigation')} className="mb-4 grid gap-0.5">{places(drawerLink)}</nav>{menuEnd}</MobileMenu>
             </header>
             <main id="main-content" className={'mx-auto w-full min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9 lg:pb-16 ' + column}>{heading}{said}{operationError}{children}</main>
@@ -186,7 +194,7 @@ export default function AccountLayout({ title, titleValues, children, wide = fal
             <Head title={t(title, titleValues)} />
             <header className="sticky top-0 z-20 border-b border-line bg-white/92 backdrop-blur-md"><div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-8 lg:min-h-16">
                 <Link href="/shop" className="flex min-h-11 items-center gap-2.5 font-bold"><Mark size={30} />{BRAND}</Link>
-                <div className="hidden items-center gap-2 lg:flex">{language}{calendarChoice}{accountLinks}</div>
+                <div className="hidden items-center gap-2 lg:flex">{language}{calendarChoice}{nameMenu()}</div>
                 <MobileMenu>{menuEnd}</MobileMenu>
             </div></header>
             <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-12 sm:px-8 lg:pt-9">{heading}{said}{operationError}{children}</main>

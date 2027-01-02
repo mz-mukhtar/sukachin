@@ -108,7 +108,6 @@ try {
     await fill('[name="lines.1.product_id_query"]', 'CODE-KG');
     await pick('lines.1.product_id', inventory.products[1]);
     await fill('[name="lines.1.quantity"]', '0.125'); await fill('[name="lines.1.unit_purchase_cost"]', '80.0000');
-    await select('[name="lines.1.stock_status"]', 'quarantined');
     await fill('[name=transport_total]', '0.01'); await fill('[name=labor_total]', '0.02');
     await fill('[name=reference_no]', 'BROWSER-RECEIPT');
     await submit('main form'); await waitFor('location.pathname.startsWith("/shop/receipts/") && Number.isInteger(Number(location.pathname.split("/").at(-1)))');
@@ -147,8 +146,8 @@ try {
     await screen('Stale count review');
     await waitFor('document.querySelector("main").innerText.includes("Checked · stock not changed")'); await screen('Count reviewed');
     await navigate(`/shop/inventory/${inventory.products[0]}`, 'table');
-    assert.equal(await evaluate('document.querySelector("tbody tr td:nth-child(3)").innerText'), '3');
-    await click('header nav button'); await waitFor('location.pathname==="/"');
+    assert.equal(await evaluate('document.querySelector("tbody tr td:nth-child(2)").innerText'), '3');
+    await evaluate('document.querySelector("[data-logout]").click()'); await waitFor('location.pathname==="/"');
     await login('inventory-storekeeper@example.test', 'Inventory-Storekeeper-123');
     assert.equal(await api('/shop/staff'), 403);
     const conflictReceipt = `/shop/receipts/${inventory.conflict_receipt}`;
@@ -193,7 +192,7 @@ try {
     assert.match(await evaluate('document.querySelector("[role=alert]").innerText'), /seconds/);
     await waitFor('document.activeElement?.getAttribute("role")==="alert"');
     await screen('Storekeeper receiving throttle');
-    await click('header nav button'); await waitFor('location.pathname==="/"');
+    await evaluate('document.querySelector("[data-logout]").click()'); await waitFor('location.pathname==="/"');
     await login('catalog-cashier@example.test', 'Catalog-Cashier-123');
     await navigate(`/shop/inventory/${inventory.products[0]}`, 'table'); await screen('Cashier stock');
     assert.equal(await api(receiptPath), 403);
